@@ -322,5 +322,10 @@
     "PASS: custom_cnn patient-wise accuracy is realistic (slice=0.9062, patient=0.9429).",
     "PASS: mobilenet_v2 patient-wise accuracy is realistic (slice=0.9021, patient=0.9429)."
   ],
-  "leakage_explanation": "In the random slice-wise split, adjacent 2D MRI slices from the same patient appear in both training and test sets. Because nearby slices of the same brain and tumor are visually near-identical, models memorize patient-specific anatomy and achieve artificially inflated slice-level metrics. Patient-wise splitting evaluates true generalization to completely unseen patients."
+  "leakage_explanation": "In the random slice-wise split, adjacent 2D MRI slices from the same patient appear in both training and test sets. Because nearby slices of the same brain and tumor are visually near-identical, models memorize patient-specific anatomy and achieve artificially inflated slice-level metrics. Patient-wise splitting evaluates true generalization to completely unseen patients.",
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T10:41:43Z",
+  "git_commit": "d47f3ca",
+  "script": "evaluate.py"
 }

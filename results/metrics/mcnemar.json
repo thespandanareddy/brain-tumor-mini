@@ -1,0 +1,71 @@
+{
+  "model_a": "custom_cnn",
+  "model_b": "mobilenet_v2",
+  "slice_level": {
+    "n_samples": 480,
+    "table": [
+      [
+        408,
+        27
+      ],
+      [
+        25,
+        20
+      ]
+    ],
+    "table_labels": {
+      "rows": [
+        "model_a_correct",
+        "model_a_wrong"
+      ],
+      "cols": [
+        "model_b_correct",
+        "model_b_wrong"
+      ]
+    },
+    "both_correct": 408,
+    "a_only_correct": 27,
+    "b_only_correct": 25,
+    "both_wrong": 20,
+    "discordant": 52,
+    "statistic": 0.0192,
+    "p_value": 0.889884,
+    "method": "exact_binomial"
+  },
+  "patient_level": {
+    "n_samples": 35,
+    "table": [
+      [
+        33,
+        0
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "table_labels": {
+      "rows": [
+        "model_a_correct",
+        "model_a_wrong"
+      ],
+      "cols": [
+        "model_b_correct",
+        "model_b_wrong"
+      ]
+    },
+    "both_correct": 33,
+    "a_only_correct": 0,
+    "b_only_correct": 0,
+    "both_wrong": 2,
+    "discordant": 0,
+    "statistic": 0.0,
+    "p_value": 1.0,
+    "method": "exact_binomial"
+  },
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T10:41:43Z",
+  "git_commit": "d47f3ca",
+  "script": "evaluate.py"
+}

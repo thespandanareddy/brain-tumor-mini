@@ -23,6 +23,7 @@ import torch.nn as nn
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
+    f1_score,
     precision_recall_fscore_support,
 )
 from torch.utils.data import DataLoader
@@ -37,6 +38,7 @@ from data_prep import (
     verify_patient_split,
 )
 from models import create_classifier
+from stats_utils import bootstrap_ci, mcnemar_test
 from utils.repro import set_all_seeds, write_metrics_json
 
 
@@ -338,6 +340,23 @@ def main() -> int:
     }
 
     csv_rows: list[dict[str, Any]] = []
+    boot_cfg = cfg.get("bootstrap", {})
+    n_boot = int(boot_cfg.get("n_boot", 2000))
+    boot_alpha = float(boot_cfg.get("alpha", 0.05))
+    boot_seed = int(boot_cfg.get("seed", cfg["project"]["random_seed"]))
+    macro_f1_fn = lambda yt, yp: float(
+        f1_score(yt, yp, labels=list(range(len(class_names))), average="macro", zero_division=0)
+    )
+
+    evaluation_ci: dict[str, Any] = {
+        "n_boot": n_boot,
+        "alpha": boot_alpha,
+        "confidence_level": round(1.0 - boot_alpha, 4),
+        "method": "Patient-clustered percentile bootstrap (patients with replacement; slices within resampled patients for slice level)",
+        "models": {},
+    }
+    paired_slice_preds: dict[str, dict[str, np.ndarray]] = {}
+    paired_patient_preds: dict[str, dict[str, Any]] = {}
 
     for model_name in ("custom_cnn", "mobilenet_v2"):
         # 1. Patient-wise evaluation (primary valid evaluation)
@@ -359,6 +378,62 @@ def main() -> int:
             patient_metrics = compute_classification_metrics(
                 pat_agg["labels"], pat_agg["preds"], class_names
             )
+
+            # Patient-clustered 95% bootstrap CIs (slice and patient levels)
+            evaluation_ci["models"][model_name] = {
+                "slice_level": {
+                    "n_samples": int(len(slice_out["labels"])),
+                    "n_patients": int(len(pat_agg["pids"])),
+                    "accuracy": bootstrap_ci(
+                        accuracy_score,
+                        slice_out["labels"],
+                        slice_out["preds"],
+                        groups=slice_out["pids"],
+                        n_boot=n_boot,
+                        seed=boot_seed,
+                        alpha=boot_alpha,
+                    ),
+                    "macro_f1": bootstrap_ci(
+                        macro_f1_fn,
+                        slice_out["labels"],
+                        slice_out["preds"],
+                        groups=slice_out["pids"],
+                        n_boot=n_boot,
+                        seed=boot_seed + 1,
+                        alpha=boot_alpha,
+                    ),
+                },
+                "patient_level": {
+                    "n_samples": int(len(pat_agg["labels"])),
+                    "n_patients": int(len(pat_agg["pids"])),
+                    "accuracy": bootstrap_ci(
+                        accuracy_score,
+                        pat_agg["labels"],
+                        pat_agg["preds"],
+                        groups=np.asarray(pat_agg["pids"], dtype=str),
+                        n_boot=n_boot,
+                        seed=boot_seed + 2,
+                        alpha=boot_alpha,
+                    ),
+                    "macro_f1": bootstrap_ci(
+                        macro_f1_fn,
+                        pat_agg["labels"],
+                        pat_agg["preds"],
+                        groups=np.asarray(pat_agg["pids"], dtype=str),
+                        n_boot=n_boot,
+                        seed=boot_seed + 3,
+                        alpha=boot_alpha,
+                    ),
+                },
+            }
+            paired_slice_preds[model_name] = {
+                "indices": slice_out["indices"],
+                "correct": slice_out["preds"] == slice_out["labels"],
+            }
+            paired_patient_preds[model_name] = {
+                "pids": pat_agg["pids"],
+                "correct": pat_agg["preds"] == pat_agg["labels"],
+            }
 
             eval_summary["patient_wise"][model_name] = {
                 "slice_level": slice_metrics,
@@ -476,9 +551,34 @@ def main() -> int:
                 "macro_f1_inflation_due_to_leakage": round(r_f1 - p_f1, 4),
             }
 
+    # Paired McNemar comparison between CustomCNN and MobileNetV2
+    mcnemar_payload: dict[str, Any] = {
+        "model_a": "custom_cnn",
+        "model_b": "mobilenet_v2",
+        "slice_level": None,
+        "patient_level": None,
+    }
+    if "custom_cnn" in paired_slice_preds and "mobilenet_v2" in paired_slice_preds:
+        assert np.array_equal(
+            paired_slice_preds["custom_cnn"]["indices"],
+            paired_slice_preds["mobilenet_v2"]["indices"],
+        )
+        mcnemar_payload["slice_level"] = mcnemar_test(
+            paired_slice_preds["custom_cnn"]["correct"],
+            paired_slice_preds["mobilenet_v2"]["correct"],
+        )
+    if "custom_cnn" in paired_patient_preds and "mobilenet_v2" in paired_patient_preds:
+        assert paired_patient_preds["custom_cnn"]["pids"] == paired_patient_preds["mobilenet_v2"]["pids"]
+        mcnemar_payload["patient_level"] = mcnemar_test(
+            paired_patient_preds["custom_cnn"]["correct"],
+            paired_patient_preds["mobilenet_v2"]["correct"],
+        )
+
     # Save JSON and CSV outputs with reproducibility provenance
     write_metrics_json(metrics_dir / "evaluation_summary.json", eval_summary, config=cfg, script="evaluate.py")
     write_metrics_json(metrics_dir / "leakage_comparison.json", leakage_comparison, config=cfg, script="evaluate.py")
+    write_metrics_json(metrics_dir / "evaluation_ci.json", evaluation_ci, config=cfg, seed=boot_seed, script="evaluate.py")
+    write_metrics_json(metrics_dir / "mcnemar.json", mcnemar_payload, config=cfg, seed=boot_seed, script="evaluate.py")
 
     if csv_rows:
         csv_path = metrics_dir / "model_comparison.csv"

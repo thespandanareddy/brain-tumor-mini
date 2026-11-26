@@ -1,0 +1,113 @@
+{
+  "n_boot": 2000,
+  "alpha": 0.05,
+  "confidence_level": 0.95,
+  "method": "Patient-clustered percentile bootstrap (patients with replacement; slices within resampled patients for slice level)",
+  "models": {
+    "custom_cnn": {
+      "slice_level": {
+        "n_samples": 480,
+        "n_patients": 35,
+        "accuracy": {
+          "point": 0.9062,
+          "lower": 0.8242,
+          "upper": 0.9755,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35,
+          "n_samples": 480,
+          "resampling_level": "patient_then_slice"
+        },
+        "macro_f1": {
+          "point": 0.9011,
+          "lower": 0.801,
+          "upper": 0.9761,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35,
+          "n_samples": 480,
+          "resampling_level": "patient_then_slice"
+        }
+      },
+      "patient_level": {
+        "n_samples": 35,
+        "n_patients": 35,
+        "accuracy": {
+          "point": 0.9429,
+          "lower": 0.8571,
+          "upper": 1.0,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35,
+          "n_samples": 35,
+          "resampling_level": "patient"
+        },
+        "macro_f1": {
+          "point": 0.9466,
+          "lower": 0.8603,
+          "upper": 1.0,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35,
+          "n_samples": 35,
+          "resampling_level": "patient"
+        }
+      }
+    },
+    "mobilenet_v2": {
+      "slice_level": {
+        "n_samples": 480,
+        "n_patients": 35,
+        "accuracy": {
+          "point": 0.9021,
+          "lower": 0.8333,
+          "upper": 0.9551,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35,
+          "n_samples": 480,
+          "resampling_level": "patient_then_slice"
+        },
+        "macro_f1": {
+          "point": 0.8903,
+          "lower": 0.8015,
+          "upper": 0.9446,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35,
+          "n_samples": 480,
+          "resampling_level": "patient_then_slice"
+        }
+      },
+      "patient_level": {
+        "n_samples": 35,
+        "n_patients": 35,
+        "accuracy": {
+          "point": 0.9429,
+          "lower": 0.8571,
+          "upper": 1.0,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35,
+          "n_samples": 35,
+          "resampling_level": "patient"
+        },
+        "macro_f1": {
+          "point": 0.9466,
+          "lower": 0.8603,
+          "upper": 1.0,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35,
+          "n_samples": 35,
+          "resampling_level": "patient"
+        }
+      }
+    }
+  },
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T10:41:43Z",
+  "git_commit": "d47f3ca",
+  "script": "evaluate.py"
+}
