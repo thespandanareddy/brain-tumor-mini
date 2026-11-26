@@ -8,6 +8,9 @@ import { createStore } from "/static/js/store.js";
 import { createEmptyState, createPageHeader } from "/static/js/ui.js";
 import { renderOverview } from "/static/js/views/overview.js";
 import { renderAnalysis } from "/static/js/views/analysis.js";
+import { renderPerformance } from "/static/js/views/performance.js";
+import { renderReliability } from "/static/js/views/reliability.js";
+import { renderExplainability } from "/static/js/views/explainability.js";
 
 export const appStore = createStore({
   health: null,
@@ -110,17 +113,17 @@ function initApp() {
       "/performance": {
         title: "Performance",
         wide: false,
-        render: placeholderView("Performance", "Holdout CIs, 5-fold cross-validation, leakage, and McNemar audit."),
+        render: renderPerformance,
       },
       "/reliability": {
         title: "Reliability",
         wide: false,
-        render: placeholderView("Reliability", "Calibration, selective prediction, robustness, and OOD gate."),
+        render: renderReliability,
       },
       "/explainability": {
         title: "Explainability",
         wide: false,
-        render: placeholderView("Explainability", "CAM methods, faithfulness curves, and U-Net spatial agreement."),
+        render: renderExplainability,
       },
       "/failures": {
         title: "Failures",
