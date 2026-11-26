@@ -37,6 +37,7 @@ from data_prep import (
 from evaluate import load_trained_classifier
 from explain import GradCAM, render_gradcam_overlay
 from train_unet import compute_binary_dice_iou, load_trained_unet, render_outline_overlay
+from utils.repro import write_metrics_json
 
 
 def compute_agreement_on_indices(
@@ -384,8 +385,7 @@ def main() -> int:
             "prediction is correct or clinically reliable."
         ),
     }
-    with open(models_dir / "agreement_threshold.json", "w", encoding="utf-8") as f:
-        json.dump(agreement_threshold_payload, f, indent=2)
+    write_metrics_json(models_dir / "agreement_threshold.json", agreement_threshold_payload, config=cfg, script="agreement.py")
 
     full_report = {
         **agreement_threshold_payload,
@@ -393,8 +393,7 @@ def main() -> int:
         "test_summary": test_summary,
         "honest_finding": finding,
     }
-    with open(metrics_dir / "agreement_analysis.json", "w", encoding="utf-8") as f:
-        json.dump(full_report, f, indent=2)
+    write_metrics_json(metrics_dir / "agreement_analysis.json", full_report, config=cfg, script="agreement.py")
 
     acc_a_str = f"{test_summary['accuracy_when_agree']:.4f}" if test_summary["accuracy_when_agree"] is not None else "N/A"
     acc_d_str = f"{test_summary['accuracy_when_disagree']:.4f}" if test_summary["accuracy_when_disagree"] is not None else "N/A"

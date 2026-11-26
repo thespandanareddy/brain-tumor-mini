@@ -37,6 +37,7 @@ from data_prep import (
     verify_patient_split,
 )
 from models import create_classifier
+from utils.repro import set_all_seeds, write_metrics_json
 
 
 def load_trained_classifier(
@@ -475,12 +476,9 @@ def main() -> int:
                 "macro_f1_inflation_due_to_leakage": round(r_f1 - p_f1, 4),
             }
 
-    # Save JSON and CSV outputs
-    with open(metrics_dir / "evaluation_summary.json", "w", encoding="utf-8") as f:
-        json.dump(eval_summary, f, indent=2)
-
-    with open(metrics_dir / "leakage_comparison.json", "w", encoding="utf-8") as f:
-        json.dump(leakage_comparison, f, indent=2)
+    # Save JSON and CSV outputs with reproducibility provenance
+    write_metrics_json(metrics_dir / "evaluation_summary.json", eval_summary, config=cfg, script="evaluate.py")
+    write_metrics_json(metrics_dir / "leakage_comparison.json", leakage_comparison, config=cfg, script="evaluate.py")
 
     if csv_rows:
         csv_path = metrics_dir / "model_comparison.csv"

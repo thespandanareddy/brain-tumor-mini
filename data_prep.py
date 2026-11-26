@@ -28,6 +28,7 @@ from torch.utils.data import Dataset
 from tqdm import tqdm
 
 from scripts.download_data import read_mat_slice
+from utils.repro import set_all_seeds, write_metrics_json
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
@@ -47,9 +48,7 @@ def resolve_path(rel_or_abs: str | Path) -> Path:
 
 
 def set_seed(seed: int) -> None:
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
+    set_all_seeds(seed)
 
 
 def configure_cpu(cfg: dict[str, Any]) -> torch.device:
@@ -467,8 +466,7 @@ def save_or_load_splits(
         random_seed=int(sp_cfg["random_seed"]),
         class_names=class_names,
     )
-    with open(patient_split_path, "w", encoding="utf-8") as f:
-        json.dump(patient_splits, f, indent=2)
+    write_metrics_json(patient_split_path, patient_splits, config=cfg, script="data_prep.py")
 
     slice_splits = create_random_slice_splits(
         pids=dataset["pids"],
@@ -479,8 +477,7 @@ def save_or_load_splits(
         random_seed=int(sp_cfg["random_seed"]),
         class_names=class_names,
     )
-    with open(slice_split_path, "w", encoding="utf-8") as f:
-        json.dump(slice_splits, f, indent=2)
+    write_metrics_json(slice_split_path, slice_splits, config=cfg, script="data_prep.py")
 
     return patient_splits, slice_splits
 

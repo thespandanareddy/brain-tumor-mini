@@ -111,3 +111,87 @@ paths:
   models_dir: "results/models"
   logs_dir: "results/logs"
   quick_results_dir: "results/quick_test"
+
+# --- Upgrade Phase Configurations (Phases 2-8) ---
+cv:
+  enabled: true
+  use_official_cvind: true
+  cvind_path: "data/raw/cvind.mat"
+  n_folds: 5
+  inner_val_ratio: 0.15
+  default_models:
+    - "custom_cnn"
+  max_epochs: 12
+  quick_folds: 1
+  quick_epochs: 2
+
+bootstrap:
+  n_boot: 2000
+  alpha: 0.05
+  seed: 42
+
+calibration:
+  num_bins: 15
+  mc_dropout_passes: 20
+  coverage_targets:
+    - 0.50
+    - 0.60
+    - 0.70
+    - 0.80
+    - 0.90
+
+explain_methods:
+  methods:
+    - "gradcam"
+    - "gradcam_pp"
+    - "eigencam"
+    - "hirescam"
+  default_colormap: "inferno"
+  faithfulness_steps: 20
+  blur_sigma: 5.0
+  val_eval_limit: 120
+  test_eval_limit: 480
+
+unet_variants:
+  variants:
+    - "light_unet"
+    - "attention_unet"
+    - "encoder_unet"
+  attention_base_channels: 12
+  encoder_backbone: "mobilenet_v2"
+  encoder_freeze_blocks: 14
+  epochs: 12
+  quick_epochs: 2
+  learning_rate: 0.001
+  grad_clip_norm: 1.0
+  use_focal_tversky: false
+  focal_tversky_weight: 0.25
+  # Verified from data/raw/README 2024.txt: 512x512 images have 0.49 x 0.49 mm^2 pixels
+  native_reference_size: 512
+  native_pixel_spacing_mm: 0.49
+  spacing_source: "data/raw/README 2024.txt (512x512 in-plane resolution, 0.49x0.49 mm^2)"
+
+robustness:
+  seed: 42
+  gaussian_noise_sigmas: [0.02, 0.05, 0.10, 0.15, 0.20]
+  gaussian_blur_sigmas: [0.5, 1.0, 1.5, 2.0, 3.0]
+  brightness_shifts: [-0.30, -0.15, 0.15, 0.30]
+  contrast_scales: [0.50, 0.75, 1.25, 1.50]
+  rotation_degrees: [5, 10, 15, 20, 30]
+  jpeg_qualities: [90, 70, 50, 30, 10]
+
+ood:
+  max_val_rejection_rate: 0.05
+  covariance_shrinkage: 0.10
+  min_image_size: 64
+  min_std_threshold: 1e-4
+  min_aspect_ratio: 0.5
+  max_aspect_ratio: 2.0
+  energy_temperature: 1.0
+
+edge:
+  onnx_opset: 17
+  benchmark_runs: 100
+  warmup_runs: 10
+  thread_counts: [1, 4]
+

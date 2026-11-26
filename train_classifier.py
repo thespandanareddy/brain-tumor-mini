@@ -41,6 +41,7 @@ from data_prep import (
     verify_patient_split,
 )
 from models import count_parameters, create_classifier
+from utils.repro import write_metrics_json
 
 
 def save_training_curves(
@@ -366,8 +367,7 @@ def train_single_run(
         "history": history,
     }
 
-    with open(history_path, "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2)
+    write_metrics_json(history_path, summary, config=cfg, seed=seed, script="train_classifier.py")
 
     with open(log_path, "w", encoding="utf-8") as f:
         f.write("\n".join(log_lines) + "\n")
@@ -421,8 +421,7 @@ def select_and_export_best_patient_model(cfg: dict[str, Any]) -> dict[str, Any] 
         "checkpoint_path": str(best_path),
     }
     meta_path = models_dir / "best_classifier_meta.json"
-    with open(meta_path, "w", encoding="utf-8") as f:
-        json.dump(meta, f, indent=2)
+    write_metrics_json(meta_path, meta, config=cfg, script="train_classifier.py")
 
     print(
         f"\nSelected best patient-wise classifier: {winner['model_name']} "

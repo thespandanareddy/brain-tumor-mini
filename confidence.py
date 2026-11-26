@@ -33,6 +33,7 @@ from evaluate import (
     load_trained_classifier,
     predict_on_indices,
 )
+from utils.repro import write_metrics_json
 
 
 def evaluate_threshold(
@@ -222,8 +223,7 @@ def main() -> int:
             "ambiguous or out-of-domain images."
         ),
     }
-    with open(models_dir / "confidence_threshold.json", "w", encoding="utf-8") as f:
-        json.dump(threshold_payload, f, indent=2)
+    write_metrics_json(models_dir / "confidence_threshold.json", threshold_payload, config=cfg, script="confidence.py")
 
     # Save full analysis JSON
     analysis = {
@@ -239,8 +239,7 @@ def main() -> int:
         "test_patient_level_at_selected_threshold": test_selected_patient,
         "test_accuracy_vs_coverage_table": test_table,
     }
-    with open(metrics_dir / "confidence_analysis.json", "w", encoding="utf-8") as f:
-        json.dump(analysis, f, indent=2)
+    write_metrics_json(metrics_dir / "confidence_analysis.json", analysis, config=cfg, script="confidence.py")
 
     # Save accuracy-vs-coverage CSV
     csv_path = metrics_dir / "accuracy_vs_coverage.csv"

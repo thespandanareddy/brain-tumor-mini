@@ -37,6 +37,7 @@ from data_prep import (
     verify_patient_split,
 )
 from models import DiceBCELoss, LightUNet, count_parameters
+from utils.repro import write_metrics_json
 
 
 def compute_binary_dice_iou(pred_mask: np.ndarray, gt_mask: np.ndarray) -> tuple[float, float]:
@@ -483,8 +484,7 @@ def main() -> int:
         "history": history,
     }
 
-    with open(metrics_dir / "unet_metrics.json", "w", encoding="utf-8") as f:
-        json.dump(unet_metrics, f, indent=2)
+    write_metrics_json(metrics_dir / "unet_metrics.json", unet_metrics, config=cfg, seed=seed, script="train_unet.py")
 
     with open(logs_dir / "unet_train.log", "w", encoding="utf-8") as f:
         f.write("\n".join(log_lines) + "\n")

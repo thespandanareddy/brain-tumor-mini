@@ -29,6 +29,10 @@ from PIL import Image
 from tqdm import tqdm
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from utils.repro import write_metrics_json
 
 
 def load_config(config_path: Path | None = None) -> dict[str, Any]:
@@ -391,11 +395,10 @@ def inspect_and_explore(cfg: dict[str, Any]) -> dict[str, Any]:
     with open(metadata_path, "w", encoding="utf-8") as f:
         json.dump(valid_records, f, indent=2)
 
-    # Save JSON statistics
+    # Save JSON statistics with reproducibility provenance
     metrics_dir = resolve_path(cfg["paths"]["metrics_dir"])
     stats_path = metrics_dir / "dataset_statistics.json"
-    with open(stats_path, "w", encoding="utf-8") as f:
-        json.dump(stats, f, indent=2)
+    write_metrics_json(stats_path, stats, config=cfg, script="scripts/download_data.py")
 
     # Save human-readable text report
     report_lines = [

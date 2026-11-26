@@ -35,6 +35,7 @@ from data_prep import (
     save_or_load_splits,
 )
 from evaluate import load_trained_classifier
+from utils.repro import set_all_seeds, write_metrics_json
 
 
 class GradCAM:
@@ -337,8 +338,7 @@ def main() -> int:
         ),
     }
 
-    with open(metrics_dir / "gradcam_metrics.json", "w", encoding="utf-8") as f:
-        json.dump(gradcam_metrics, f, indent=2)
+    write_metrics_json(metrics_dir / "gradcam_metrics.json", gradcam_metrics, config=cfg, script="explain.py")
 
     # Save Grad-CAM overlap summary chart
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.3), dpi=150)
