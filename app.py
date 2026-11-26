@@ -1,15 +1,28 @@
-"""Stage 9: Local Flask Web Application for Trustworthy Brain Tumor MRI Analysis.
+"""Stage 9 & Phase 8: Local Offline Flask Web Application (Backend v2) for NeuroScan AI.
 
-Serves an offline clinical radiology dashboard and exposes:
-- GET  /                              -> Frontend HTML application
-- GET  /api/info                      -> Dynamic dataset, model, and evaluation metrics from results/
-- GET  /api/health                    -> Model availability status
-- GET  /results/<category>/<filename> -> Safely serves real PNG charts/visualizations from results/
-- GET  /api/samples                   -> Lists 6 curated unseen test-patient sample MRIs (opaque IDs)
-- POST /api/samples/<sample_id>/analyze -> Runs inference on a curated test sample + doctor ground-truth mask
-- POST /predict                       -> MRI classification, Grad-CAM explanation, confidence check,
-                                         and optional U-Net outline + agreement analysis
-- GET  /report/<analysis_id>          -> Downloadable local PDF report for a completed analysis
+Routes:
+- GET  /                                 -> Frontend application shell
+- GET  /design-system.html               -> Component design system gallery (Phase 9)
+- GET  /results/<category>/<filename>    -> Whitelisted PNG charts/visualizations
+- GET  /api/health                       -> Live system & model availability status
+- GET  /api/info                         -> Backwards-compatible consolidated metrics payload
+- GET  /api/summary                      -> Overview & Performance summary metrics
+- GET  /api/cv                           -> 5-fold cross-validation metrics
+- GET  /api/calibration                  -> Calibration, temperature, uncertainty & risk-coverage
+- GET  /api/explainability               -> CAM comparison, faithfulness & agreement v2
+- GET  /api/robustness                   -> Perturbation robustness & OOD input gate metrics
+- GET  /api/failures                     -> Error analysis & misclassified patient/slice catalog
+- GET  /api/failures/<case_id>/figure    -> Whitelisted failure figure PNG by opaque ID
+- GET  /api/model-card                   -> Structured model card JSON
+- GET  /api/edge-benchmark               -> CPU edge deployment latency/size benchmark
+- GET  /api/samples                      -> 6 curated unseen test slices (opaque IDs)
+- POST /api/samples/<sample_id>/analyze  -> Single-slice inference + doctor GT (curated only)
+- GET  /api/patient-cases                -> 6 curated unseen test patients (opaque IDs)
+- POST /api/patient-cases/<id>/analyze   -> Multi-slice patient inference + doctor GT (curated only)
+- POST /predict                          -> Single uploaded slice inference (<=5 MB)
+- POST /api/patient-case                 -> Multi-slice uploaded patient case (2..40 files, <=60 MB)
+- GET  /report/<analysis_id>             -> Multi-page A4 PDF report download
+- GET  /report/<analysis_id>.json        -> Structured JSON analysis export
 
 Educational project. Not for medical diagnosis.
 """
@@ -17,11 +30,13 @@ Educational project. Not for medical diagnosis.
 from __future__ import annotations
 
 import base64
-from collections import OrderedDict
+from collections import Counter, OrderedDict, defaultdict
 from datetime import datetime
 import io
 import json
+import re
 import tempfile
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -33,6 +48,7 @@ from flask import Flask, Response, abort, jsonify, request, send_from_directory
 from PIL import Image, UnidentifiedImageError
 from werkzeug.exceptions import RequestEntityTooLarge
 
+from calibrate import predictive_entropy_from_probs, softmax_np
 from data_prep import (
     configure_cpu,
     load_config,
@@ -41,7 +57,17 @@ from data_prep import (
     resolve_path,
 )
 from evaluate import load_trained_classifier
-from explain import GradCAM, render_gradcam_overlay, render_heatmap_rgba
+from explain import (
+    CAM_REGISTRY,
+    BaseCAM,
+    GradCAM,
+    compute_energy_in_mask,
+    create_cam,
+    render_gradcam_overlay,
+    render_heatmap_rgba,
+)
+from ood_gate import InputGate, check_image_quality
+from quantify import quantify_tumor_mask
 from report_generator import build_analysis_pdf_bytes
 from scripts.download_data import read_mat_slice
 from train_unet import (
@@ -50,13 +76,45 @@ from train_unet import (
     render_outline_overlay,
     render_outline_rgba,
 )
+from utils.repro import config_hash, get_git_commit
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 STATIC_DIR = PROJECT_ROOT / "app" / "static"
 MAX_CACHED_REPORTS = 20
+PATIENT_CASE_MAX_MB = 60
+PATIENT_CASE_MIN_FILES = 2
+PATIENT_CASE_MAX_FILES = 40
+
+SAFE_CASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
-def encode_array_to_png_data_url(arr: np.ndarray) -> str:
+def validate_magic_bytes(file_bytes: bytes, ext: str) -> tuple[bool, str | None]:
+    """Sniff file header magic bytes rather than trusting file extension alone."""
+    if len(file_bytes) < 8:
+        return False, "File is too small to be a valid MRI image or .mat file."
+
+    ext_l = ext.lower()
+    if ext_l == "png":
+        if file_bytes[:8] != b"\x89PNG\r\n\x1a\n":
+            return False, "File extension is .png but magic bytes do not match PNG signature."
+    elif ext_l in ("jpg", "jpeg"):
+        if file_bytes[:3] != b"\xff\xd8\xff":
+            return False, "File extension is JPEG but magic bytes do not match JPEG signature."
+    elif ext_l == "bmp":
+        if file_bytes[:2] != b"BM":
+            return False, "File extension is .bmp but magic bytes do not match BMP signature."
+    elif ext_l in ("tif", "tiff"):
+        if file_bytes[:4] not in (b"II*\x00", b"MM\x00*"):
+            return False, "File extension is TIFF but magic bytes do not match TIFF signature."
+    elif ext_l == "mat":
+        is_hdf5 = file_bytes[:8] == b"\x89HDF\r\n\x1a\n"
+        is_mat5 = file_bytes[:6] == b"MATLAB"
+        if not (is_hdf5 or is_mat5):
+            return False, "File extension is .mat but header is neither HDF5 v7.3 nor MATLAB v5."
+    return True, None
+
+
+def encode_array_to_png_data_url(arr: np.ndarray, upscale_min: int = 384) -> str:
     """Encode uint8 grayscale (H,W), RGB (H,W,3), or RGBA (H,W,4) array as PNG data URL."""
     if arr.ndim == 2:
         mode = "L"
@@ -68,9 +126,8 @@ def encode_array_to_png_data_url(arr: np.ndarray) -> str:
         raise ValueError(f"Unsupported image array shape for PNG encoding: {arr.shape}")
 
     img = Image.fromarray(arr.astype(np.uint8), mode=mode)
-    # Upscale cleanly for crisp display in the radiology viewer while preserving 1:1 aspect ratio
-    if img.width < 384:
-        img = img.resize((384, 384), resample=Image.BILINEAR)
+    if upscale_min > 0 and img.width < upscale_min:
+        img = img.resize((upscale_min, upscale_min), resample=Image.BILINEAR)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
@@ -80,40 +137,37 @@ def encode_array_to_png_data_url(arr: np.ndarray) -> str:
 def render_ground_truth_overlay(
     img_01: np.ndarray,
     gt_mask: np.ndarray,
-    fill_alpha: float = 0.24,
+    fill_alpha: float = 0.16,
 ) -> np.ndarray:
-    """Draw a distinct amber/gold doctor-marked tumor ground-truth contour over grayscale MRI."""
+    """Draw a distinct doctor-marked ground-truth contour (#3DDC84) over grayscale MRI."""
     base = np.repeat(np.clip(img_01, 0.0, 1.0)[:, :, None], 3, axis=2)
     mask_bool = gt_mask > 0
     if mask_bool.any():
-        fill_color = np.array([0.92, 0.64, 0.22], dtype=np.float32)
-        base[mask_bool] = (1.0 - fill_alpha) * base[mask_bool] + fill_alpha * fill_color
+        col = np.array([0.239, 0.863, 0.518], dtype=np.float32)  # #3DDC84
+        base[mask_bool] = (1.0 - fill_alpha) * base[mask_bool] + fill_alpha * col
         eroded = binary_erosion(mask_bool, iterations=1)
         dilated = binary_dilation(mask_bool, iterations=1)
         border = np.logical_xor(dilated, eroded)
-        base[border] = np.array([1.0, 0.78, 0.24], dtype=np.float32)
+        base[border] = col
     return np.clip(np.round(base * 255.0), 0, 255).astype(np.uint8)
 
 
 def render_ground_truth_rgba(gt_mask: np.ndarray) -> np.ndarray:
-    """Return RGBA layer containing only the doctor-marked tumor ground-truth fill + gold border."""
+    """Return RGBA layer containing doctor-marked ground-truth fill + crisp #3DDC84 border."""
     h, w = gt_mask.shape
     rgba = np.zeros((h, w, 4), dtype=np.uint8)
     mask_bool = gt_mask > 0
     if mask_bool.any():
-        rgba[mask_bool] = [233, 162, 59, 78]
+        rgba[mask_bool] = [61, 220, 132, 52]
         eroded = binary_erosion(mask_bool, iterations=1)
         dilated = binary_dilation(mask_bool, iterations=1)
         border = np.logical_xor(dilated, eroded)
-        rgba[border] = [255, 204, 71, 255]
+        rgba[border] = [61, 220, 132, 255]
     return rgba
 
 
 class SampleLibrary:
-    """Loads 6 curated unseen test-patient MRI samples safely via opaque IDs.
-
-    Never exposes arbitrary dataset paths or training/validation slices.
-    """
+    """Loads 6 curated unseen test-patient MRI slices safely via opaque IDs."""
 
     def __init__(self, cfg: dict[str, Any]) -> None:
         self.cfg = cfg
@@ -127,8 +181,7 @@ class SampleLibrary:
             return
 
         try:
-            with open(splits_path, "r", encoding="utf-8") as f:
-                splits = json.load(f)
+            splits = json.loads(splits_path.read_text(encoding="utf-8"))
             test_indices = [int(i) for i in splits.get("test_idx", [])]
             if not test_indices:
                 return
@@ -141,7 +194,6 @@ class SampleLibrary:
             pids = data["pids"]
             class_names = list(self.cfg["dataset"]["class_names"])
 
-            # Select 2 distinct unseen test patients per tumor category with well-visible tumor masks
             for cls_idx, cls_name in enumerate(class_names):
                 candidates = []
                 seen_pids: set[str] = set()
@@ -154,7 +206,6 @@ class SampleLibrary:
                         continue
                     candidates.append((area, ds_idx, pid))
 
-                # Sort descending by tumor visibility, pick top 2 distinct patients
                 candidates.sort(key=lambda item: item[0], reverse=True)
                 picked = 0
                 for _area, ds_idx, pid in candidates:
@@ -166,7 +217,6 @@ class SampleLibrary:
                     img_u8 = images[ds_idx].astype(np.uint8)
                     gt_mask = (masks[ds_idx] > 0).astype(np.uint8)
 
-                    # Small crisp thumbnail (128x128)
                     thumb_buf = io.BytesIO()
                     Image.fromarray(img_u8, mode="L").save(thumb_buf, format="PNG")
                     thumb_b64 = base64.b64encode(thumb_buf.getvalue()).decode("ascii")
@@ -179,7 +229,7 @@ class SampleLibrary:
 
                     self.samples[sample_id] = {
                         "sample_id": sample_id,
-                        "display_title": f"{display_cls} Case #{picked}",
+                        "display_title": f"{display_cls} Slice #{picked}",
                         "true_label": cls_name,
                         "true_label_display": display_cls,
                         "patient_tag": f"Unseen Test Patient #{len(self.samples) + 1}",
@@ -209,9 +259,107 @@ class SampleLibrary:
         return self.samples.get(sample_id)
 
 
+class PatientCaseLibrary:
+    """Loads curated unseen test-patient multi-slice studies via opaque IDs (2 per class)."""
+
+    def __init__(self, cfg: dict[str, Any]) -> None:
+        self.cfg = cfg
+        self.cases: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        self._load_curated_patient_cases()
+
+    def _load_curated_patient_cases(self) -> None:
+        cache_path = resolve_path(self.cfg["dataset"]["processed_cache"])
+        splits_path = resolve_path(self.cfg["paths"]["metrics_dir"]) / "patient_splits.json"
+        if not cache_path.is_file() or not splits_path.is_file():
+            return
+
+        try:
+            splits = json.loads(splits_path.read_text(encoding="utf-8"))
+            test_indices = [int(i) for i in splits.get("test_idx", [])]
+            if not test_indices:
+                return
+
+            data = np.load(cache_path, allow_pickle=False)
+            images = data["images"]
+            masks = data["masks"]
+            labels = data["labels"]
+            pids = data["pids"]
+            class_names = list(self.cfg["dataset"]["class_names"])
+
+            by_pid: dict[str, list[int]] = defaultdict(list)
+            for ds_idx in test_indices:
+                by_pid[str(pids[ds_idx])].append(ds_idx)
+
+            for cls_idx, cls_name in enumerate(class_names):
+                # Prefer patients with 4..16 slices so demo multi-slice studies load quickly & show rich slice strip
+                cands = []
+                for pid, idxs in sorted(by_pid.items()):
+                    if int(labels[idxs[0]]) != cls_idx or len(idxs) < 3:
+                        continue
+                    score = -abs(len(idxs) - 8)
+                    cands.append((score, len(idxs), pid, idxs))
+                cands.sort(key=lambda t: (t[0], t[1]), reverse=True)
+
+                display_cls = {
+                    "meningioma": "Meningioma",
+                    "glioma": "Glioma",
+                    "pituitary": "Pituitary Tumor",
+                }.get(cls_name, cls_name.capitalize())
+
+                for rank, (_, n_sl, _pid, idxs) in enumerate(cands[:2], start=1):
+                    case_id = f"patient_{cls_name}_{rank}"
+                    # Pick representative middle/largest-tumor slice for thumbnail
+                    rep_idx = max(idxs, key=lambda i: int((masks[i] > 0).sum()))
+                    thumb_buf = io.BytesIO()
+                    Image.fromarray(images[rep_idx].astype(np.uint8), mode="L").save(thumb_buf, format="PNG")
+                    thumb_b64 = base64.b64encode(thumb_buf.getvalue()).decode("ascii")
+
+                    slice_entries = [
+                        {
+                            "slice_index": s_i + 1,
+                            "filename": f"{case_id}_slice_{s_i + 1:02d}.png",
+                            "img_u8": images[ds_i].astype(np.uint8),
+                            "gt_mask": (masks[ds_i] > 0).astype(np.uint8),
+                        }
+                        for s_i, ds_i in enumerate(idxs[:20])
+                    ]
+
+                    self.cases[case_id] = {
+                        "case_id": case_id,
+                        "display_title": f"{display_cls} Study #{rank}",
+                        "true_label": cls_name,
+                        "true_label_display": display_cls,
+                        "n_slices": len(slice_entries),
+                        "thumbnail_image": f"data:image/png;base64,{thumb_b64}",
+                        "slices": slice_entries,
+                    }
+        except Exception as exc:
+            print(f"[App] Warning: could not load curated patient cases: {exc}")
+
+    def list_public_cases(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "case_id": c["case_id"],
+                "display_title": c["display_title"],
+                "true_label": c["true_label"],
+                "true_label_display": c["true_label_display"],
+                "n_slices": c["n_slices"],
+                "thumbnail_image": c["thumbnail_image"],
+            }
+            for c in self.cases.values()
+        ]
+
+    def get_case(self, case_id: str) -> dict[str, Any] | None:
+        return self.cases.get(case_id)
+
+
 def decode_uploaded_mri(file_bytes: bytes, filename: str) -> np.ndarray:
     """Decode an uploaded image file (PNG/JPG/BMP/TIFF) or Figshare .mat file into a 2D array."""
     ext = Path(filename).suffix.lower().lstrip(".")
+    ok_magic, magic_err = validate_magic_bytes(file_bytes, ext)
+    if not ok_magic:
+        raise ValueError(magic_err or "Invalid file signature.")
+
     if ext == "mat":
         with tempfile.NamedTemporaryFile(suffix=".mat", delete=False) as tmp:
             tmp.write(file_bytes)
@@ -239,7 +387,7 @@ def decode_uploaded_mri(file_bytes: bytes, filename: str) -> np.ndarray:
 
 
 class ModelRegistry:
-    """Loads saved models and thresholds once at startup and runs CPU inference safely."""
+    """Loads saved models, calibration temperature, CAM choice, U-Net, and OOD gate once at startup."""
 
     def __init__(self, cfg: dict[str, Any], load_models: bool = True) -> None:
         self.cfg = cfg
@@ -247,19 +395,28 @@ class ModelRegistry:
         self.class_names: list[str] = list(cfg["dataset"]["class_names"])
         self.image_size: int = int(cfg["dataset"]["image_size"])
         self.gradcam_threshold: float = float(cfg["explainability"]["gradcam_threshold"])
+        self.cfg_hash: str = config_hash(cfg)
+        self.git_commit: str = get_git_commit()
 
         self.classifier: torch.nn.Module | None = None
         self.classifier_name: str | None = None
         self.in_channels: int = 1
-        self.gradcam: GradCAM | None = None
+        self.gradcam: BaseCAM | None = None
+        self.explanation_method: str = "gradcam"
+        self.cam_colormap: str = str(cfg.get("explain_methods", {}).get("default_colormap", "inferno"))
 
         self.unet: torch.nn.Module | None = None
+        self.unet_name: str | None = None
         self.unet_threshold: float = float(cfg["segmentation"]["mask_threshold"])
 
         self.confidence_threshold: float = 0.70
         self.confidence_threshold_source: str = "default_fallback"
 
+        self.temperature: float | None = None
+        self.input_gate: InputGate | None = None
+
         self.agreement_threshold: float | None = None
+        self.agreement_energy_threshold: float | None = None
         self.recent_analyses: OrderedDict[str, dict[str, Any]] = OrderedDict()
 
         if load_models:
@@ -268,7 +425,19 @@ class ModelRegistry:
     def load_all(self) -> None:
         models_dir = resolve_path(self.cfg["paths"]["models_dir"])
 
-        # 1. Load best classifier (with fallback to individual patient-wise checkpoints)
+        # 1. Load explanation choice before instantiating default CAM
+        exp_choice_path = models_dir / "explain_choice.json"
+        if exp_choice_path.exists():
+            try:
+                ec = json.loads(exp_choice_path.read_text(encoding="utf-8"))
+                chosen_m = str(ec.get("active_classifier_best_method") or ec.get("selected_method") or "gradcam")
+                if chosen_m in CAM_REGISTRY:
+                    self.explanation_method = chosen_m
+                self.cam_colormap = str(ec.get("default_colormap", self.cam_colormap))
+            except Exception as exc:
+                print(f"[App] Warning: could not read explain_choice.json: {exc}")
+
+        # 2. Load best classifier
         clf_candidates = [
             models_dir / "best_classifier.pt",
             models_dir / "custom_cnn_patient_best.pt",
@@ -280,50 +449,63 @@ class ModelRegistry:
                     self.classifier, ckpt = load_trained_classifier(ckpt_path, self.cfg, self.device)
                     self.classifier_name = str(ckpt.get("model_name", "unknown"))
                     self.in_channels = int(ckpt.get("model_meta", {}).get("in_channels", 1))
-                    self.gradcam = GradCAM(self.classifier, self.classifier.get_gradcam_target_layer())
-                    print(f"[App] Loaded classifier: {self.classifier_name} from {ckpt_path.name}")
+                    self.gradcam = create_cam(self.explanation_method, self.classifier)
+                    print(f"[App] Loaded classifier: {self.classifier_name} (CAM={self.explanation_method})")
                     break
                 except Exception as exc:
                     print(f"[App] Warning: failed to load classifier {ckpt_path.name}: {exc}")
 
-        if self.classifier is None:
-            print("[App] Warning: no trained classifier found. Train models before using /predict.")
-
-        # 2. Load saved confidence threshold (optional fallback)
+        # 3. Load saved confidence threshold
         conf_path = models_dir / "confidence_threshold.json"
         if conf_path.exists():
             try:
-                with open(conf_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
+                data = json.loads(conf_path.read_text(encoding="utf-8"))
                 self.confidence_threshold = float(data["confidence_threshold"])
                 self.confidence_threshold_source = "validation_selected"
-                print(f"[App] Loaded confidence threshold: tau={self.confidence_threshold:.3f}")
             except Exception as exc:
                 print(f"[App] Warning: could not read confidence_threshold.json: {exc}")
 
-        # 3. Load optional U-Net model
+        # 4. Load calibration temperature
+        temp_path = models_dir / "temperature.json"
+        if temp_path.exists():
+            try:
+                tdata = json.loads(temp_path.read_text(encoding="utf-8"))
+                self.temperature = float(tdata["temperature"])
+            except Exception as exc:
+                print(f"[App] Warning: could not read temperature.json: {exc}")
+
+        # 5. Load optional U-Net segmentation model
         unet_path = models_dir / "unet_best.pt"
         if unet_path.exists():
             try:
                 self.unet, unet_ckpt = load_trained_unet(unet_path, self.cfg, self.device)
+                self.unet_name = str(unet_ckpt.get("model_name", "light_unet"))
                 self.unet_threshold = float(unet_ckpt.get("mask_threshold", self.unet_threshold))
-                print(f"[App] Loaded optional U-Net segmentation model from {unet_path.name}")
+                print(f"[App] Loaded segmentation model: {self.unet_name}")
             except Exception as exc:
                 print(f"[App] Warning: optional U-Net could not be loaded: {exc}")
                 self.unet = None
-        else:
-            print("[App] Optional U-Net checkpoint not found; segmentation outputs will return null.")
 
-        # 4. Load optional agreement threshold
+        # 6. Load agreement thresholds
         agree_path = models_dir / "agreement_threshold.json"
         if agree_path.exists() and self.unet is not None:
             try:
-                with open(agree_path, "r", encoding="utf-8") as f:
-                    adata = json.load(f)
-                self.agreement_threshold = float(adata["disagreement_threshold_iou"])
-                print(f"[App] Loaded agreement threshold: tau_iou={self.agreement_threshold:.4f}")
+                adata = json.loads(agree_path.read_text(encoding="utf-8"))
+                if "disagreement_threshold_iou" in adata:
+                    self.agreement_threshold = float(adata["disagreement_threshold_iou"])
+                if "disagreement_threshold_energy" in adata:
+                    self.agreement_energy_threshold = float(adata["disagreement_threshold_energy"])
             except Exception as exc:
                 print(f"[App] Warning: could not read agreement_threshold.json: {exc}")
+
+        # 7. Load OOD input gate
+        gate_path = models_dir / "ood_gate.npz"
+        if gate_path.exists() and self.classifier is not None:
+            try:
+                self.input_gate = InputGate.from_npz(gate_path, cfg=self.cfg)
+                print(f"[App] Loaded OOD input gate (Mahalanobis threshold={self.input_gate.mahalanobis_threshold:.2f})")
+            except Exception as exc:
+                print(f"[App] Warning: could not load ood_gate.npz: {exc}")
 
     def _store_analysis(self, analysis_id: str, snapshot: dict[str, Any]) -> None:
         self.recent_analyses[analysis_id] = snapshot
@@ -333,42 +515,146 @@ class ModelRegistry:
     def get_analysis(self, analysis_id: str) -> dict[str, Any] | None:
         return self.recent_analyses.get(analysis_id)
 
-    def predict(self, raw_image: np.ndarray, filename: str = "uploaded_mri") -> dict[str, Any]:
+    def _model_versions(self, method_used: str) -> dict[str, Any]:
+        return {
+            "classifier": self.classifier_name,
+            "segmentation": self.unet_name if self.unet is not None else None,
+            "explanation_method": method_used,
+            "temperature": round(self.temperature, 4) if self.temperature is not None else None,
+            "config_hash": self.cfg_hash,
+            "git_commit": self.git_commit,
+        }
+
+    def predict(
+        self,
+        raw_image: np.ndarray,
+        filename: str = "uploaded_mri",
+        *,
+        cam_method_override: str | None = None,
+        store_in_cache: bool = True,
+        bypass_ood: bool = False,
+        upscale_min: int = 384,
+    ) -> dict[str, Any]:
         if self.classifier is None or self.gradcam is None:
-            raise RuntimeError(
-                "No trained classification model is loaded. Run 'python train_classifier.py' first."
+            raise RuntimeError("No trained classification model is loaded. Run 'python train_classifier.py' first.")
+
+        t0 = time.perf_counter()
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        analysis_id = uuid.uuid4().hex
+        method_used = self.explanation_method
+        if cam_method_override and cam_method_override.lower() in CAM_REGISTRY:
+            method_used = cam_method_override.lower()
+
+        # 1. Input Quality & OOD Gate check
+        if self.input_gate is not None and not bypass_ood:
+            gate_result = self.input_gate.evaluate_raw(
+                raw_image, self.classifier, self.in_channels, self.image_size, self.device
             )
+        else:
+            q = check_image_quality(raw_image, self.cfg)
+            gate_result = {
+                "accepted": q["accepted"],
+                "reason": q["reason"],
+                "detail": q["detail"],
+                "score": None,
+                "threshold": None,
+                "energy_score": None,
+                "energy_threshold": None,
+            }
 
-        # Exact preprocessing used during training
         img_01 = preprocess_raw_image(raw_image, image_size=self.image_size)
-        clf_tensor = prepare_classifier_tensor(img_01, in_channels=self.in_channels).unsqueeze(0).to(self.device)
+        orig_u8 = np.clip(np.round(img_01 * 255.0), 0, 255).astype(np.uint8)
+        original_url = encode_array_to_png_data_url(orig_u8, upscale_min=upscale_min)
 
-        heatmap_01, pred_idx, probs = self.gradcam.generate(
-            clf_tensor,
-            target_class=None,
-            out_size=(self.image_size, self.image_size),
-        )
+        # If rejected by quality or OOD gate, NEVER emit a tumor classification label
+        if not gate_result["accepted"]:
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            resp = {
+                "analysis_id": analysis_id,
+                "timestamp": timestamp,
+                "filename": Path(filename).name,
+                "status": "rejected",
+                "gate": gate_result,
+                "label": None,
+                "confidence": None,
+                "calibrated_confidence": None,
+                "confidence_threshold": round(self.confidence_threshold, 3),
+                "unsure": True,
+                "probabilities": None,
+                "calibrated_probabilities": None,
+                "uncertainty": None,
+                "heatmap_image": None,
+                "outline_image": None,
+                "agreement": None,
+                "quantification": None,
+                "original_image": original_url,
+                "heatmap_rgba": None,
+                "outline_rgba": None,
+                "explanation_method": method_used,
+                "model_name": self.classifier_name,
+                "model_versions": self._model_versions(method_used),
+                "config_hash": self.cfg_hash,
+                "inference_ms": elapsed_ms,
+            }
+            if store_in_cache:
+                self._store_analysis(
+                    analysis_id,
+                    {**resp, "orig_u8": orig_u8, "gradcam_rgb": None, "outline_rgb": None},
+                )
+            return resp
+
+        # 2. Classifier logits + CAM explanation
+        clf_tensor = prepare_classifier_tensor(img_01, in_channels=self.in_channels).unsqueeze(0).to(self.device)
+        with torch.no_grad():
+            logits_np = self.classifier(clf_tensor).cpu().numpy()
+
+        temp_cam: BaseCAM | None = None
+        if method_used != self.explanation_method:
+            temp_cam = create_cam(method_used, self.classifier)
+            try:
+                heatmap_01, pred_idx, probs = temp_cam.generate(
+                    clf_tensor, target_class=None, out_size=(self.image_size, self.image_size)
+                )
+            finally:
+                temp_cam.remove_hooks()
+        else:
+            heatmap_01, pred_idx, probs = self.gradcam.generate(
+                clf_tensor, target_class=None, out_size=(self.image_size, self.image_size)
+            )
 
         pred_label = self.class_names[pred_idx]
         confidence = float(probs[pred_idx])
         unsure = bool(confidence < self.confidence_threshold)
+        status = "unsure" if unsure else "confident"
 
-        probabilities = {
-            cls_name: round(float(probs[i]), 4) for i, cls_name in enumerate(self.class_names)
+        probabilities = {cls_name: round(float(probs[i]), 4) for i, cls_name in enumerate(self.class_names)}
+
+        cal_probabilities: dict[str, float] | None = None
+        cal_confidence: float | None = None
+        if self.temperature is not None:
+            cal_p = softmax_np(logits_np, temperature=self.temperature)[0]
+            cal_probabilities = {cls_name: round(float(cal_p[i]), 4) for i, cls_name in enumerate(self.class_names)}
+            cal_confidence = round(float(cal_p[pred_idx]), 4)
+
+        pred_entropy = float(predictive_entropy_from_probs(probs[None, :])[0])
+        uncertainty_payload = {
+            "max_softmax": round(confidence, 4),
+            "calibrated_max_softmax": cal_confidence,
+            "predictive_entropy": round(pred_entropy, 4),
+            "max_possible_entropy": round(float(np.log(len(self.class_names))), 4),
+            "temperature": round(self.temperature, 4) if self.temperature is not None else None,
         }
 
-        orig_u8 = np.clip(np.round(img_01 * 255.0), 0, 255).astype(np.uint8)
-        overlay_rgb = render_gradcam_overlay(img_01, heatmap_01, alpha=0.48, cmap_name="turbo")
-        heatmap_rgba = render_heatmap_rgba(heatmap_01, cmap_name="turbo")
-
-        original_url = encode_array_to_png_data_url(orig_u8)
-        heatmap_url = encode_array_to_png_data_url(overlay_rgb)
-        heatmap_rgba_url = encode_array_to_png_data_url(heatmap_rgba)
+        overlay_rgb = render_gradcam_overlay(img_01, heatmap_01, alpha=0.46, cmap_name=self.cam_colormap)
+        heatmap_rgba = render_heatmap_rgba(heatmap_01, cmap_name=self.cam_colormap)
+        heatmap_url = encode_array_to_png_data_url(overlay_rgb, upscale_min=upscale_min)
+        heatmap_rgba_url = encode_array_to_png_data_url(heatmap_rgba, upscale_min=upscale_min)
 
         outline_rgb: np.ndarray | None = None
         outline_url: str | None = None
         outline_rgba_url: str | None = None
         agreement_payload: dict[str, Any] | None = None
+        quant_payload: dict[str, Any] | None = None
 
         if self.unet is not None:
             unet_in = torch.from_numpy(img_01[None, None, :, :].astype(np.float32)).to(self.device)
@@ -376,74 +662,175 @@ class ModelRegistry:
                 seg_prob = torch.sigmoid(self.unet(unet_in))[0, 0].cpu().numpy()
             pred_mask = (seg_prob >= self.unet_threshold).astype(np.uint8)
 
-            outline_rgb = render_outline_overlay(img_01, pred_mask, fill_alpha=0.26)
+            outline_rgb = render_outline_overlay(img_01, pred_mask, fill_alpha=0.16)
             outline_rgba = render_outline_rgba(pred_mask)
-            outline_url = encode_array_to_png_data_url(outline_rgb)
-            outline_rgba_url = encode_array_to_png_data_url(outline_rgba)
+            outline_url = encode_array_to_png_data_url(outline_rgb, upscale_min=upscale_min)
+            outline_rgba_url = encode_array_to_png_data_url(outline_rgba, upscale_min=upscale_min)
+
+            uv_cfg = self.cfg.get("unet_variants", {})
+            quant_payload = quantify_tumor_mask(
+                pred_mask,
+                native_reference_size=int(uv_cfg.get("native_reference_size", 512)),
+                native_pixel_spacing_mm=float(uv_cfg.get("native_pixel_spacing_mm", 0.49)),
+                spacing_source=str(uv_cfg.get("spacing_source", "data/raw/README 2024.txt")),
+            )
 
             cam_bin = (heatmap_01 >= self.gradcam_threshold).astype(np.uint8)
             _, agree_iou = compute_binary_dice_iou(cam_bin, pred_mask)
-            tau_agree = self.agreement_threshold if self.agreement_threshold is not None else 0.10
-            disagree = bool(agree_iou < tau_agree)
+            energy_in_unet = compute_energy_in_mask(heatmap_01, pred_mask)
+
+            tau_iou = self.agreement_threshold if self.agreement_threshold is not None else 0.002
+            tau_energy = self.agreement_energy_threshold if self.agreement_energy_threshold is not None else 0.02
+            disagree = bool(energy_in_unet < tau_energy) if self.agreement_energy_threshold is not None else bool(agree_iou < tau_iou)
+
             agreement_payload = {
                 "iou": round(float(agree_iou), 4),
-                "threshold": round(float(tau_agree), 4),
+                "threshold": round(float(tau_iou), 4),
+                "energy_in_mask": round(float(energy_in_unet), 4),
+                "energy_in_mask_pct": round(float(energy_in_unet * 100.0), 2),
+                "energy_threshold": round(float(tau_energy), 4),
                 "disagree": disagree,
                 "status": "disagree" if disagree else "agree",
                 "tumor_area_percent": round(100.0 * float(pred_mask.mean()), 2),
                 "note": (
-                    "Compares thresholded Grad-CAM attention against U-Net predicted tumor mask. "
+                    "Measures fraction of CAM saliency energy inside the U-Net predicted tumor mask (plus legacy IoU). "
                     "Agreement does not prove clinical correctness."
                 ),
             }
 
-        analysis_id = uuid.uuid4().hex
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        self._store_analysis(
-            analysis_id,
-            {
-                "analysis_id": analysis_id,
-                "timestamp": timestamp,
-                "filename": Path(filename).name,
-                "label": pred_label,
-                "confidence": round(confidence, 4),
-                "confidence_threshold": round(self.confidence_threshold, 3),
-                "unsure": unsure,
-                "probabilities": probabilities,
-                "agreement": agreement_payload,
-                "model_name": self.classifier_name,
-                "orig_u8": orig_u8,
-                "gradcam_rgb": overlay_rgb,
-                "outline_rgb": outline_rgb,
-            },
-        )
-
-        return {
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        result = {
             "analysis_id": analysis_id,
             "timestamp": timestamp,
             "filename": Path(filename).name,
+            "status": status,
+            "gate": gate_result,
             "label": pred_label,
             "confidence": round(confidence, 4),
+            "calibrated_confidence": cal_confidence,
             "confidence_threshold": round(self.confidence_threshold, 3),
             "unsure": unsure,
             "probabilities": probabilities,
+            "calibrated_probabilities": cal_probabilities,
+            "uncertainty": uncertainty_payload,
             "heatmap_image": heatmap_url,
             "outline_image": outline_url,
             "agreement": agreement_payload,
-            # Interactive viewer layers (preserve 1:1 aspect ratio)
+            "quantification": quant_payload,
             "original_image": original_url,
             "heatmap_rgba": heatmap_rgba_url,
             "outline_rgba": outline_rgba_url,
+            "explanation_method": method_used,
+            "available_explanation_methods": sorted(CAM_REGISTRY.keys()),
             "model_name": self.classifier_name,
+            "model_versions": self._model_versions(method_used),
+            "config_hash": self.cfg_hash,
+            "inference_ms": elapsed_ms,
         }
+
+        if store_in_cache:
+            self._store_analysis(
+                analysis_id,
+                {
+                    **result,
+                    "orig_u8": orig_u8,
+                    "gradcam_rgb": overlay_rgb,
+                    "outline_rgb": outline_rgb,
+                },
+            )
+        return result
+
+    def aggregate_patient_case(
+        self,
+        slice_results: list[dict[str, Any]],
+        slice_visuals: list[dict[str, Any]],
+        case_title: str,
+        is_sample: bool = False,
+        true_label: str | None = None,
+    ) -> dict[str, Any]:
+        """Aggregate per-slice results into a patient-level verdict and cache for PDF/JSON export."""
+        analysis_id = uuid.uuid4().hex
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        class_names = self.class_names
+
+        accepted_slices = [s for s in slice_results if s.get("status") in ("confident", "unsure") and s.get("probabilities")]
+        rejected_slices = [s for s in slice_results if s.get("status") == "rejected"]
+        error_slices = [s for s in slice_results if s.get("status") == "error"]
+
+        votes = {c: 0 for c in class_names}
+        for s in accepted_slices:
+            lbl = s.get("label")
+            if lbl in votes:
+                votes[lbl] += 1
+
+        if accepted_slices:
+            mean_raw = {
+                c: round(float(np.mean([s["probabilities"][c] for s in accepted_slices])), 4)
+                for c in class_names
+            }
+            pred_label = max(class_names, key=lambda c: mean_raw[c])
+            pat_conf = mean_raw[pred_label]
+            unsure = bool(pat_conf < self.confidence_threshold)
+            status = "unsure" if unsure else "confident"
+
+            if all(s.get("calibrated_probabilities") for s in accepted_slices):
+                mean_cal: dict[str, float] | None = {
+                    c: round(float(np.mean([s["calibrated_probabilities"][c] for s in accepted_slices])), 4)
+                    for c in class_names
+                }
+                pat_cal_conf: float | None = mean_cal[pred_label]
+            else:
+                mean_cal = None
+                pat_cal_conf = None
+        else:
+            mean_raw = None
+            mean_cal = None
+            pred_label = None
+            pat_conf = None
+            pat_cal_conf = None
+            unsure = True
+            status = "rejected"
+
+        payload: dict[str, Any] = {
+            "analysis_id": analysis_id,
+            "is_patient_case": True,
+            "is_sample": is_sample,
+            "case_title": case_title,
+            "timestamp": timestamp,
+            "status": status,
+            "label": pred_label,
+            "confidence": pat_conf,
+            "calibrated_confidence": pat_cal_conf,
+            "confidence_threshold": round(self.confidence_threshold, 3),
+            "unsure": unsure,
+            "probabilities": mean_raw,
+            "calibrated_probabilities": mean_cal,
+            "total_slices": len(slice_results),
+            "accepted_count": len(accepted_slices),
+            "rejected_count": len(rejected_slices),
+            "error_count": len(error_slices),
+            "slice_vote_counts": votes,
+            "slices": slice_results,
+            "explanation_method": self.explanation_method,
+            "model_versions": self._model_versions(self.explanation_method),
+            "config_hash": self.cfg_hash,
+        }
+        if is_sample and true_label is not None:
+            payload["true_label"] = true_label
+
+        # Cache snapshot with lightweight visual arrays for PDF Page 3
+        cached_slices = []
+        for s_res, s_vis in zip(slice_results, slice_visuals):
+            cached_slices.append({**s_res, **s_vis})
+        self._store_analysis(analysis_id, {**payload, "slices": cached_slices})
+        return payload
 
 
 def _read_json_if_exists(path: Path) -> dict[str, Any] | None:
-    if not path.exists():
+    if not path.is_file():
         return None
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+        return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return None
 
@@ -463,6 +850,29 @@ def _summarize_history(hist_data: dict[str, Any] | None) -> dict[str, Any] | Non
     }
 
 
+def _strip_for_json_export(snapshot: dict[str, Any], disclaimer: str) -> dict[str, Any]:
+    """Remove numpy arrays and base64 image data URLs for a clean downloadable JSON report."""
+    def _clean(obj: Any) -> Any:
+        if isinstance(obj, np.ndarray):
+            return None
+        if isinstance(obj, dict):
+            out = {}
+            for k, v in obj.items():
+                if k.startswith("_") or k in ("orig_u8", "gradcam_rgb", "outline_rgb"):
+                    continue
+                if isinstance(v, str) and v.startswith("data:image/"):
+                    continue
+                out[k] = _clean(v)
+            return out
+        if isinstance(obj, list):
+            return [_clean(item) for item in obj]
+        return obj
+
+    cleaned = _clean(snapshot)
+    cleaned["disclaimer"] = disclaimer
+    return cleaned
+
+
 def create_app(
     config_path: Path | None = None,
     load_models: bool = True,
@@ -470,26 +880,27 @@ def create_app(
 ) -> Flask:
     cfg = load_config(config_path)
     app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
-    max_mb = int(cfg["web"]["max_upload_mb"])
-    app.config["MAX_CONTENT_LENGTH"] = max_mb * 1024 * 1024
+    max_single_mb = int(cfg["web"]["max_upload_mb"])
+    # Allow up to 60 MB for multi-slice /api/patient-case while enforcing 5 MB per file in /predict
+    app.config["MAX_CONTENT_LENGTH"] = PATIENT_CASE_MAX_MB * 1024 * 1024
 
     allowed_exts = set(str(e).lower() for e in cfg["web"]["allowed_extensions"])
     model_registry = registry if registry is not None else ModelRegistry(cfg, load_models=load_models)
     sample_library = SampleLibrary(cfg)
+    patient_case_library = PatientCaseLibrary(cfg)
     app.config["MODEL_REGISTRY"] = model_registry
     app.config["SAMPLE_LIBRARY"] = sample_library
+    app.config["PATIENT_CASE_LIBRARY"] = patient_case_library
 
-    disclaimer = str(
-        cfg.get("project", {}).get("disclaimer", "Educational project. Not for medical diagnosis.")
-    )
-    project_name = str(cfg.get("project", {}).get("name", "Trustworthy Brain Tumor Analysis"))
+    disclaimer = str(cfg.get("project", {}).get("disclaimer", "Educational project. Not for medical diagnosis."))
+    project_name = str(cfg.get("project", {}).get("name", "NeuroScan AI — Trustworthy Brain Tumor Analysis"))
 
     @app.errorhandler(RequestEntityTooLarge)
     def handle_file_too_large(_err: RequestEntityTooLarge):
         return (
             jsonify(
                 {
-                    "error": f"Uploaded file exceeds the {max_mb} MB limit. Please select a smaller MRI slice image."
+                    "error": f"Upload exceeds maximum request size limit ({PATIENT_CASE_MAX_MB} MB for patient cases, {max_single_mb} MB per slice)."
                 }
             ),
             413,
@@ -498,6 +909,13 @@ def create_app(
     @app.route("/")
     def index():
         return send_from_directory(STATIC_DIR, "index.html")
+
+    @app.route("/design-system.html")
+    def design_system_page():
+        target = STATIC_DIR / "design-system.html"
+        if not target.is_file():
+            abort(404)
+        return send_from_directory(STATIC_DIR, "design-system.html")
 
     @app.route("/results/<category>/<path:filename>", methods=["GET"])
     def serve_result_image(category: str, filename: str):
@@ -521,12 +939,22 @@ def create_app(
         return jsonify(
             {
                 "status": "ok",
+                "offline": True,
                 "classifier_loaded": model_registry.classifier is not None,
                 "classifier_name": model_registry.classifier_name,
                 "unet_loaded": model_registry.unet is not None,
+                "unet_name": model_registry.unet_name,
                 "agreement_enabled": model_registry.unet is not None,
+                "ood_gate_loaded": model_registry.input_gate is not None,
+                "temperature_loaded": model_registry.temperature is not None,
+                "explanation_method": model_registry.explanation_method,
+                "config_hash": model_registry.cfg_hash,
             }
         )
+
+    # ------------------------------------------------------------------
+    # Read-only metrics API endpoints (never 500 on missing files)
+    # ------------------------------------------------------------------
 
     @app.route("/api/info", methods=["GET"])
     def api_info():
@@ -573,16 +1001,20 @@ def create_app(
             "accuracy_vs_coverage": ("charts", "accuracy_vs_coverage.png"),
             "gradcam_overlap": ("charts", "gradcam_overlap_by_class.png"),
             "unet_curves": ("charts", "unet_curves.png"),
+            "cv_boxplot": ("charts", "cv_boxplot.png"),
+            "reliability_diagram": ("charts", "reliability_diagram.png"),
+            "risk_coverage_comparison": ("charts", "risk_coverage_comparison.png"),
+            "robustness_curves": ("charts", "robustness_curves.png"),
+            "ood_gate_histogram": ("charts", "ood_gate_histogram.png"),
+            "edge_benchmark": ("charts", "edge_benchmark.png"),
             "unet_samples": ("visualizations", "unet_segmentation_samples.png"),
-            "gradcam_meningioma": ("visualizations", "gradcam_meningioma_samples.png"),
-            "gradcam_glioma": ("visualizations", "gradcam_glioma_samples.png"),
-            "gradcam_pituitary": ("visualizations", "gradcam_pituitary_samples.png"),
-            "agreement_samples": ("visualizations", "agreement_samples.png"),
+            "segmentation_gt_vs_pred": ("visualizations", "segmentation_gt_vs_pred.png"),
+            "explainability_methods_grid": ("visualizations", "explainability_methods_grid.png"),
         }
-        available_charts: dict[str, str | None] = {}
-        for key, (cat, fname) in chart_candidates.items():
-            target = (charts_dir if cat == "charts" else vis_dir) / fname
-            available_charts[key] = f"/results/{cat}/{fname}" if target.is_file() else None
+        available_charts = {
+            k: f"/results/{cat}/{fname}" if ((charts_dir if cat == "charts" else vis_dir) / fname).is_file() else None
+            for k, (cat, fname) in chart_candidates.items()
+        }
 
         return jsonify(
             {
@@ -594,17 +1026,18 @@ def create_app(
                     "classifier": model_registry.classifier_name,
                     "classifier_loaded": model_registry.classifier is not None,
                     "unet_loaded": model_registry.unet is not None,
+                    "unet_name": model_registry.unet_name,
                     "confidence_threshold": round(model_registry.confidence_threshold, 3),
                     "confidence_threshold_source": model_registry.confidence_threshold_source,
                     "agreement_threshold": model_registry.agreement_threshold,
+                    "agreement_energy_threshold": model_registry.agreement_energy_threshold,
+                    "temperature": model_registry.temperature,
+                    "explanation_method": model_registry.explanation_method,
                 },
                 "dataset_statistics": ds_stats,
                 "patient_splits_summary": patient_splits_summary,
                 "slice_splits_leakage": slice_splits.get("leakage_stats") if slice_splits else None,
-                "training_histories": {
-                    "custom_cnn": cnn_hist,
-                    "mobilenet_v2": mnv2_hist,
-                },
+                "training_histories": {"custom_cnn": cnn_hist, "mobilenet_v2": mnv2_hist},
                 "evaluation_summary": eval_summary,
                 "leakage_comparison": leakage_comp,
                 "gradcam_metrics": gradcam_metrics,
@@ -620,17 +1053,7 @@ def create_app(
                 }
                 if conf_metrics
                 else None,
-                "unet_metrics": {
-                    "base_channels": unet_metrics.get("base_channels"),
-                    "parameters": unet_metrics.get("parameters"),
-                    "epochs_completed": unet_metrics.get("epochs_completed"),
-                    "best_epoch": unet_metrics.get("best_epoch"),
-                    "total_training_seconds": unet_metrics.get("total_training_seconds"),
-                    "test_overall": unet_metrics.get("test_overall"),
-                    "test_per_class": unet_metrics.get("test_per_class"),
-                }
-                if unet_metrics
-                else None,
+                "unet_metrics": unet_metrics,
                 "agreement_metrics": {
                     "disagreement_threshold_iou": agree_metrics.get("disagreement_threshold_iou"),
                     "test_summary": agree_metrics.get("test_summary"),
@@ -641,6 +1064,209 @@ def create_app(
                 "available_charts": available_charts,
             }
         )
+
+    @app.route("/api/summary", methods=["GET"])
+    def api_summary():
+        m_dir = resolve_path(cfg["paths"]["metrics_dir"])
+        mod_dir = resolve_path(cfg["paths"]["models_dir"])
+        ps = _read_json_if_exists(m_dir / "patient_splits.json")
+        ps_summary = None
+        if ps and "summary" in ps:
+            ps_summary = {
+                k: {
+                    "num_slices": v.get("num_slices"),
+                    "num_patients": v.get("num_patients"),
+                    "slices_per_class": v.get("slices_per_class"),
+                    "patients_per_class": v.get("patients_per_class"),
+                }
+                for k, v in ps["summary"].items()
+            }
+
+        return jsonify(
+            {
+                "project_name": project_name,
+                "disclaimer": disclaimer,
+                "config_hash": model_registry.cfg_hash,
+                "git_commit": model_registry.git_commit,
+                "class_names": cfg["dataset"]["class_names"],
+                "active_models": {
+                    "classifier": model_registry.classifier_name,
+                    "segmentation": model_registry.unet_name,
+                    "explanation_method": model_registry.explanation_method,
+                    "temperature": model_registry.temperature,
+                    "confidence_threshold": round(model_registry.confidence_threshold, 3),
+                },
+                "dataset_statistics": _read_json_if_exists(m_dir / "dataset_statistics.json"),
+                "patient_splits_summary": ps_summary,
+                "evaluation_summary": _read_json_if_exists(m_dir / "evaluation_summary.json"),
+                "evaluation_ci": _read_json_if_exists(m_dir / "evaluation_ci.json"),
+                "mcnemar": _read_json_if_exists(m_dir / "mcnemar.json"),
+                "leakage_comparison": _read_json_if_exists(m_dir / "leakage_comparison.json"),
+                "confidence_analysis": _read_json_if_exists(m_dir / "confidence_analysis.json"),
+                "calibration": _read_json_if_exists(m_dir / "calibration.json"),
+                "segmentation_comparison": _read_json_if_exists(m_dir / "segmentation_comparison.json"),
+                "explainability_summary": _read_json_if_exists(mod_dir / "explain_choice.json"),
+                "explainability_comparison": _read_json_if_exists(m_dir / "explainability_comparison.json"),
+                "best_classifier_meta": _read_json_if_exists(mod_dir / "best_classifier_meta.json"),
+                "ood_gate_summary": _read_json_if_exists(m_dir / "ood_gate.json"),
+            }
+        )
+
+    @app.route("/api/cv", methods=["GET"])
+    def api_cv():
+        m_dir = resolve_path(cfg["paths"]["metrics_dir"])
+        c_dir = resolve_path(cfg["paths"]["charts_dir"])
+        data = _read_json_if_exists(m_dir / "cv_summary.json")
+        return jsonify(
+            {
+                "cv_summary": data,
+                "boxplot_url": "/results/charts/cv_boxplot.png" if (c_dir / "cv_boxplot.png").is_file() else None,
+                "command": ".\\venv\\Scripts\\python.exe cross_validate.py",
+            }
+        )
+
+    @app.route("/api/calibration", methods=["GET"])
+    def api_calibration():
+        m_dir = resolve_path(cfg["paths"]["metrics_dir"])
+        mod_dir = resolve_path(cfg["paths"]["models_dir"])
+        c_dir = resolve_path(cfg["paths"]["charts_dir"])
+        return jsonify(
+            {
+                "calibration": _read_json_if_exists(m_dir / "calibration.json"),
+                "temperature": _read_json_if_exists(mod_dir / "temperature.json"),
+                "uncertainty_comparison": _read_json_if_exists(m_dir / "uncertainty_comparison.json"),
+                "confidence_analysis": _read_json_if_exists(m_dir / "confidence_analysis.json"),
+                "charts": {
+                    "reliability_diagram": "/results/charts/reliability_diagram.png"
+                    if (c_dir / "reliability_diagram.png").is_file()
+                    else None,
+                    "risk_coverage_comparison": "/results/charts/risk_coverage_comparison.png"
+                    if (c_dir / "risk_coverage_comparison.png").is_file()
+                    else None,
+                },
+                "command": ".\\venv\\Scripts\\python.exe calibrate.py",
+            }
+        )
+
+    @app.route("/api/explainability", methods=["GET"])
+    def api_explainability():
+        m_dir = resolve_path(cfg["paths"]["metrics_dir"])
+        mod_dir = resolve_path(cfg["paths"]["models_dir"])
+        c_dir = resolve_path(cfg["paths"]["charts_dir"])
+        v_dir = resolve_path(cfg["paths"]["visualizations_dir"])
+        return jsonify(
+            {
+                "explainability_comparison": _read_json_if_exists(m_dir / "explainability_comparison.json"),
+                "explain_choice": _read_json_if_exists(mod_dir / "explain_choice.json"),
+                "gradcam_metrics": _read_json_if_exists(m_dir / "gradcam_metrics.json"),
+                "gradcam_diagnostic": _read_json_if_exists(m_dir / "gradcam_diagnostic.json"),
+                "agreement_v2": _read_json_if_exists(m_dir / "agreement_v2.json"),
+                "agreement_analysis": _read_json_if_exists(m_dir / "agreement_analysis.json"),
+                "visuals": {
+                    "methods_grid": "/results/visualizations/explainability_methods_grid.png"
+                    if (v_dir / "explainability_methods_grid.png").is_file()
+                    else None,
+                    "method_comparison": "/results/charts/explainability_method_comparison.png"
+                    if (c_dir / "explainability_method_comparison.png").is_file()
+                    else None,
+                    "faithfulness_curves": "/results/charts/explainability_faithfulness_curves.png"
+                    if (c_dir / "explainability_faithfulness_curves.png").is_file()
+                    else None,
+                    "segmentation_gt_vs_pred": "/results/visualizations/segmentation_gt_vs_pred.png"
+                    if (v_dir / "segmentation_gt_vs_pred.png").is_file()
+                    else None,
+                },
+                "command": ".\\venv\\Scripts\\python.exe explain.py",
+            }
+        )
+
+    @app.route("/api/robustness", methods=["GET"])
+    def api_robustness():
+        m_dir = resolve_path(cfg["paths"]["metrics_dir"])
+        c_dir = resolve_path(cfg["paths"]["charts_dir"])
+        return jsonify(
+            {
+                "robustness": _read_json_if_exists(m_dir / "robustness.json"),
+                "ood_gate": _read_json_if_exists(m_dir / "ood_gate.json"),
+                "charts": {
+                    "robustness_curves": "/results/charts/robustness_curves.png"
+                    if (c_dir / "robustness_curves.png").is_file()
+                    else None,
+                    "ood_gate_histogram": "/results/charts/ood_gate_histogram.png"
+                    if (c_dir / "ood_gate_histogram.png").is_file()
+                    else None,
+                },
+                "command": ".\\venv\\Scripts\\python.exe robustness.py",
+            }
+        )
+
+    @app.route("/api/failures", methods=["GET"])
+    def api_failures():
+        m_dir = resolve_path(cfg["paths"]["metrics_dir"])
+        data = _read_json_if_exists(m_dir / "failure_cases.json")
+        if data is None:
+            return jsonify({"failure_cases": None, "command": ".\\venv\\Scripts\\python.exe error_analysis.py"})
+
+        # Attach opaque figure URLs and strip internal figure_file paths
+        enriched = json.loads(json.dumps(data))
+        for key in ("misclassified_patients", "misclassified_slices"):
+            for item in enriched.get(key, []):
+                cid = item.get("case_id")
+                item["figure_url"] = f"/api/failures/{cid}/figure" if cid else None
+                item.pop("figure_file", None)
+        return jsonify({"failure_cases": enriched, "command": ".\\venv\\Scripts\\python.exe error_analysis.py"})
+
+    @app.route("/api/failures/<case_id>/figure", methods=["GET"])
+    def api_failure_figure(case_id: str):
+        """Serve failure case figure strictly by whitelisted opaque case_id."""
+        if not SAFE_CASE_ID_RE.match(case_id):
+            abort(404)
+        m_dir = resolve_path(cfg["paths"]["metrics_dir"])
+        data = _read_json_if_exists(m_dir / "failure_cases.json")
+        if not data:
+            abort(404)
+
+        valid_ids = {
+            item.get("case_id")
+            for key in ("misclassified_patients", "misclassified_slices")
+            for item in data.get(key, [])
+        }
+        if case_id not in valid_ids:
+            abort(404)
+
+        base_dir = (resolve_path(cfg["paths"]["visualizations_dir"]) / "failures").resolve()
+        candidate = (base_dir / f"{case_id}.png").resolve()
+        if not str(candidate).startswith(str(base_dir)) or not candidate.is_file():
+            abort(404)
+        return send_from_directory(base_dir, f"{case_id}.png", mimetype="image/png")
+
+    @app.route("/api/model-card", methods=["GET"])
+    def api_model_card():
+        card_path = resolve_path(cfg["paths"]["results_dir"]) / "model_card.json"
+        return jsonify(
+            {
+                "model_card": _read_json_if_exists(card_path),
+                "command": ".\\venv\\Scripts\\python.exe model_card.py",
+            }
+        )
+
+    @app.route("/api/edge-benchmark", methods=["GET"])
+    def api_edge_benchmark():
+        m_dir = resolve_path(cfg["paths"]["metrics_dir"])
+        c_dir = resolve_path(cfg["paths"]["charts_dir"])
+        return jsonify(
+            {
+                "edge_benchmark": _read_json_if_exists(m_dir / "edge_benchmark.json"),
+                "chart_url": "/results/charts/edge_benchmark.png"
+                if (c_dir / "edge_benchmark.png").is_file()
+                else None,
+                "command": ".\\venv\\Scripts\\python.exe benchmark_edge.py",
+            }
+        )
+
+    # ------------------------------------------------------------------
+    # Single-Slice Upload, Curated Samples, Curated Patient Cases, Multi-Slice Upload
+    # ------------------------------------------------------------------
 
     @app.route("/predict", methods=["POST"])
     def predict():
@@ -655,31 +1281,22 @@ def create_app(
         ext = Path(filename).suffix.lower().lstrip(".")
         if ext not in allowed_exts:
             allowed_str = ", ".join(sorted(allowed_exts))
-            return (
-                jsonify(
-                    {
-                        "error": (
-                            f"Unsupported file format '.{ext}'. "
-                            f"Accepted MRI slice formats: {allowed_str}."
-                        )
-                    }
-                ),
-                400,
-            )
+            return jsonify({"error": f"Unsupported file format '.{ext}'. Accepted formats: {allowed_str}."}), 400
 
         file_bytes = uploaded.read()
         if not file_bytes:
             return jsonify({"error": "Uploaded file is empty."}), 400
-        if len(file_bytes) > max_mb * 1024 * 1024:
-            return jsonify({"error": f"Uploaded file exceeds the {max_mb} MB limit."}), 413
+        if len(file_bytes) > max_single_mb * 1024 * 1024:
+            return jsonify({"error": f"Uploaded file exceeds the {max_single_mb} MB limit."}), 413
 
         try:
             raw_img = decode_uploaded_mri(file_bytes, filename)
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
 
+        cam_override = request.args.get("method") or request.form.get("method")
         try:
-            result = model_registry.predict(raw_img, filename=filename)
+            result = model_registry.predict(raw_img, filename=filename, cam_method_override=cam_override)
         except RuntimeError as exc:
             return jsonify({"error": str(exc)}), 503
         except Exception as exc:
@@ -689,21 +1306,24 @@ def create_app(
 
     @app.route("/api/samples", methods=["GET"])
     def list_samples():
-        """Return 6 curated unseen test-patient sample MRIs with thumbnails (opaque IDs)."""
         return jsonify({"samples": sample_library.list_public_samples()}), 200
 
     @app.route("/api/samples/<sample_id>/analyze", methods=["POST"])
     def analyze_sample(sample_id: str):
-        """Run the existing analysis pipeline on a curated unseen test sample + doctor ground-truth mask."""
         sample = sample_library.get_sample(sample_id)
         if sample is None:
             return jsonify({"error": "Unknown sample identifier."}), 404
 
         img_01 = sample["img_u8"].astype(np.float32) / 255.0
         gt_mask = sample["gt_mask"]
+        cam_override = request.args.get("method") or (request.get_json(silent=True) or {}).get("method")
 
         try:
-            result = model_registry.predict(sample["img_u8"].astype(np.float32), filename=f"{sample_id}.png")
+            result = model_registry.predict(
+                sample["img_u8"].astype(np.float32),
+                filename=f"{sample_id}.png",
+                cam_method_override=cam_override,
+            )
         except RuntimeError as exc:
             return jsonify({"error": str(exc)}), 503
         except Exception as exc:
@@ -721,9 +1341,203 @@ def create_app(
         result["ground_truth_rgba"] = encode_array_to_png_data_url(gt_rgba)
         return jsonify(result), 200
 
+    @app.route("/api/patient-cases", methods=["GET"])
+    def list_patient_cases():
+        return jsonify({"cases": patient_case_library.list_public_cases()}), 200
+
+    @app.route("/api/patient-cases/<case_id>/analyze", methods=["POST"])
+    def analyze_curated_patient_case(case_id: str):
+        case = patient_case_library.get_case(case_id)
+        if case is None:
+            return jsonify({"error": "Unknown curated patient case identifier."}), 404
+
+        if model_registry.classifier is None:
+            return jsonify({"error": "No trained classification model is loaded."}), 503
+
+        cam_override = request.args.get("method") or (request.get_json(silent=True) or {}).get("method")
+        slice_results: list[dict[str, Any]] = []
+        slice_visuals: list[dict[str, Any]] = []
+
+        for s_entry in case["slices"]:
+            img_u8 = s_entry["img_u8"]
+            gt_mask = s_entry["gt_mask"]
+            img_01 = img_u8.astype(np.float32) / 255.0
+
+            res = model_registry.predict(
+                img_u8.astype(np.float32),
+                filename=s_entry["filename"],
+                cam_method_override=cam_override,
+                store_in_cache=False,
+                upscale_min=256,
+            )
+            gt_rgb = render_ground_truth_overlay(img_01, gt_mask)
+            gt_rgba = render_ground_truth_rgba(gt_mask)
+            res["slice_index"] = s_entry["slice_index"]
+            res["is_sample"] = True
+            res["true_label"] = case["true_label"]
+            res["ground_truth_image"] = encode_array_to_png_data_url(gt_rgb, upscale_min=256)
+            res["ground_truth_rgba"] = encode_array_to_png_data_url(gt_rgba, upscale_min=256)
+            res["thumbnail_image"] = encode_array_to_png_data_url(img_u8, upscale_min=0)
+            slice_results.append(res)
+            slice_visuals.append({"_orig_u8": img_u8, "_cam_rgb": None, "_out_rgb": None})
+
+        agg = model_registry.aggregate_patient_case(
+            slice_results,
+            slice_visuals,
+            case_title=case["display_title"],
+            is_sample=True,
+            true_label=case["true_label"],
+        )
+        agg["case_id"] = case_id
+        agg["true_label_display"] = case["true_label_display"]
+        return jsonify(agg), 200
+
+    @app.route("/api/patient-case", methods=["POST"])
+    def analyze_uploaded_patient_case():
+        """Analyze 2 to 40 uploaded MRI slices as one patient case (<=60 MB total)."""
+        files = request.files.getlist("files") or request.files.getlist("images")
+        if len(files) < PATIENT_CASE_MIN_FILES:
+            return (
+                jsonify(
+                    {
+                        "error": (
+                            f"Patient case requires at least {PATIENT_CASE_MIN_FILES} slice files "
+                            f"(received {len(files)}). Use /predict for a single slice."
+                        )
+                    }
+                ),
+                400,
+            )
+        if len(files) > PATIENT_CASE_MAX_FILES:
+            return (
+                jsonify(
+                    {
+                        "error": f"Patient case supports at most {PATIENT_CASE_MAX_FILES} slice files (received {len(files)})."
+                    }
+                ),
+                400,
+            )
+        if model_registry.classifier is None:
+            return jsonify({"error": "No trained classification model is loaded."}), 503
+
+        cam_override = request.args.get("method") or request.form.get("method")
+        slice_results: list[dict[str, Any]] = []
+        slice_visuals: list[dict[str, Any]] = []
+        total_bytes = 0
+
+        for idx, uploaded in enumerate(files, start=1):
+            fname = Path((uploaded.filename or f"slice_{idx}").strip()).name
+            ext = Path(fname).suffix.lower().lstrip(".")
+            if ext not in allowed_exts:
+                slice_results.append(
+                    {
+                        "slice_index": idx,
+                        "filename": fname,
+                        "status": "error",
+                        "error": f"Unsupported file format '.{ext}'.",
+                        "label": None,
+                        "probabilities": None,
+                    }
+                )
+                slice_visuals.append({"_orig_u8": None, "_cam_rgb": None, "_out_rgb": None})
+                continue
+
+            f_bytes = uploaded.read()
+            total_bytes += len(f_bytes)
+            if total_bytes > PATIENT_CASE_MAX_MB * 1024 * 1024:
+                return jsonify({"error": f"Total patient case upload exceeds {PATIENT_CASE_MAX_MB} MB limit."}), 413
+
+            if not f_bytes:
+                slice_results.append(
+                    {
+                        "slice_index": idx,
+                        "filename": fname,
+                        "status": "error",
+                        "error": "Uploaded file is empty.",
+                        "label": None,
+                        "probabilities": None,
+                    }
+                )
+                slice_visuals.append({"_orig_u8": None, "_cam_rgb": None, "_out_rgb": None})
+                continue
+
+            if len(f_bytes) > max_single_mb * 1024 * 1024:
+                slice_results.append(
+                    {
+                        "slice_index": idx,
+                        "filename": fname,
+                        "status": "error",
+                        "error": f"File exceeds per-slice {max_single_mb} MB limit.",
+                        "label": None,
+                        "probabilities": None,
+                    }
+                )
+                slice_visuals.append({"_orig_u8": None, "_cam_rgb": None, "_out_rgb": None})
+                continue
+
+            try:
+                raw_img = decode_uploaded_mri(f_bytes, fname)
+            except ValueError as exc:
+                slice_results.append(
+                    {
+                        "slice_index": idx,
+                        "filename": fname,
+                        "status": "error",
+                        "error": str(exc),
+                        "label": None,
+                        "probabilities": None,
+                    }
+                )
+                slice_visuals.append({"_orig_u8": None, "_cam_rgb": None, "_out_rgb": None})
+                continue
+
+            res = model_registry.predict(
+                raw_img,
+                filename=fname,
+                cam_method_override=cam_override,
+                store_in_cache=False,
+                upscale_min=256,
+            )
+            img_01 = preprocess_raw_image(raw_img, image_size=model_registry.image_size)
+            orig_u8 = np.clip(np.round(img_01 * 255.0), 0, 255).astype(np.uint8)
+            res["slice_index"] = idx
+            res["thumbnail_image"] = encode_array_to_png_data_url(orig_u8, upscale_min=0)
+            slice_results.append(res)
+            slice_visuals.append({"_orig_u8": orig_u8, "_cam_rgb": None, "_out_rgb": None})
+
+        agg = model_registry.aggregate_patient_case(
+            slice_results,
+            slice_visuals,
+            case_title=f"Uploaded Patient Study ({len(files)} slices)",
+            is_sample=False,
+        )
+        return jsonify(agg), 200
+
+    # ------------------------------------------------------------------
+    # Report Downloads (PDF v2 + JSON export)
+    # ------------------------------------------------------------------
+
+    @app.route("/report/<analysis_id>.json", methods=["GET"])
+    def download_report_json(analysis_id: str):
+        if not analysis_id or not analysis_id.isalnum():
+            return jsonify({"error": "Invalid analysis report identifier."}), 400
+        snapshot = model_registry.get_analysis(analysis_id)
+        if snapshot is None:
+            return jsonify({"error": "Analysis session not found or expired."}), 404
+
+        export_obj = _strip_for_json_export(snapshot, disclaimer=disclaimer)
+        return Response(
+            json.dumps(export_obj, indent=2),
+            status=200,
+            mimetype="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="neuroscan_report_{analysis_id[:12]}.json"',
+                "Cache-Control": "no-store",
+            },
+        )
+
     @app.route("/report/<analysis_id>", methods=["GET"])
     def download_report(analysis_id: str):
-        """Generate and download a local PDF analysis report for a completed prediction."""
         if not analysis_id or not analysis_id.isalnum():
             return jsonify({"error": "Invalid analysis report identifier."}), 400
 
@@ -750,8 +1564,8 @@ def create_app(
         except Exception as exc:
             return jsonify({"error": f"Could not generate PDF report: {exc}"}), 500
 
-        safe_label = str(snapshot["label"]).lower().replace(" ", "_")
-        out_name = f"brain_tumor_mri_report_{safe_label}.pdf"
+        safe_label = str(snapshot.get("label") or "rejected").lower().replace(" ", "_")
+        out_name = f"neuroscan_mri_report_{safe_label}.pdf"
         return Response(
             pdf_bytes,
             status=200,
@@ -770,6 +1584,6 @@ if __name__ == "__main__":
     flask_app = create_app()
     host = str(cfg["web"]["host"])
     port = int(cfg["web"]["port"])
-    print(f"\nStarting Brain Tumor MRI Analysis web app at http://{host}:{port}")
+    print(f"\nStarting NeuroScan AI web workstation at http://{host}:{port}")
     print("Educational project. Not for medical diagnosis.\n")
     flask_app.run(host=host, port=port, debug=False)

@@ -1,0 +1,1106 @@
+{
+  "name": "NeuroScan AI \u2014 Trustworthy Brain Tumor MRI Analysis",
+  "version": "1.0",
+  "disclaimer": "Educational project. Not for medical diagnosis.",
+  "generated_date_utc": "2026-11-26T13:00:19Z",
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "git_commit": "8cffe5c",
+  "intended_use": {
+    "primary_use": "Educational university mini project demonstrating leakage-free patient-level ML evaluation, probability calibration, selective abstention, faithfulness-audited CAM explanations, lightweight U-Net tumor segmentation, and OOD input gating on 2D T1-CE brain MRI slices.",
+    "target_users": "Students, instructors, and researchers inspecting trustworthy medical-imaging ML practices.",
+    "supported_classes": [
+      "meningioma",
+      "glioma",
+      "pituitary"
+    ]
+  },
+  "out_of_scope_uses": [
+    "Clinical diagnosis, screening, triage, treatment planning, or any patient-care decision.",
+    "Screening healthy/tumor-free brain MRIs (the dataset contains NO healthy class).",
+    "Non-T1-CE MRI modalities (T2, FLAIR, DWI), CT scans, or 3D volumetric DICOM stacks without preprocessing verification.",
+    "Deployment without prospective external-hospital validation and regulatory clearance."
+  ],
+  "data_summary": {
+    "dataset_name": "Figshare Brain Tumor Dataset (Jun Cheng)",
+    "source_url": "https://figshare.com/articles/dataset/brain_tumor_dataset/1512427",
+    "total_valid_slices": 3064,
+    "corrupted_files": 0,
+    "total_unique_patients": 233,
+    "multi_label_patients": 0,
+    "images_per_class": {
+      "meningioma": 708,
+      "glioma": 1426,
+      "pituitary": 930
+    },
+    "patients_per_class": {
+      "meningioma": 82,
+      "glioma": 89,
+      "pituitary": 62
+    },
+    "image_shapes": {
+      "512x512": 3049,
+      "256x256": 15
+    },
+    "slices_per_patient": {
+      "min": 1,
+      "median": 13.0,
+      "mean": 13.15,
+      "max": 38
+    },
+    "mean_tumor_area_percent": 1.69,
+    "no_healthy_class_warning": "Dataset contains only 3 tumor categories (meningioma, glioma, pituitary tumor) and does NOT contain a healthy/no-tumor class.",
+    "pixel_spacing_note": "data/raw/README 2024.txt (512x512 in-plane resolution, 0.49x0.49 mm^2)"
+  },
+  "split_description": {
+    "method": "GroupShuffleSplit",
+    "seed_used": 77,
+    "zero_patient_overlap_verified": true,
+    "splits": {
+      "train": {
+        "num_patients": 163,
+        "num_slices": 2133,
+        "patients_per_class": {
+          "meningioma": 57,
+          "glioma": 65,
+          "pituitary": 41
+        },
+        "slices_per_class": {
+          "meningioma": 482,
+          "glioma": 1030,
+          "pituitary": 621
+        }
+      },
+      "val": {
+        "num_patients": 35,
+        "num_slices": 451,
+        "patients_per_class": {
+          "meningioma": 12,
+          "glioma": 14,
+          "pituitary": 9
+        },
+        "slices_per_class": {
+          "meningioma": 105,
+          "glioma": 194,
+          "pituitary": 152
+        }
+      },
+      "test": {
+        "num_patients": 35,
+        "num_slices": 480,
+        "patients_per_class": {
+          "meningioma": 13,
+          "glioma": 10,
+          "pituitary": 12
+        },
+        "slices_per_class": {
+          "meningioma": 121,
+          "glioma": 202,
+          "pituitary": 157
+        }
+      }
+    },
+    "random_slice_leakage_demo": {
+      "total_test_patients": 184,
+      "test_patients_also_in_train": 180,
+      "test_patient_leakage_percent": 97.83,
+      "total_val_patients": 177,
+      "val_patients_also_in_train": 174,
+      "val_patient_leakage_percent": 98.31
+    }
+  },
+  "training_setup": {
+    "device": "CPU-only (Windows, 4 threads)",
+    "input_resolution": "128x128",
+    "normalization": "Per-slice min-max scaling to [0, 1]; ImageNet mean/std for 3-channel MobileNetV2.",
+    "augmentation": {
+      "enabled": true,
+      "max_rotation_deg": 10.0,
+      "horizontal_flip_prob": 0.5,
+      "brightness_range": 0.1
+    },
+    "selected_classifier": "custom_cnn",
+    "selection_criterion": "Highest validation macro F1 on patient-wise split",
+    "classifiers": {
+      "custom_cnn": {
+        "parameters": {
+          "total": 360051,
+          "trainable": 360051
+        },
+        "epochs_completed": 15,
+        "best_epoch": 12,
+        "best_val_macro_f1": 0.8701,
+        "training_seconds": 484.35
+      },
+      "mobilenet_v2": {
+        "parameters": {
+          "total": 2388227,
+          "trainable": 1845699
+        },
+        "epochs_completed": 10,
+        "best_epoch": 8,
+        "best_val_macro_f1": 0.85487,
+        "training_seconds": 569.11
+      }
+    }
+  },
+  "metrics_with_ci": {
+    "holdout_evaluation": {
+      "custom_cnn": {
+        "slice_level": {
+          "num_samples": 480,
+          "accuracy": 0.9062,
+          "macro_precision": 0.902,
+          "macro_recall": 0.9106,
+          "macro_f1": 0.9011,
+          "weighted_precision": 0.9214,
+          "weighted_recall": 0.9062,
+          "weighted_f1": 0.9094,
+          "per_class": {
+            "meningioma": {
+              "precision": 0.7516,
+              "recall": 0.9504,
+              "f1": 0.8394,
+              "support": 121
+            },
+            "glioma": {
+              "precision": 0.9891,
+              "recall": 0.896,
+              "f1": 0.9403,
+              "support": 202
+            },
+            "pituitary": {
+              "precision": 0.9653,
+              "recall": 0.8854,
+              "f1": 0.9236,
+              "support": 157
+            }
+          },
+          "confusion_matrix": [
+            [
+              115,
+              1,
+              5
+            ],
+            [
+              21,
+              181,
+              0
+            ],
+            [
+              17,
+              1,
+              139
+            ]
+          ]
+        },
+        "patient_level": {
+          "num_samples": 35,
+          "accuracy": 0.9429,
+          "macro_precision": 0.9466,
+          "macro_recall": 0.9466,
+          "macro_f1": 0.9466,
+          "weighted_precision": 0.9429,
+          "weighted_recall": 0.9429,
+          "weighted_f1": 0.9429,
+          "per_class": {
+            "meningioma": {
+              "precision": 0.9231,
+              "recall": 0.9231,
+              "f1": 0.9231,
+              "support": 13
+            },
+            "glioma": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 10
+            },
+            "pituitary": {
+              "precision": 0.9167,
+              "recall": 0.9167,
+              "f1": 0.9167,
+              "support": 12
+            }
+          },
+          "confusion_matrix": [
+            [
+              12,
+              0,
+              1
+            ],
+            [
+              0,
+              10,
+              0
+            ],
+            [
+              1,
+              0,
+              11
+            ]
+          ]
+        },
+        "aggregation_method": "Mean predicted softmax probabilities across all slices per patient"
+      },
+      "mobilenet_v2": {
+        "slice_level": {
+          "num_samples": 480,
+          "accuracy": 0.9021,
+          "macro_precision": 0.8908,
+          "macro_recall": 0.8909,
+          "macro_f1": 0.8903,
+          "weighted_precision": 0.904,
+          "weighted_recall": 0.9021,
+          "weighted_f1": 0.9026,
+          "per_class": {
+            "meningioma": {
+              "precision": 0.7891,
+              "recall": 0.8347,
+              "f1": 0.8112,
+              "support": 121
+            },
+            "glioma": {
+              "precision": 0.9512,
+              "recall": 0.9653,
+              "f1": 0.9582,
+              "support": 202
+            },
+            "pituitary": {
+              "precision": 0.932,
+              "recall": 0.8726,
+              "f1": 0.9013,
+              "support": 157
+            }
+          },
+          "confusion_matrix": [
+            [
+              101,
+              10,
+              10
+            ],
+            [
+              7,
+              195,
+              0
+            ],
+            [
+              20,
+              0,
+              137
+            ]
+          ]
+        },
+        "patient_level": {
+          "num_samples": 35,
+          "accuracy": 0.9429,
+          "macro_precision": 0.9466,
+          "macro_recall": 0.9466,
+          "macro_f1": 0.9466,
+          "weighted_precision": 0.9429,
+          "weighted_recall": 0.9429,
+          "weighted_f1": 0.9429,
+          "per_class": {
+            "meningioma": {
+              "precision": 0.9231,
+              "recall": 0.9231,
+              "f1": 0.9231,
+              "support": 13
+            },
+            "glioma": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 10
+            },
+            "pituitary": {
+              "precision": 0.9167,
+              "recall": 0.9167,
+              "f1": 0.9167,
+              "support": 12
+            }
+          },
+          "confusion_matrix": [
+            [
+              12,
+              0,
+              1
+            ],
+            [
+              0,
+              10,
+              0
+            ],
+            [
+              1,
+              0,
+              11
+            ]
+          ]
+        },
+        "aggregation_method": "Mean predicted softmax probabilities across all slices per patient"
+      }
+    },
+    "bootstrap_95_ci": {
+      "custom_cnn": {
+        "slice_level": {
+          "n_samples": 480,
+          "n_patients": 35,
+          "accuracy": {
+            "point": 0.9062,
+            "lower": 0.8242,
+            "upper": 0.9755,
+            "n_boot": 2000,
+            "alpha": 0.05,
+            "n_groups": 35,
+            "n_samples": 480,
+            "resampling_level": "patient_then_slice"
+          },
+          "macro_f1": {
+            "point": 0.9011,
+            "lower": 0.801,
+            "upper": 0.9761,
+            "n_boot": 2000,
+            "alpha": 0.05,
+            "n_groups": 35,
+            "n_samples": 480,
+            "resampling_level": "patient_then_slice"
+          }
+        },
+        "patient_level": {
+          "n_samples": 35,
+          "n_patients": 35,
+          "accuracy": {
+            "point": 0.9429,
+            "lower": 0.8571,
+            "upper": 1.0,
+            "n_boot": 2000,
+            "alpha": 0.05,
+            "n_groups": 35,
+            "n_samples": 35,
+            "resampling_level": "patient"
+          },
+          "macro_f1": {
+            "point": 0.9466,
+            "lower": 0.8603,
+            "upper": 1.0,
+            "n_boot": 2000,
+            "alpha": 0.05,
+            "n_groups": 35,
+            "n_samples": 35,
+            "resampling_level": "patient"
+          }
+        }
+      },
+      "mobilenet_v2": {
+        "slice_level": {
+          "n_samples": 480,
+          "n_patients": 35,
+          "accuracy": {
+            "point": 0.9021,
+            "lower": 0.8333,
+            "upper": 0.9551,
+            "n_boot": 2000,
+            "alpha": 0.05,
+            "n_groups": 35,
+            "n_samples": 480,
+            "resampling_level": "patient_then_slice"
+          },
+          "macro_f1": {
+            "point": 0.8903,
+            "lower": 0.8015,
+            "upper": 0.9446,
+            "n_boot": 2000,
+            "alpha": 0.05,
+            "n_groups": 35,
+            "n_samples": 480,
+            "resampling_level": "patient_then_slice"
+          }
+        },
+        "patient_level": {
+          "n_samples": 35,
+          "n_patients": 35,
+          "accuracy": {
+            "point": 0.9429,
+            "lower": 0.8571,
+            "upper": 1.0,
+            "n_boot": 2000,
+            "alpha": 0.05,
+            "n_groups": 35,
+            "n_samples": 35,
+            "resampling_level": "patient"
+          },
+          "macro_f1": {
+            "point": 0.9466,
+            "lower": 0.8603,
+            "upper": 1.0,
+            "n_boot": 2000,
+            "alpha": 0.05,
+            "n_groups": 35,
+            "n_samples": 35,
+            "resampling_level": "patient"
+          }
+        }
+      }
+    },
+    "mcnemar_test": {
+      "slice_level": {
+        "n_samples": 480,
+        "table": [
+          [
+            408,
+            27
+          ],
+          [
+            25,
+            20
+          ]
+        ],
+        "table_labels": {
+          "rows": [
+            "model_a_correct",
+            "model_a_wrong"
+          ],
+          "cols": [
+            "model_b_correct",
+            "model_b_wrong"
+          ]
+        },
+        "both_correct": 408,
+        "a_only_correct": 27,
+        "b_only_correct": 25,
+        "both_wrong": 20,
+        "discordant": 52,
+        "statistic": 0.0192,
+        "p_value": 0.889884,
+        "method": "exact_binomial"
+      },
+      "patient_level": {
+        "n_samples": 35,
+        "table": [
+          [
+            33,
+            0
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "table_labels": {
+          "rows": [
+            "model_a_correct",
+            "model_a_wrong"
+          ],
+          "cols": [
+            "model_b_correct",
+            "model_b_wrong"
+          ]
+        },
+        "both_correct": 33,
+        "a_only_correct": 0,
+        "b_only_correct": 0,
+        "both_wrong": 2,
+        "discordant": 0,
+        "statistic": 0.0,
+        "p_value": 1.0,
+        "method": "exact_binomial"
+      }
+    },
+    "selective_prediction": {
+      "selected_threshold": 0.92,
+      "test_slice": {
+        "threshold": 0.92,
+        "total_samples": 480,
+        "accepted_count": 350,
+        "unsure_count": 130,
+        "coverage_percent": 72.92,
+        "unsure_percent": 27.08,
+        "confident_accuracy": 0.9629,
+        "unsure_subset_accuracy": 0.7538,
+        "overall_unfiltered_accuracy": 0.9062
+      },
+      "test_patient": {
+        "threshold": 0.92,
+        "total_samples": 35,
+        "accepted_count": 18,
+        "unsure_count": 17,
+        "coverage_percent": 51.43,
+        "unsure_percent": 48.57,
+        "confident_accuracy": 0.9444,
+        "unsure_subset_accuracy": 0.9412,
+        "overall_unfiltered_accuracy": 0.9429
+      }
+    }
+  },
+  "cross_validation": {
+    "fold_source": "official_cvind.mat (verified patient-disjoint)",
+    "quick_mode": false,
+    "n_folds_executed": 5,
+    "models": {
+      "custom_cnn": {
+        "summary": {
+          "slice_accuracy_mean": 0.8202,
+          "slice_accuracy_std": 0.0273,
+          "slice_macro_f1_mean": 0.7991,
+          "slice_macro_f1_std": 0.0346,
+          "patient_accuracy_mean": 0.8508,
+          "patient_accuracy_std": 0.0798,
+          "patient_macro_f1_mean": 0.8504,
+          "patient_macro_f1_std": 0.0851
+        },
+        "pooled_oof_slice_acc": 0.8202,
+        "pooled_oof_patient_acc": 0.8498
+      }
+    }
+  },
+  "calibration": {
+    "temperature": 1.42707,
+    "test_before": {
+      "ece": 0.04227,
+      "brier_score": 0.15775,
+      "nll": 0.36654
+    },
+    "test_after": {
+      "ece": 0.02597,
+      "brier_score": 0.15726,
+      "nll": 0.32401
+    },
+    "best_uncertainty_signal_by_val_aurc": "max_softmax",
+    "test_aurc_by_signal": {
+      "max_softmax": 0.02413,
+      "calibrated_max_softmax": 0.02358,
+      "predictive_entropy": 0.02362,
+      "mc_dropout_mean_conf": 0.02373,
+      "mc_dropout_mutual_info": 0.02611
+    }
+  },
+  "explainability_summary": {
+    "validation_selection": {
+      "selection_split": "validation_only",
+      "selection_criterion": "Highest validation faithfulness_score (insertion_auc - deletion_auc)",
+      "selected_model": "custom_cnn",
+      "selected_method": "hirescam",
+      "selected_val_faithfulness_score": 0.5773,
+      "active_classifier": "custom_cnn",
+      "active_classifier_best_method": "hirescam",
+      "active_classifier_val_faithfulness_score": 0.5773,
+      "default_colormap": "inferno",
+      "available_methods": [
+        "gradcam",
+        "gradcam_pp",
+        "eigencam",
+        "hirescam"
+      ]
+    },
+    "test_metrics": {
+      "custom_cnn": {
+        "gradcam": {
+          "mean_iou": 0.0153,
+          "pointing_game_hit_rate": 0.0542,
+          "energy_in_mask": 0.014,
+          "deletion_auc": 0.5329,
+          "insertion_auc": 0.7414,
+          "faithfulness_score": 0.2085
+        },
+        "gradcam_pp": {
+          "mean_iou": 0.0527,
+          "pointing_game_hit_rate": 0.0729,
+          "energy_in_mask": 0.0268,
+          "deletion_auc": 0.4574,
+          "insertion_auc": 0.8404,
+          "faithfulness_score": 0.383
+        },
+        "eigencam": {
+          "mean_iou": 0.0427,
+          "pointing_game_hit_rate": 0.0583,
+          "energy_in_mask": 0.0338,
+          "deletion_auc": 0.4749,
+          "insertion_auc": 0.8347,
+          "faithfulness_score": 0.3598
+        },
+        "hirescam": {
+          "mean_iou": 0.0588,
+          "pointing_game_hit_rate": 0.075,
+          "energy_in_mask": 0.0444,
+          "deletion_auc": 0.2959,
+          "insertion_auc": 0.8918,
+          "faithfulness_score": 0.5959
+        },
+        "random_baseline": {
+          "mean_iou": 0.0164,
+          "pointing_game_hit_rate": 0.0063,
+          "energy_in_mask": 0.0166,
+          "deletion_auc": 0.6617,
+          "insertion_auc": 0.748,
+          "faithfulness_score": 0.0863
+        }
+      },
+      "mobilenet_v2": {
+        "gradcam": {
+          "mean_iou": 0.0757,
+          "pointing_game_hit_rate": 0.1292,
+          "energy_in_mask": 0.048,
+          "deletion_auc": 0.4531,
+          "insertion_auc": 0.7583,
+          "faithfulness_score": 0.3052
+        },
+        "gradcam_pp": {
+          "mean_iou": 0.0765,
+          "pointing_game_hit_rate": 0.1271,
+          "energy_in_mask": 0.0481,
+          "deletion_auc": 0.4544,
+          "insertion_auc": 0.7473,
+          "faithfulness_score": 0.293
+        },
+        "eigencam": {
+          "mean_iou": 0.0761,
+          "pointing_game_hit_rate": 0.1375,
+          "energy_in_mask": 0.0518,
+          "deletion_auc": 0.4728,
+          "insertion_auc": 0.74,
+          "faithfulness_score": 0.2672
+        },
+        "hirescam": {
+          "mean_iou": 0.0757,
+          "pointing_game_hit_rate": 0.1292,
+          "energy_in_mask": 0.048,
+          "deletion_auc": 0.4532,
+          "insertion_auc": 0.7584,
+          "faithfulness_score": 0.3052
+        },
+        "random_baseline": {
+          "mean_iou": 0.0164,
+          "pointing_game_hit_rate": 0.0063,
+          "energy_in_mask": 0.0166,
+          "deletion_auc": 0.5261,
+          "insertion_auc": 0.5563,
+          "faithfulness_score": 0.0301
+        }
+      }
+    },
+    "agreement_v2": {
+      "cam_method_used": "hirescam",
+      "energy_threshold": 0.0218,
+      "test_energy_summary": {
+        "score_key": "agreement_energy",
+        "num_slices": 480,
+        "threshold": 0.0218,
+        "overall_mean_score": 0.0374,
+        "overall_median_score": 0.0192,
+        "agree_count": 234,
+        "agree_percent": 48.75,
+        "disagree_count": 246,
+        "disagree_percent": 51.25,
+        "accuracy_when_agree": 0.8675,
+        "accuracy_when_agree_ci": {
+          "point": 0.8675,
+          "lower": 0.7297,
+          "upper": 0.9725,
+          "valid_replicates": 2000,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35
+        },
+        "accuracy_when_disagree": 0.9431,
+        "accuracy_when_disagree_ci": {
+          "point": 0.9431,
+          "lower": 0.8734,
+          "upper": 0.9948,
+          "valid_replicates": 2000,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35
+        },
+        "error_rate_when_agree": 0.1325,
+        "error_rate_when_disagree": 0.0569,
+        "error_rate_ratio": 0.43,
+        "error_rate_ratio_ci": {
+          "point": 0.4296,
+          "lower": 0.0631,
+          "upper": 1.7631,
+          "valid_replicates": 1998,
+          "n_boot": 2000,
+          "alpha": 0.05,
+          "n_groups": 35
+        },
+        "mean_score_correct": 0.0359,
+        "mean_score_incorrect": 0.0511
+      },
+      "earlier_4_2x_finding_check": "With the interpretable energy-in-mask score (hirescam, tau=0.0218), the test error-rate ratio is 0.43x (95% patient-bootstrap CI: 0.0631\u20131.7631), which includes 1.0 (or is weaker than 4.2x). Thus the earlier 4.2x IoU finding does NOT hold robustly as a strong standalone predictor once measured with energy-in-mask and patient-clustered CIs."
+    }
+  },
+  "segmentation_summary": {
+    "selected_variant": "encoder_unet",
+    "selected_val_dice": 0.6534,
+    "selected_test_dice": 0.6566,
+    "selected_test_iou": 0.5585,
+    "selected_test_hd95_px": 7.86,
+    "variants": {
+      "encoder_unet": {
+        "parameters": {
+          "total": 2599801,
+          "trainable": 2057273
+        },
+        "val_dice": 0.6534,
+        "test_dice": 0.6566,
+        "test_iou": 0.5585,
+        "test_hd95_px": 7.86
+      },
+      "light_unet": {
+        "parameters": {
+          "total": 271693,
+          "trainable": 271693
+        },
+        "val_dice": 0.5946,
+        "test_dice": 0.5828,
+        "test_iou": 0.4814,
+        "test_hd95_px": 14.4
+      }
+    }
+  },
+  "robustness_summary": {
+    "custom_cnn": {
+      "clean_slice_accuracy": 0.9062,
+      "clean_patient_accuracy": 0.9429,
+      "worst_case_by_perturbation": {
+        "gaussian_noise": {
+          "worst_severity": 0.2,
+          "slice_accuracy": 0.2604,
+          "patient_accuracy": 0.3714,
+          "delta_from_clean": -0.6458,
+          "mean_confidence": 0.9651
+        },
+        "gaussian_blur": {
+          "worst_severity": 2.0,
+          "slice_accuracy": 0.4958,
+          "patient_accuracy": 0.6571,
+          "delta_from_clean": -0.4104,
+          "mean_confidence": 0.9291
+        },
+        "brightness_shift": {
+          "worst_severity": -0.3,
+          "slice_accuracy": 0.4437,
+          "patient_accuracy": 0.2857,
+          "delta_from_clean": -0.4625,
+          "mean_confidence": 0.914
+        },
+        "contrast_scale": {
+          "worst_severity": 0.5,
+          "slice_accuracy": 0.6,
+          "patient_accuracy": 0.5429,
+          "delta_from_clean": -0.3062,
+          "mean_confidence": 0.8576
+        },
+        "rotation": {
+          "worst_severity": 30.0,
+          "slice_accuracy": 0.8896,
+          "patient_accuracy": 0.9429,
+          "delta_from_clean": -0.0166,
+          "mean_confidence": 0.906
+        },
+        "jpeg_compression": {
+          "worst_severity": 10.0,
+          "slice_accuracy": 0.8542,
+          "patient_accuracy": 0.9143,
+          "delta_from_clean": -0.052,
+          "mean_confidence": 0.8914
+        }
+      }
+    },
+    "mobilenet_v2": {
+      "clean_slice_accuracy": 0.9021,
+      "clean_patient_accuracy": 0.9429,
+      "worst_case_by_perturbation": {
+        "gaussian_noise": {
+          "worst_severity": 0.2,
+          "slice_accuracy": 0.2458,
+          "patient_accuracy": 0.3143,
+          "delta_from_clean": -0.6563,
+          "mean_confidence": 0.5544
+        },
+        "gaussian_blur": {
+          "worst_severity": 3.0,
+          "slice_accuracy": 0.4021,
+          "patient_accuracy": 0.2857,
+          "delta_from_clean": -0.5,
+          "mean_confidence": 0.665
+        },
+        "brightness_shift": {
+          "worst_severity": -0.3,
+          "slice_accuracy": 0.4729,
+          "patient_accuracy": 0.3143,
+          "delta_from_clean": -0.4292,
+          "mean_confidence": 0.9483
+        },
+        "contrast_scale": {
+          "worst_severity": 1.5,
+          "slice_accuracy": 0.8083,
+          "patient_accuracy": 0.7143,
+          "delta_from_clean": -0.0938,
+          "mean_confidence": 0.9306
+        },
+        "rotation": {
+          "worst_severity": 30.0,
+          "slice_accuracy": 0.8833,
+          "patient_accuracy": 0.9429,
+          "delta_from_clean": -0.0188,
+          "mean_confidence": 0.9206
+        },
+        "jpeg_compression": {
+          "worst_severity": 10.0,
+          "slice_accuracy": 0.5542,
+          "patient_accuracy": 0.4,
+          "delta_from_clean": -0.3479,
+          "mean_confidence": 0.8435
+        }
+      }
+    }
+  },
+  "ood_gate_behaviour": {
+    "gate_method": "quality_checks + class_conditional_mahalanobis",
+    "mahalanobis_threshold": 77.235,
+    "test_id_acceptance_percent": 98.33,
+    "ood_rejection_rates": {
+      "uniform_noise": 100.0,
+      "blank_constant": 100.0,
+      "linear_gradients": 100.0,
+      "tiled_patterns": 100.0,
+      "screenshot_like_drawings": 100.0
+    },
+    "energy_score_ood_rejection_rates": {
+      "uniform_noise": 0.0,
+      "blank_constant": 0.0,
+      "linear_gradients": 0.0,
+      "tiled_patterns": 0.0,
+      "screenshot_like_drawings": 0.0
+    },
+    "healthy_brain_limitation": "CRITICAL LIMITATION: Because the Figshare Jun Cheng training dataset contains ONLY three tumor classes (meningioma, glioma, pituitary tumor) and ZERO healthy/tumor-free brain MRIs, healthy brain MRIs share nearly identical cranial anatomy with tumor-bearing slices and are NOT reliably rejected by this OOD gate. This system must NEVER be used to screen healthy scans."
+  },
+  "failure_analysis_summary": {
+    "total_test_slices": 480,
+    "misclassified_slice_count": 45,
+    "slice_accuracy": 0.9062,
+    "total_test_patients": 35,
+    "misclassified_patient_count": 2,
+    "patient_accuracy": 0.9429,
+    "top_confused_pairs_slice": [
+      {
+        "true_class": "glioma",
+        "predicted_class": "meningioma",
+        "count": 21
+      },
+      {
+        "true_class": "pituitary",
+        "predicted_class": "meningioma",
+        "count": 17
+      },
+      {
+        "true_class": "meningioma",
+        "predicted_class": "pituitary",
+        "count": 5
+      },
+      {
+        "true_class": "meningioma",
+        "predicted_class": "glioma",
+        "count": 1
+      },
+      {
+        "true_class": "pituitary",
+        "predicted_class": "glioma",
+        "count": 1
+      }
+    ],
+    "top_confused_pairs_patient": [
+      {
+        "true_class": "meningioma",
+        "predicted_class": "pituitary",
+        "count": 1
+      },
+      {
+        "true_class": "pituitary",
+        "predicted_class": "meningioma",
+        "count": 1
+      }
+    ]
+  },
+  "edge_deployment": {
+    "custom_cnn": {
+      "pytorch_fp32": {
+        "latencies": {
+          "1_threads": {
+            "median_ms": 8.29,
+            "p95_ms": 10.779,
+            "mean_ms": 8.425
+          },
+          "4_threads": {
+            "median_ms": 4.872,
+            "p95_ms": 6.662,
+            "mean_ms": 5.21
+          }
+        },
+        "test_slice_accuracy": 0.9062,
+        "available": true,
+        "file_size_mb": 1.385
+      },
+      "pytorch_int8_dynamic": {
+        "latencies": {
+          "1_threads": {
+            "median_ms": 7.424,
+            "p95_ms": 10.558,
+            "mean_ms": 7.834
+          },
+          "4_threads": {
+            "median_ms": 7.156,
+            "p95_ms": 10.59,
+            "mean_ms": 7.378
+          }
+        },
+        "test_slice_accuracy": 0.9062,
+        "available": true,
+        "file_size_mb": 0.636,
+        "quantization_details": {
+          "quantized_layer_types": [
+            "nn.Linear"
+          ],
+          "quantized_layer_count": 2,
+          "quantized_layer_names": [
+            "classifier.2",
+            "classifier.5"
+          ],
+          "unchanged_conv2d_count": 4,
+          "note": "Dynamic int8 quantized 2 Linear layer(s); 4 Conv2d layers remain FP32 (PyTorch dynamic quantization targets Linear/RNN)."
+        }
+      },
+      "onnxruntime": {
+        "available": true,
+        "file_size_mb": 1.376,
+        "max_abs_diff_vs_fp32": 1e-06,
+        "test_slice_accuracy": 0.9062,
+        "latencies": {
+          "1_threads": {
+            "median_ms": 2.257,
+            "p95_ms": 3.25,
+            "mean_ms": 2.35
+          },
+          "4_threads": {
+            "median_ms": 1.07,
+            "p95_ms": 6.357,
+            "mean_ms": 2.512
+          }
+        },
+        "onnx_exported": true,
+        "onnx_file_size_mb": 1.376
+      }
+    },
+    "mobilenet_v2": {
+      "pytorch_fp32": {
+        "latencies": {
+          "1_threads": {
+            "median_ms": 15.453,
+            "p95_ms": 22.7,
+            "mean_ms": 16.999
+          },
+          "4_threads": {
+            "median_ms": 25.403,
+            "p95_ms": 37.576,
+            "mean_ms": 26.106
+          }
+        },
+        "test_slice_accuracy": 0.9021,
+        "available": true,
+        "file_size_mb": 9.35
+      },
+      "pytorch_int8_dynamic": {
+        "latencies": {
+          "1_threads": {
+            "median_ms": 16.903,
+            "p95_ms": 23.158,
+            "mean_ms": 17.093
+          },
+          "4_threads": {
+            "median_ms": 25.538,
+            "p95_ms": 33.621,
+            "mean_ms": 25.706
+          }
+        },
+        "test_slice_accuracy": 0.9021,
+        "available": true,
+        "file_size_mb": 8.882,
+        "quantization_details": {
+          "quantized_layer_types": [
+            "nn.Linear"
+          ],
+          "quantized_layer_count": 2,
+          "quantized_layer_names": [
+            "backbone.classifier.1",
+            "backbone.classifier.4"
+          ],
+          "unchanged_conv2d_count": 52,
+          "note": "Dynamic int8 quantized 2 Linear layer(s); 52 Conv2d layers remain FP32 (PyTorch dynamic quantization targets Linear/RNN)."
+        }
+      },
+      "onnxruntime": {
+        "available": true,
+        "file_size_mb": 9.089,
+        "max_abs_diff_vs_fp32": 5.3e-05,
+        "test_slice_accuracy": 0.9021,
+        "latencies": {
+          "1_threads": {
+            "median_ms": 4.097,
+            "p95_ms": 5.273,
+            "mean_ms": 4.283
+          },
+          "4_threads": {
+            "median_ms": 2.905,
+            "p95_ms": 8.583,
+            "mean_ms": 3.931
+          }
+        },
+        "onnx_exported": true,
+        "onnx_file_size_mb": 9.089
+      }
+    }
+  },
+  "limitations": [
+    "No healthy/tumor-free class: every non-rejected scan is forced into meningioma, glioma, or pituitary.",
+    "Small single-split unseen test patient sample (n=35 patients) yields wide 95% CIs; 5-fold CV is the more conservative estimate.",
+    "2D slice-level input resized to 128x128 discards 3D volumetric context and fine sub-millimetre lesion edges.",
+    "Dataset comes from two Chinese hospitals (2005\u20132010) on T1-CE MRI; domain shift to modern scanners/protocols is untested.",
+    "Upstream Figshare PID metadata contains some study-prefix families (e.g., MR024780B/D/E/G) treated as distinct PIDs per dataset specification.",
+    "Glioma segmentation Dice remains markedly lower than meningioma and pituitary due to diffuse, irregular tumor borders.",
+    "Severe Gaussian noise and exposure shifts cause sharp accuracy drops while raw softmax can stay overconfident.",
+    "Approximate mm^2 tumor area uses the dataset README's 512x512 0.49 mm pixel spacing and cannot know scanner spacing for external uploads."
+  ],
+  "ethics_notes": [
+    "Publicly de-identified research dataset (Figshare article 1512427); no patient-identifying information is exposed in the web API (opaque IDs only).",
+    "Uploaded images are processed strictly offline in memory and never transmitted to external servers or stored permanently.",
+    "Mandatory educational disclaimer is shown in the application top bar and on every generated PDF/JSON report.",
+    "Negative or weak experimental findings (e.g., low Grad-CAM IoU, agreement v2 non-significance, 5-fold CV variance, energy-score OOD failure) are reported transparently."
+  ],
+  "software_versions": {
+    "python": "3.11.16",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "scikit_learn": "1.9.0",
+    "h5py": "3.16.0",
+    "matplotlib": "3.11.2",
+    "pillow": "13.0.0",
+    "flask": "3.1.3",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "pytest": "9.2.0"
+  },
+  "reproducibility": {
+    "random_seed": 42,
+    "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+    "git_commit": "8cffe5c",
+    "full_pipeline_command": ".\\run_all.ps1",
+    "quick_smoke_command": ".\\run_all.ps1 -Quick"
+  },
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T13:00:19Z",
+  "script": "model_card.py"
+}
