@@ -61,11 +61,11 @@ function setupHealthPing() {
     if (!res.ok || !res.data) {
       badge.className = "health-indicator is-bad";
       textEl.textContent = "Server offline";
-      appStore.set({ health: null });
+      appStore.setState({ health: null });
       return;
     }
     const h = res.data;
-    appStore.set({ health: h });
+    appStore.setState({ health: h });
     if (h.classifier_loaded) {
       badge.className = "health-indicator is-ok";
       textEl.textContent = "Offline CPU ready";

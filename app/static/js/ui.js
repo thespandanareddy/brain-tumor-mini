@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NeuroScan AI — Safe DOM Component Builders (Zero innerHTML, Zero Frameworks)
+   NeuroScan AI — Safe DOM Component Builders (createElement only, zero frameworks)
    ========================================================================== */
 
 const SVG_NS = "http://www.w3.org/2000/svg";
