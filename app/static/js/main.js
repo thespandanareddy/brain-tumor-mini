@@ -1,33 +1,24 @@
 /* ==========================================================================
    NeuroScan AI — Application Bootstrap (Top Bar Health, Disclaimer, Router)
+   All 7 workstation views wired: Overview, Analysis, Performance,
+   Reliability, Explainability, Failures, and Model Card.
    ========================================================================== */
 
 import { api } from "/static/js/api.js";
 import { createRouter } from "/static/js/router.js";
 import { createStore } from "/static/js/store.js";
-import { createEmptyState, createPageHeader } from "/static/js/ui.js";
 import { renderOverview } from "/static/js/views/overview.js";
 import { renderAnalysis } from "/static/js/views/analysis.js";
 import { renderPerformance } from "/static/js/views/performance.js";
 import { renderReliability } from "/static/js/views/reliability.js";
 import { renderExplainability } from "/static/js/views/explainability.js";
+import { renderFailures } from "/static/js/views/failures.js";
+import { renderModelCard } from "/static/js/views/model_card.js";
 
 export const appStore = createStore({
   health: null,
   activeRoute: "/overview",
 });
-
-function placeholderView(title, subtitle) {
-  return async (container) => {
-    container.appendChild(createPageHeader(title, subtitle));
-    container.appendChild(
-      createEmptyState(
-        `${title} module pending`,
-        "This view is wired in the application shell and will populate in the next phase."
-      )
-    );
-  };
-}
 
 function setupDisclaimerPopover() {
   const toggleBtn = document.getElementById("disclaimerToggle");
@@ -128,12 +119,12 @@ function initApp() {
       "/failures": {
         title: "Failures",
         wide: false,
-        render: placeholderView("Failures", "Complete unseen test misclassification audit."),
+        render: renderFailures,
       },
       "/model-card": {
         title: "Model card",
         wide: false,
-        render: placeholderView("Model card", "Structured technical documentation and edge benchmarks."),
+        render: renderModelCard,
       },
     },
   });
