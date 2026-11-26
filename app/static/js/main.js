@@ -7,6 +7,7 @@ import { createRouter } from "/static/js/router.js";
 import { createStore } from "/static/js/store.js";
 import { createEmptyState, createPageHeader } from "/static/js/ui.js";
 import { renderOverview } from "/static/js/views/overview.js";
+import { renderAnalysis } from "/static/js/views/analysis.js";
 
 export const appStore = createStore({
   health: null,
@@ -104,7 +105,7 @@ function initApp() {
       "/analysis": {
         title: "MRI Analysis",
         wide: true,
-        render: placeholderView("MRI Analysis", "Three-region reading-room workstation."),
+        render: renderAnalysis,
       },
       "/performance": {
         title: "Performance",
