@@ -3,5 +3,40 @@
   "confidence_threshold": 0.92,
   "selection_split": "validation_only",
   "min_coverage_constraint": 0.7,
-  "calibration_note": "Maximum softmax probability is NOT equivalent to a calibrated probability of correctness. Deep neural networks can still output high softmax probabilities on ambiguous or out-of-domain images."
+  "calibration_note": "Maximum softmax probability is NOT equivalent to a calibrated probability of correctness. Deep neural networks can still output high softmax probabilities on ambiguous or out-of-domain images.",
+  "recommended_uncertainty_signal": "max_softmax",
+  "recommended_signal_threshold": 0.9157,
+  "temperature": 1.42707,
+  "available_signals": {
+    "max_softmax": {
+      "val_threshold": 0.9157,
+      "val_aurc": 0.0352,
+      "test_aurc": 0.02413
+    },
+    "calibrated_max_softmax": {
+      "val_threshold": 0.83634,
+      "val_aurc": 0.03575,
+      "test_aurc": 0.02358
+    },
+    "predictive_entropy": {
+      "val_threshold": -0.29701,
+      "val_aurc": 0.03578,
+      "test_aurc": 0.02362
+    },
+    "mc_dropout_mean_conf": {
+      "val_threshold": 0.87973,
+      "val_aurc": 0.03663,
+      "test_aurc": 0.02373
+    },
+    "mc_dropout_mutual_info": {
+      "val_threshold": -0.04863,
+      "val_aurc": 0.04789,
+      "test_aurc": 0.02611
+    }
+  },
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T11:10:17Z",
+  "git_commit": "e5da16e",
+  "script": "confidence.py"
 }

@@ -1,0 +1,21 @@
+{
+  "model_name": "custom_cnn",
+  "temperature": 1.42707,
+  "selection_split": "validation_only",
+  "val_nll_before": 0.33227,
+  "val_nll_after": 0.31048,
+  "improved_on_val": true,
+  "test_ece_before": 0.04227,
+  "test_ece_after": 0.02597,
+  "test_brier_before": 0.15775,
+  "test_brier_after": 0.15726,
+  "test_nll_before": 0.36654,
+  "test_nll_after": 0.32401,
+  "improved_on_test": true,
+  "apply_by_default": true,
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T11:08:11Z",
+  "git_commit": "e5da16e",
+  "script": "calibrate.py"
+}

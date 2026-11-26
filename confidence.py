@@ -211,7 +211,19 @@ def main() -> int:
     pat_agg = aggregate_patient_predictions(test_out["probs"], test_out["labels"], test_out["pids"])
     test_selected_patient = evaluate_threshold(pat_agg["probs"], pat_agg["labels"], selected_tau)
 
-    # Save threshold artifact for Flask app
+    # Save threshold artifact for Flask app (preserve any calibration/uncertainty extensions)
+    conf_thresh_path = models_dir / "confidence_threshold.json"
+    existing_extra: dict[str, Any] = {}
+    if conf_thresh_path.exists():
+        try:
+            with open(conf_thresh_path, "r", encoding="utf-8") as f:
+                prev = json.load(f)
+            for opt_k in ("recommended_uncertainty_signal", "recommended_signal_threshold", "temperature", "available_signals"):
+                if opt_k in prev:
+                    existing_extra[opt_k] = prev[opt_k]
+        except Exception:
+            pass
+
     threshold_payload = {
         "model_name": model_name,
         "confidence_threshold": round(selected_tau, 3),
@@ -222,8 +234,9 @@ def main() -> int:
             "correctness. Deep neural networks can still output high softmax probabilities on "
             "ambiguous or out-of-domain images."
         ),
+        **existing_extra,
     }
-    write_metrics_json(models_dir / "confidence_threshold.json", threshold_payload, config=cfg, script="confidence.py")
+    write_metrics_json(conf_thresh_path, threshold_payload, config=cfg, script="confidence.py")
 
     # Save full analysis JSON
     analysis = {
