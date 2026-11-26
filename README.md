@@ -1,349 +1,175 @@
-# Trustworthy Brain Tumor Analysis: Patient-Level Evaluation, Explainable AI, Confidence Assessment and Tumor Segmentation Using MRI
+# NeuroScan AI — Trustworthy Brain Tumor MRI Analysis
+
+> **Educational project. Not a medical device. Not for medical diagnosis.**
+
+NeuroScan AI is a 100% offline, CPU-only trustworthy medical-imaging machine learning pipeline and reading-room web workstation built on the Figshare Brain Tumor Dataset (Jun Cheng; 3,064 T1-CE MRI slices across 233 patients and 3 tumor classes: meningioma, glioma, pituitary). Rather than chasing inflated slice-level accuracy, the project enforces verified zero-overlap patient-wise splitting (`GroupShuffleSplit` + official 5-fold `cvind.mat` cross-validation), reports patient-clustered 95% bootstrap confidence intervals and McNemar significance tests, calibrates probabilities via validation-only temperature scaling, abstains (`Unsure`) on uncertain inputs, audits four CAM methods against a random baseline via deletion/insertion faithfulness, segments lesions with a promoted `EncoderUNet` (with HD95 and approximate physical area quantification), guards against non-MRI inputs with a feature-space Mahalanobis OOD gate, benchmarks ONNX Runtime & dynamic int8 CPU deployment, and serves everything in a zero-dependency local Flask workstation with multi-page A4 PDF and JSON reporting.
 
 ---
 
-## 1. Project Overview
+## Workstation Screenshots (Placeholders)
 
-This undergraduate AI & Machine Learning Engineering mini project builds a complete, locally executable, CPU-compatible brain MRI analysis pipeline focused on **trustworthy medical AI**. Rather than optimizing only for headline slice-level accuracy, the project emphasizes:
-
-- **Patient-level evaluation** (preventing patient data leakage across train, validation, and test splits).
-- **Explainable AI (Grad-CAM)** with honest quantitative comparison against ground-truth tumor masks.
-- **Confidence assessment** using validation-selected selective abstention (`Unsure` flagging).
-- **Tumor segmentation** using a lightweight CPU-trained U-Net.
-- **Model agreement analysis** comparing classifier attention (Grad-CAM) with U-Net tumor masks.
-- **An offline local radiology web application** built with Flask, plain HTML, CSS, and vanilla JavaScript.
+> Run `.\venv\Scripts\python.exe app.py` and capture screenshots at `1366×768` or `1920×1080` into `docs/screenshots/` if needed for reports/slides:
+> - `docs/screenshots/01_overview.png` — Study Summary (`#/overview`) with live dynamic abstract, grouped CI table, SVG pipeline, and leakage table.
+> - `docs/screenshots/02_analysis_workstation.png` — Dark `#0C0F12` radiological canvas viewer (`#/analysis`) in Patient Case mode with 4 synchronized panels, slice strip, and findings.
+> - `docs/screenshots/03_performance_reliability.png` — Native SVG charts with "View as table" toggles (`#/performance`, `#/reliability`, `#/explainability`).
+> - `docs/screenshots/04_failures_model_card.png` — Complete unseen test failure inspector (`#/failures`) and printable long-form Model Card (`#/model-card`).
 
 ---
 
-## 2. Problem Statement
+## Results Summary (Auto-Generated from `results/metrics/*.json`)
 
-Deep learning classifiers trained on 2D brain MRI slices frequently report artificially high accuracy (>98–99%) in academic tutorials because individual slices from the same patient are randomly split across training and test sets. Nearby slices from the same MRI scan share nearly identical brain anatomy, allowing networks to memorize patients instead of generalizing to new patients. Furthermore, raw classification labels lack visual explanations, fail to express uncertainty on ambiguous scans, and provide no tumor localization.
+<!-- BEGIN_GENERATED_RESULTS_TABLE -->
+| Category | Metric | Value | 95% CI / Spread | n | Level |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| Classification (`custom_cnn`, active) | Slice accuracy | **90.62%** | 82.42%–97.55% | 480 | Slice |
+| Classification (`custom_cnn`, active) | Slice macro-F1 | **90.11%** | 80.10%–97.61% | 480 | Slice |
+| Classification (`custom_cnn`, active) | Patient accuracy | **94.29%** | 85.71%–100.00% | 35 | Patient |
+| Classification (`custom_cnn`, active) | Patient macro-F1 | **94.66%** | 86.03%–100.00% | 35 | Patient |
+| Classification (`mobilenet_v2`) | Slice / Patient acc | 90.21% / 94.29% | 85.71%–100.00% (pt) | 480 / 35 | Slice / Pat |
+| 5-Fold CV (`custom_cnn`, `cvind.mat`) | Slice / Patient acc | 82.02% / 85.08% | +/- 2.73% / +/- 7.98% | 3,064 / 233 | 5-Fold OOF |
+| Selective Prediction (`tau=0.92`) | Confident slice acc | **96.29%** at 72.92% cov | Unsure subset 75.38% | 350 | Slice |
+| Calibration (`T=1.4271`) | Test ECE (15 bins) | 0.04227 -> **0.02597** | NLL 0.36654 -> 0.32401 | 480 | Slice |
+| Segmentation (`encoder_unet`) | Test Mean Dice / HD95 | **0.6566** / **7.86 px** | IoU 0.5585 (vs LightUNet 0.5828) | 480 | Slice |
+| Explainability (`hirescam`) | Faithfulness / Energy in mask | **0.5959** / 4.44% | Random baseline 0.0863 / 1.66% | 120 / 480 | Slice |
+| OOD Input Gate (Mahalanobis) | Test ID accept / OOD reject | **98.33%** / **100.0%** | 5 non-MRI sets (healthy brains NOT covered) | 480 / 270 | Slice |
+| Edge CPU (`custom_cnn`, 4T) | ONNX Runtime vs PyTorch FP32 | **1.07 ms** vs 4.87 ms | 4.55x faster, exact 90.62% acc | 100 runs | Slice |
+<!-- END_GENERATED_RESULTS_TABLE -->
 
----
-
-## 3. Objectives
-
-1. Verify and explore the original Figshare Brain Tumor Dataset (Jun Cheng) directly from its MATLAB (`.mat`) files.
-2. Enforce strict **patient-wise data splitting** (`GroupShuffleSplit`) with automated overlap checks and empirically demonstrate the impact of random slice-wise data leakage.
-3. Train and compare two CPU-friendly classification models: a **Custom CNN** and **MobileNetV2 (ImageNet transfer learning)** using both slice-level and patient-level metrics.
-4. Generate **Grad-CAM** explanations and honestly quantify their overlap (IoU and intensity inside tumor) with ground-truth tumor masks.
-5. Implement **confidence assessment** that selects an abstention threshold strictly on validation data and evaluates selective accuracy vs. coverage on unseen test patients.
-6. Train a lightweight **U-Net** on the exact same patient-wise split to localize tumor regions, and analyze spatial agreement between Grad-CAM and U-Net.
-7. Deliver an offline local **Flask web application** with a clean clinical radiology interface.
-
----
-
-## 4. Dataset Information
-
-- **Dataset:** Figshare Brain Tumor Dataset by Jun Cheng (Version 8)
-- **Original URL:** https://figshare.com/articles/dataset/brain_tumor_dataset/1512427
-- **Modality:** T1-weighted contrast-enhanced (T1-CE) 2D brain MRI slices
-- **Verified Structure (from official `README 2024.txt` and HDF5 inspection):**
-  - File format: 3,064 MATLAB v7.3 (HDF5) `.mat` files (`0` corrupted files).
-  - Verified `cjdata` struct fields: `PID`, `image`, `label`, `tumorBorder`, `tumorMask`.
-  - Verified label mapping: `1 = meningioma`, `2 = glioma`, `3 = pituitary`.
-  - Observed image dimensions: `512 × 512` (3,049 slices) and `256 × 256` (15 slices).
-  - Segmentation masks: 3,064 / 3,064 (100.0%) valid non-empty binary masks, averaging **1.69%** of slice area.
-  - Unique patients: **233** (`0` patients have more than one tumor class; slices per patient range from 1 to 38, median 13.0, mean 13.15).
-
-| Tumor Category | Raw Label | MRI Slices | Slice Share | Unique Patients |
-| :--- | :---: | :---: | :---: | :---: |
-| Meningioma | 1 | 708 | 23.11% | 82 |
-| Glioma | 2 | 1,426 | 46.54% | 89 |
-| Pituitary tumor | 3 | 930 | 30.35% | 62 |
-| **Total** | — | **3,064** | **100.00%** | **233** |
-
-> **Important Scope Limitation:** This dataset contains **only three brain tumor categories**. It does **not** contain a healthy/no-tumor class. The system classifies among meningioma, glioma, and pituitary tumor slices and must never be used to screen whether a brain scan is healthy or tumor-free.
+See [docs/RESULTS.md](docs/RESULTS.md) for every complete experimental table (including per-fold CV, reliability bins, 6-perturbation robustness, Agreement v2 negative findings, failure cases, and full edge benchmarks).
 
 ---
 
-## 5. Technologies Used
+## Requirements & Setup (Windows PowerShell, CPU-Only)
 
-- **Language:** Python 3.11 (CPU-only execution on Windows)
-- **Deep Learning:** PyTorch (CPU wheel), Torchvision (MobileNetV2 pretrained weights)
-- **Scientific & Medical Data:** `h5py`, `scipy`, `numpy`, `scikit-learn`
-- **Image Processing & Visualization:** `Pillow`, `matplotlib`
-- **Web Application:** `Flask`, plain HTML5, CSS3, vanilla JavaScript (100% offline, no CDNs or frameworks)
-- **Configuration & Testing:** `PyYAML`, `tqdm`, `requests`, `pytest`
-
----
-
-## 6. System Architecture
-
-```text
-Figshare .mat Files (3,064 slices, 233 patients)
-        │
-        ▼
-[Stage 1: scripts/download_data.py]  ──► Dataset verification, stats, distribution charts
-        │
-        ▼
-[Stages 2–3: data_prep.py]           ──► Min-max norm, 128x128 resize, GroupShuffleSplit (70/15/15)
-        │                                + Automated Zero-Patient-Overlap Check
-        ├──► [Stage 4: train_classifier.py & evaluate.py]
-        │         ├── Custom CNN (1-ch, 360K params)
-        │         ├── MobileNetV2 (3-ch ImageNet transfer learning, 2.39M params)
-        │         └── Slice-level, Patient-level & Leakage Comparison Evaluation
-        │
-        ├──► [Stage 5: explain.py]      ──► Grad-CAM heatmaps & GT mask overlap metrics
-        ├──► [Stage 6: confidence.py]   ──► Validation-selected softmax threshold (tau=0.92)
-        ├──► [Stage 7: train_unet.py]   ──► Lightweight U-Net segmentation (272K params)
-        ├──► [Stage 8: agreement.py]    ──► Grad-CAM vs U-Net IoU & error-rate analysis
-        │
-        ▼
-[Stage 9: app.py + app/static/*]     ──► Local Offline Flask Radiology Interface (POST /predict)
-```
-
----
-
-## 7. Folder Structure
-
-```text
-brain-tumor-mini/
-├── README.md
-├── requirements.txt
-├── config.yaml
-├── scripts/
-│   └── download_data.py        # Stage 1: Download, extract, verify & explore dataset
-├── data_prep.py                # Stages 2–3: Preprocessing, augmentation & patient-wise splitting
-├── models.py                   # CustomCNN, MobileNetV2Classifier, LightUNet, DiceBCELoss
-├── train_classifier.py         # Stage 4: Train classifiers (--quick, --resume, patient/random_slice)
-├── evaluate.py                 # Stage 4: Slice-level, patient-level & leakage evaluation
-├── explain.py                  # Stage 5: Grad-CAM visualizations & tumor mask overlap metrics
-├── confidence.py               # Stage 6: Validation threshold tuning & accuracy-coverage analysis
-├── train_unet.py               # Stage 7: Lightweight U-Net tumor segmentation (optional extension)
-├── agreement.py                # Stage 8: Grad-CAM vs U-Net agreement analysis (optional extension)
-├── app.py                      # Stage 9: Flask backend serving UI and POST /predict
-├── app/
-│   └── static/
-│       ├── index.html          # Clinical radiology web interface
-│       ├── style.css           # Clean, high-contrast system CSS
-│       └── script.js           # Safe vanilla JS (textContent only, interactive viewer)
-├── results/
-│   ├── metrics/                # Real JSON & CSV metrics, splits, dataset report
-│   ├── charts/                 # Curves, confusion matrices, distribution & coverage plots
-│   ├── visualizations/         # Sample MRIs, Grad-CAM, U-Net & agreement figures
-│   ├── models/                 # Saved .pt checkpoints and validation-selected thresholds
-│   ├── logs/                   # Training execution logs
-│   └── quick_test/             # Isolated quick-mode test outputs (never overwrites final results)
-├── tests/
-│   └── test_split.py           # 9 automated pytest tests covering split, data, models & Flask API
-└── .vscode/
-    └── launch.json             # VS Code launch configurations for all scripts
-```
-
----
-
-## 8. File-by-File Explanation (Beginner-Friendly Guide)
-
-- **`config.yaml`**: Single source of truth for paths, image size (`128`), batch size (`16`), epochs, learning rates, split ratios (`70/15/15`), seed (`42`), CPU threads (`4`), and web upload limits (`5 MB`).
-- **`scripts/download_data.py`**: Queries the official Figshare API (`article 1512427`), downloads the 4 `.zip` archives and `README 2024.txt`, extracts all 3,064 `.mat` files, inspects every file using `h5py` (transposing HDF5 column-major matrices back to MATLAB orientation), and generates `dataset_statistics.json`, `dataset_report.txt`, `class_distribution.png`, and sample MRI images.
-- **`data_prep.py`**: Normalizes each MRI slice via min-max scaling to `[0, 1]`, resizes images to `128 × 128` (bilinear) and binary masks to `128 × 128` (nearest-neighbor), caches them to `data/processed/dataset_128.npz` for fast CPU epochs, applies synchronized light training augmentation (±10° rotation, horizontal flip, ±10% brightness), and creates verified patient-wise splits via `GroupShuffleSplit` plus a separate random slice-wise split strictly for leakage demonstration.
-- **`models.py`**: Defines all three neural networks cleanly in PyTorch:
-  - `CustomCNN`: 4 convolutional blocks (16 → 32 → 64 → 128 filters with BatchNorm, ReLU, MaxPool), AdaptiveAvgPool(4×4), Dropout, and 2 fully connected layers (360,051 parameters).
-  - `MobileNetV2Classifier`: Pretrained ImageNet MobileNetV2 with blocks `0–13` frozen and blocks `14–18` + custom classifier head fine-tuned (2,388,227 total / 1,845,699 trainable parameters). Includes an explicit check that logs and falls back cleanly if pretrained weights cannot be downloaded.
-  - `LightUNet`: 4-level encoder–decoder U-Net (`base_channels=12`, 271,693 parameters) trained with `DiceBCELoss` (`0.5 × BCEWithLogitsLoss + 0.5 × Soft Dice Loss`).
-- **`train_classifier.py`**: Runs CPU training with balanced class weights (handling the 23% / 47% / 30% class imbalance), Adam optimizer, `ReduceLROnPlateau`, early stopping, per-epoch checkpoints (`--resume`), and `--quick` mode (isolated in `results/quick_test/`). Automatically exports the best patient-wise classifier to `results/models/best_classifier.pt`.
-- **`evaluate.py`**: Evaluates trained classifiers on unseen test patients at both **slice level** and **patient level** (averaging softmax probabilities across all slices belonging to each test patient), runs a >99% leakage sanity check, and builds the patient-wise vs. random slice-wise comparison.
-- **`explain.py`**: Hooks the post-BatchNorm/post-ReLU final convolutional activation map (`block4[2]`) to compute Grad-CAM heatmaps, saves side-by-side figures per class across distinct test patients, and measures IoU and percentage of heatmap intensity falling inside the ground-truth tumor mask.
-- **`confidence.py`**: Sweeps softmax confidence thresholds (`0.40` to `0.98`) on **validation data only**, selects the threshold maximizing selective accuracy subject to ≥70% coverage (`tau = 0.92`), saves it to `results/models/confidence_threshold.json`, and evaluates slice-level and patient-level selective performance on unseen test data.
-- **`train_unet.py`**: Trains `LightUNet` on the identical patient-wise split using only slices with valid tumor masks, evaluates Dice and IoU overall and per tumor category on unseen test patients, and saves 4-panel segmentation comparisons.
-- **`agreement.py`**: Computes IoU between thresholded Grad-CAM (`≥0.5`) and U-Net predicted tumor masks (`≥0.5`), chooses the disagreement threshold (`tau_iou = 0.0020`) on validation data only, and evaluates whether spatial disagreement correlates with classification errors on test slices. Skips gracefully if `unet_best.pt` is absent.
-- **`app.py` & `app/static/*`**: Loads saved models once at startup on CPU, validates file type and 5 MB size limit on `POST /predict`, applies identical preprocessing, returns prediction probabilities, Grad-CAM base64 PNG, optional U-Net outline base64 PNG, and agreement status, and renders an interactive offline radiology viewer with opacity control and side-by-side mode.
-
----
-
-## 9. Methodology & Key Algorithms
-
-### Patient-Wise Splitting & Why It Matters
-
-Using `GroupShuffleSplit` grouped by `cjdata.PID`:
-
-| Split | Unique Patients | Patient Share | MRI Slices | Meningioma / Glioma / Pituitary Slices |
-| :--- | :---: | :---: | :---: | :---: |
-| Train | 163 | 70.0% | 2,133 | 482 / 1,030 / 621 |
-| Validation | 35 | 15.0% | 451 | 105 / 194 / 152 |
-| Test (Unseen) | 35 | 15.0% | 480 | 121 / 202 / 157 |
-
-Automated verification confirmed: `SPLIT CHECK PASSED: no patient appears in more than one split.`
-
-By contrast, in our **random slice-wise leakage experiment**, **180 out of 184 test patients (97.83%)** also appeared in the training set! When high-capacity models like MobileNetV2 see adjacent slices from the same patient during training, they memorize patient-specific cranial geometry and produce inflated test scores that do not reflect clinical generalization to new patients.
-
-### Grad-CAM Explainability
-
-Grad-CAM computes the gradient of the predicted class logit with respect to the feature maps $A^k$ of the last convolutional block (`block4[2]`), global-average-pools those gradients into channel weights $\alpha_k$, computes $\text{ReLU}(\sum_k \alpha_k A^k)$, upsamples to $128 \times 128$, and min-max normalizes to $[0, 1]$. For mask overlap analysis, maps are binarized at `0.5`.
-
-### Confidence Assessment
-
-Given predicted softmax probabilities $p = (p_1, p_2, p_3)$, confidence is $\max_c p_c$. If confidence falls below the validation-selected threshold $\tau$, the prediction is flagged as **Unsure** for human review. Note that raw softmax confidence is a heuristic score, not a calibrated probability of correctness.
-
-### Tumor Segmentation (U-Net) & CPU Design Decisions
-
-To keep training practical on a 4-thread CPU-only Dell laptop without compromising patient-wise separation:
-- Input resolution was standardized to `128 × 128` and cached in `data/processed/dataset_128.npz`.
-- `CustomCNN` was configured for 15 epochs (~32 s/epoch, 8.1 min total) and `MobileNetV2` for 10 epochs (~57 s/epoch, 9.5 min total) with early blocks `0–13` frozen.
-- `LightUNet` was simplified from 16 to `base_channels=12` (271,693 parameters) and trained for 10 epochs (~159 s/epoch, 26.5 min total) using combined `0.5 × BCE + 0.5 × Dice` loss to handle small tumors (~1.69% mean slice area).
-
----
-
-## 10. Experimental Results (Actual CPU Runs)
-
-All numbers below were generated directly by executing the scripts in this repository on the verified Figshare dataset.
-
-### 10.1 Classification Performance on Unseen Test Patients
-
-| Model | Split | Evaluation Unit | Samples | Accuracy | Macro Precision | Macro Recall | Macro F1 | Training Time (CPU) |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Custom CNN** (selected best) | Patient-wise (Valid) | Slice-level | 480 | **90.62%** | 90.20% | 91.06% | **90.11%** | 484.4 s (15 ep) |
-| **Custom CNN** | Patient-wise (Valid) | **Patient-level** | **35** | **94.29%** | 94.66% | 94.66% | **94.66%** | — |
-| **MobileNetV2** (ImageNet) | Patient-wise (Valid) | Slice-level | 480 | 90.21% | 89.08% | 89.09% | 89.03% | 569.1 s (10 ep) |
-| **MobileNetV2** (ImageNet) | Patient-wise (Valid) | **Patient-level** | **35** | **94.29%** | 94.66% | 94.66% | **94.66%** | — |
-
-**Per-Class Test Performance (Selected Best Model: Custom CNN, Patient-Wise Split):**
-
-| Tumor Category | Slice Precision | Slice Recall | Slice F1 | Slice Support | Patient F1 | Patient Support |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Meningioma | 75.16% | 95.04% | 83.94% | 121 | 92.31% | 13 |
-| Glioma | 98.91% | 89.60% | 94.03% | 202 | 100.00% | 10 |
-| Pituitary tumor | 96.53% | 88.54% | 92.36% | 157 | 91.67% | 12 |
-
-*Sanity Check:* Passed for both models (neither exceeded 99%). Aggregating slice probabilities per patient improved accuracy from ~90.6% to **94.29%** (33 of 35 unseen test patients classified correctly).
-
-### 10.2 Data Leakage Comparison (Patient-Wise vs. Random Slice-Wise)
-
-| Model | Patient-Wise Slice Acc (Valid) | Random Slice Acc (Leaked — Invalid) | Accuracy Difference | Macro F1 Difference | Test Patients Leaked in Train |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| MobileNetV2 | 90.21% | **93.48%** | **+3.27%** | **+3.98%** | 180 / 184 (97.83%) |
-| Custom CNN | 90.62% | 86.96%* | -3.66%* | -3.41%* | 180 / 184 (97.83%) |
-
-*\*Custom CNN on the random split stopped early at epoch 11 (best epoch 7, val macro-F1 89.64% vs. 87.01% patient-wise), whereas higher-capacity MobileNetV2 strongly memorized leaked patients (val macro-F1 94.61% and test accuracy inflated to 93.48%).*
-
-### 10.3 Grad-CAM vs. Ground-Truth Tumor Mask Overlap (Honest Report)
-
-Evaluated on all 480 unseen test slices using `custom_cnn` and Grad-CAM binarization threshold `0.5`:
-
-| Tumor Category | Test Slices | Mean IoU (CAM ≥ 0.5 vs GT) | Intensity Inside GT Tumor (%) |
-| :--- | :---: | :---: | :---: |
-| Meningioma | 121 | 0.0028 | 0.37% |
-| Glioma | 202 | 0.0298 | 2.45% |
-| Pituitary tumor | 157 | 0.0063 | 0.83% |
-| **Overall** | **480** | **0.0153** | **1.40%** |
-
-**Key Responsible-AI Finding:** Despite achieving 90.62% slice-level and 94.29% patient-level classification accuracy, Grad-CAM overlap with the small ground-truth tumor masks (mean 1.69% of slice area) is very low. Visual inspection (`results/visualizations/gradcam_*_samples.png`) reveals that the classifier relies heavily on **surrounding anatomical landmarks and slice-plane geometry** (e.g., skull base / orbits for pituitary scans, broad cranial regions for glioma/meningioma) rather than focusing exclusively on the tumor core. This demonstrates why high classification accuracy alone does not prove clinically localized reasoning and why Grad-CAM is NOT a substitute for tumor segmentation.
-
-### 10.4 Confidence Assessment (Validation-Selected Threshold `tau = 0.92`)
-
-| Split / Unit | Threshold (τ) | Unfiltered Acc | Confident Acc | Accepted (Coverage) | Marked Unsure | Unsure Subset Acc |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Validation (Slices, n=451) | 0.92 | 88.47% | 94.62% | 70.07% (316) | 29.93% (135) | 74.07% |
-| **Test (Slices, n=480)** | **0.92** | **90.62%** | **96.29%** | **72.92% (350)** | **27.08% (130)** | **75.38%** |
-| **Test (Patients, n=35)** | **0.92** | **94.29%** | **94.44%** | **51.43% (18)** | **48.57% (17)** | **94.12%** |
-
-Abstaining on the 27.1% least confident unseen test slices boosted slice-level accuracy from **90.62% to 96.29%**, while the flagged `Unsure` slices indeed had much lower accuracy (**75.38%**).
-
-### 10.5 Optional Extension: Lightweight U-Net Tumor Segmentation (Unseen Test Patients)
-
-Trained for 10 epochs on CPU (`base_channels=12`, 271,693 parameters, 1,588.4 s total, best epoch 9):
-
-| Tumor Category | Unseen Test Slices | Mean Dice | Mean IoU |
-| :--- | :---: | :---: | :---: |
-| Meningioma | 121 | **0.8004** | **0.7101** |
-| Pituitary tumor | 157 | **0.6759** | **0.5618** |
-| Glioma | 202 | 0.3800 | 0.2819 |
-| **Overall** | **480** | **0.5828** (Median 0.6739) | **0.4814** (Median 0.5082) |
-
-### 10.6 Optional Extension: Grad-CAM vs. U-Net Spatial Agreement
-
-Validation-selected disagreement threshold: `IoU < 0.0020` (maximized Youden's J on validation errors).
-
-| Unseen Test Subset | Slices | Share | Classification Accuracy | Classification Error Rate |
-| :--- | :---: | :---: | :---: | :---: |
-| Spatial Agreement (`IoU ≥ 0.0020`) | 139 | 28.96% | **97.12%** | **2.88%** |
-| Spatial Disagreement (`IoU < 0.0020`) | 341 | 71.04% | **87.98%** | **12.02%** |
-
-On unseen test slices, spatial disagreement was associated with a **4.2× higher classification error rate** (12.02% vs. 2.88%), making it a useful auxiliary caution signal—though agreement still does not prove a prediction is correct or clinically reliable.
-
----
-
-## 11. Visual Outputs
-
-Key generated charts and visualizations are stored inside `results/`:
-- Dataset class distribution: `results/charts/class_distribution.png`
-- Sample MRI slices & ground-truth masks: `results/visualizations/sample_mri_images.png`
-- Model comparison & leakage comparison: `results/charts/model_comparison.png`, `results/charts/leakage_comparison.png`
-- Confusion matrices: `results/charts/confusion_matrix_*_patient_slice.png` & `*_patient_level.png`
-- Grad-CAM visual explanations: `results/visualizations/gradcam_meningioma_samples.png`, `gradcam_glioma_samples.png`, `gradcam_pituitary_samples.png`
-- Accuracy vs. coverage plot: `results/charts/accuracy_vs_coverage.png`
-- U-Net segmentation comparisons: `results/visualizations/unet_segmentation_samples.png`
-- Grad-CAM vs. U-Net agreement examples: `results/visualizations/agreement_samples.png`
-
----
-
-## 12. Installation & Exact Windows PowerShell Execution Workflow
-
-> **Windows Note:** On Windows 11 systems with Application Control / Smart App Control, invoke `python -m pip` and `python -m pytest` rather than `pip.exe` or `pytest.exe` directly.
+- **OS & Python:** Windows 10/11, Python 3.11 (CPU-only; tested with PyTorch `2.15.0+cpu`, ONNX Runtime `1.32.0`, Flask `3.1.3`, pytest `9.2.0`).
+- **Pinned Lockfile:** `requirements.lock` (exact tested versions) and `requirements.txt` (core dependencies).
 
 ```powershell
-# Navigate to the project root
+# 1. Clone / enter repository root
 cd f:\brain_tumor_mini_project\brain-tumor-mini
 
-# 1. Create a virtual environment (Python 3.11 recommended)
+# 2. Create and activate virtual environment
 python -m venv venv
-
-# 2. Activate the virtual environment
 .\venv\Scripts\Activate.ps1
 
 # 3. Install CPU PyTorch and project dependencies
 python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
-
-# 4. Download, extract, and explore the Figshare dataset
-python scripts/download_data.py
-
-# 5. Preprocess slices (128x128 cache) and verify patient-wise splits
-python data_prep.py
-
-# 6. Run the quick pipeline check (does NOT overwrite final results)
-python train_classifier.py --model all --split patient --quick
-python train_unet.py --quick
-
-# 7. Run automated tests
-python -m pytest tests/test_split.py -v
-
-# 8. Train Custom CNN (patient-wise + random slice-wise leakage comparison)
-python train_classifier.py --model custom_cnn --split all
-
-# 9. Train MobileNetV2 (patient-wise + random slice-wise leakage comparison)
-python train_classifier.py --model mobilenet_v2 --split all
-
-# 10. Evaluate both classifiers (slice-level, patient-level, leakage comparison)
-python evaluate.py
-
-# 11. Generate Grad-CAM explanations and mask overlap metrics
-python explain.py
-
-# 12. Perform validation-based confidence assessment
-python confidence.py
-
-# 13. Train optional lightweight U-Net segmentation model
-python train_unet.py
-
-# 14. Run optional Grad-CAM vs U-Net agreement analysis
-python agreement.py
-
-# 15. Start the local Flask web application
-python app.py
-
-# 16. Open in your browser:
-#     http://127.0.0.1:5000
+python -m pip install onnx onnxruntime
 ```
 
-Sample MRI images ready to upload in the web interface are saved in `results/visualizations/sample_inputs/` (`sample_meningioma_1.png`, `sample_glioma_209.png`, `sample_pituitary_59.png`), and raw `.mat` files from `data/extracted/mat/` are also directly accepted.
+> **Windows Application Control Note:** Always invoke tools via `.\venv\Scripts\python.exe -m pytest` or `.\venv\Scripts\python.exe -m pip` rather than calling wrapper `.exe` shims directly.
 
 ---
 
-## 13. Future Enhancements
+## Running the Offline Web Workstation
 
-- Post-hoc probability calibration (Temperature Scaling or Monte Carlo Dropout uncertainty estimation).
-- Multi-modal 3D MRI datasets (T1, T1-CE, T2, FLAIR such as BraTS) including healthy controls and multi-center external test cohorts.
-- Attention-guided or multi-task classification + segmentation models so classifier features focus directly on the lesion rather than skull/background context.
-- Higher-resolution (`256 × 256`) training when GPU hardware becomes available.
+```powershell
+cd f:\brain_tumor_mini_project\brain-tumor-mini
+.\venv\Scripts\python.exe app.py
+```
+
+Open Chrome or Edge at **`http://127.0.0.1:5000`**.
+- **Design System Gallery:** `http://127.0.0.1:5000/design-system.html`
+- **Optional Offline Fonts:** To enable `IBM Plex Sans` and `Source Serif 4` `.woff2` files offline, see [app/static/fonts/README.txt](app/static/fonts/README.txt). Clean system fonts (`Segoe UI` / `Georgia`) are used automatically with zero network requests otherwise.
+
+---
+
+## Reproducing Results & Verification
+
+### Quality Gate (Tests + Security + Offline + Contrast + Metric Consistency)
+
+```powershell
+.\check.ps1
+```
+
+### Quick Smoke Pipeline (~2.5 minutes — writes ONLY to `results/quick_test/`)
+
+```powershell
+.\run_all.ps1 -Quick
+```
+
+### Full End-to-End Pipeline (Expected CPU Times on 4-Thread Windows Laptop)
+
+| Order | Command | Purpose | Expected CPU Time |
+| :---: | :--- | :--- | :---: |
+| 1 | `.\venv\Scripts\python.exe scripts/download_data.py` | Download/extract Figshare `.mat` files & dataset audit | ~1–3 min (or ~15 s with `--skip-download`) |
+| 2 | `.\venv\Scripts\python.exe data_prep.py` | Build `128×128` NPZ cache + zero-overlap `GroupShuffleSplit` & random demo split | ~25 s |
+| 3 | `.\venv\Scripts\python.exe train_classifier.py --model custom_cnn --split all` | Train `CustomCNN` (patient-wise + random-slice leakage demo) | ~12 min |
+| 4 | `.\venv\Scripts\python.exe train_classifier.py --model mobilenet_v2 --split all` | Train `MobileNetV2` (patient-wise + random-slice leakage demo) | ~18 min |
+| 5 | `.\venv\Scripts\python.exe evaluate.py` | Holdout slice/patient evaluation, 2,000-rep bootstrap CIs, McNemar, leakage comparison | ~20 s |
+| 6 | `.\venv\Scripts\python.exe cross_validate.py` | Official 5-fold patient-wise CV on `cvind.mat` (`CustomCNN`) | ~22 min |
+| 7 | `.\venv\Scripts\python.exe confidence.py` | Validation-only selective abstention threshold sweep (`tau = 0.92`) | ~10 s |
+| 8 | `.\venv\Scripts\python.exe calibrate.py` | Validation temperature scaling (`T = 1.4271`), 20-pass MC-Dropout, AURC curves | ~1.5 min |
+| 9 | `.\venv\Scripts\python.exe train_unet.py --variant encoder_unet` | Train `EncoderUNet`, compare against `LightUNet` with HD95 & tertiles | ~23 min |
+| 10 | `.\venv\Scripts\python.exe explain.py` | Compare 4 CAM methods vs `random_baseline` (localization + deletion/insertion) | ~3 min |
+| 11 | `.\venv\Scripts\python.exe agreement.py` | CAM energy inside U-Net mask + 95% patient-clustered CIs (`agreement_v2.json`) | ~25 s |
+| 12 | `.\venv\Scripts\python.exe robustness.py` | Evaluate 6 perturbation families across severities for both classifiers | ~2 min |
+| 13 | `.\venv\Scripts\python.exe ood_gate.py` | Fit train-only Mahalanobis OOD gate + val 95% threshold + 5 offline OOD sets | ~20 s |
+| 14 | `.\venv\Scripts\python.exe error_analysis.py` | Audit all misclassified test patients & slices + save 47 4-panel PNGs | ~45 s |
+| 15 | `.\venv\Scripts\python.exe benchmark_edge.py` | Export ONNX (opset 17), dynamic int8, 100-run latency at 1T & 4T | ~1 min |
+| 16 | `.\venv\Scripts\python.exe model_card.py` | Assemble `results/model_card.json` strictly from `results/metrics/` | ~2 s |
+| 17 | `.\venv\Scripts\python.exe make_results_doc.py` | Auto-generate `docs/RESULTS.md` and sync this README summary table | ~1 s |
+
+---
+
+## Repository Map
+
+```text
+brain-tumor-mini/
+├── app.py                        # Offline Flask Backend v2 (127.0.0.1:5000)
+├── app/static/                   # Zero-dependency reading-room SPA (HTML, CSS, vanilla JS, SVG sprite)
+│   ├── index.html                # Main SPA shell (7 routes, top-bar health ping, educational note)
+│   ├── design-system.html        # Component design system review gallery
+│   ├── css/                      # tokens.css, base.css, components.css, viewer.css, print.css
+│   ├── icons/                    # Local line SVG sprite (sprite.svg) + favicon.svg
+│   ├── fonts/                    # Self-hosted .woff2 instructions (README.txt)
+│   └── js/                       # api.js, store.js, router.js, ui.js, viewer.js, charts.js, main.js, views/*
+├── config.yaml                   # Single source of truth for paths, hyperparams, seeds & thresholds
+├── utils/repro.py                # Seed control, config SHA-256 hash, atomic JSON metric writer
+├── stats_utils.py                # Patient-clustered bootstrap CIs & exact binomial McNemar test
+├── data_prep.py                  # Preprocessing, 128x128 NPZ cache, GroupShuffleSplit zero-overlap checks
+├── models.py                     # CustomCNN, MobileNetV2Classifier, LightUNet, AttentionUNet, EncoderUNet
+├── train_classifier.py           # Patient-wise & random-slice classifier training (--quick, --resume)
+├── evaluate.py                   # Holdout evaluation, CIs, McNemar, leakage comparison
+├── cross_validate.py             # Official 5-fold patient-wise cross-validation on cvind.mat
+├── confidence.py                 # Validation-only selective abstention threshold selection
+├── calibrate.py                  # Temperature scaling, MC-Dropout, risk-coverage & AURC
+├── explain.py                    # Grad-CAM, Grad-CAM++, Eigen-CAM, HiResCAM vs random baseline
+├── train_unet.py                 # Segmentation training & variant comparison with HD95
+├── quantify.py                   # Approximate physical tumor area (mm²), centroid, coarse quadrant
+├── agreement.py                  # CAM energy-in-U-Net-mask agreement v2 with patient-clustered CIs
+├── robustness.py                 # 6-family image perturbation stress testing
+├── ood_gate.py                   # Image quality + class-conditional Mahalanobis OOD input gate
+├── error_analysis.py             # Complete unseen test failure audit & 4-panel failure PNG generator
+├── benchmark_edge.py             # PyTorch FP32, dynamic int8, and ONNX Runtime CPU benchmarks
+├── model_card.py                 # Generates results/model_card.json from results/metrics/
+├── report_generator.py           # Multi-page A4 PDF v2 generator (Matplotlib PdfPages)
+├── make_results_doc.py           # Auto-generates docs/RESULTS.md and README summary table
+├── run_all.ps1                   # Reproducible PowerShell pipeline runner (-Quick & full modes)
+├── check.ps1                     # CI quality gate (contrast, security/offline, pytest, consistency)
+├── scripts/                      # download_data.py, check_contrast.py, qa_static_checks.py, browser_qa.py, check_metrics_consistency.py
+├── tests/                        # 10 pytest modules (49 automated tests)
+├── docs/                         # ARCHITECTURE.md, API_CONTRACT.md, RESULTS.md, QA_REPORT.md, UI_DESIGN_PLAN.md, VIVA.md, DEMO_SCRIPT.md
+├── archive/                      # Preserved legacy artifacts (app_static_v1/, unet_light_v1.pt)
+└── results/                      # Saved metrics JSON, charts, visualizations, models, model_card.json
+```
+
+---
+
+## Known Limitations & Scope Boundaries
+
+1. **No healthy/tumor-free class:** Every accepted scan is assigned to meningioma, glioma, or pituitary. Healthy brain MRIs share nearly identical cranial anatomy and are **not reliably rejected** by the OOD gate. Never use for healthy screening.
+2. **Small unseen holdout test cohort (`n = 35` patients):** Produces wide 95% CIs (`85.71%–100.00%`); the 5-fold CV estimate (`85.08% ± 7.98%`) is more conservative.
+3. **2D `128×128` resolution:** Discards 3D volumetric context and fine sub-millimetre borders; physical `mm²` measurements are approximate (`1.96 mm/px` from Figshare README spacing) and cannot know external scanner pixel spacing.
+4. **Diffuse glioma segmentation gap:** Promoted `EncoderUNet` reaches `0.8404` Dice on meningioma and `0.7857` on pituitary, but `0.4461` on diffuse gliomas.
+5. **Coarse CAM saliency & non-robust agreement:** CAMs show coarse classifier attribution (`0.0588` IoU for `hirescam`) rather than clinical tumor boundaries, and CAM–U-Net energy agreement does not reliably separate errors (`0.43x` error-rate ratio, 95% CI `0.0631–1.7631`).
+6. **Corruption vulnerability:** Severe Gaussian noise (`σ = 0.20`) drops accuracy to `26.04%` while raw softmax remains overconfident (`96.51%`).
+
+---
+
+## Disclaimer & Licenses
+
+- **Educational Disclaimer:** Educational project. Not a medical device. Not for medical diagnosis, clinical screening, or treatment planning.
+- **Dataset License:** Figshare Brain Tumor Dataset by Jun Cheng (Article `1512427`, Version 8), distributed under **CC BY 4.0**. Please cite Jun Cheng et al. (2015, 2016) if reusing the dataset.
+- **Font Licenses:** Optional self-hosted `IBM Plex Sans` and `Source Serif 4` typefaces are licensed under the **SIL Open Font License 1.1 (OFL-1.1)**. All UI icons in `app/static/icons/sprite.svg` are original local line-art SVGs.
