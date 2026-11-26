@@ -192,14 +192,188 @@ class LightUNet(nn.Module):
         return self.out_conv(d1)
 
 
-class DiceBCELoss(nn.Module):
-    """Combined Binary Cross Entropy (with logits) and soft Dice loss for segmentation."""
+class AttentionGate(nn.Module):
+    """Additive soft attention gate for U-Net skip connections (Oktay et al., 2018)."""
 
-    def __init__(self, bce_weight: float = 0.5, smooth: float = 1.0) -> None:
+    def __init__(self, f_g: int, f_l: int, f_int: int) -> None:
+        super().__init__()
+        self.w_g = nn.Sequential(
+            nn.Conv2d(f_g, f_int, kernel_size=1, bias=False),
+            nn.BatchNorm2d(f_int),
+        )
+        self.w_x = nn.Sequential(
+            nn.Conv2d(f_l, f_int, kernel_size=1, bias=False),
+            nn.BatchNorm2d(f_int),
+        )
+        self.psi = nn.Sequential(
+            nn.Conv2d(f_int, 1, kernel_size=1, bias=True),
+            nn.BatchNorm2d(1),
+            nn.Sigmoid(),
+        )
+        self.relu = nn.ReLU(inplace=True)
+
+    def forward(self, g: torch.Tensor, x: torch.Tensor) -> torch.Tensor:
+        alpha = self.psi(self.relu(self.w_g(g) + self.w_x(x)))
+        return x * alpha
+
+
+class AttentionUNet(nn.Module):
+    """CPU-friendly Attention U-Net matching LightUNet's channel budget."""
+
+    def __init__(
+        self,
+        in_channels: int = 1,
+        out_channels: int = 1,
+        base_channels: int = 12,
+    ) -> None:
+        super().__init__()
+        c = base_channels
+        self.enc1 = DoubleConv(in_channels, c)
+        self.pool1 = nn.MaxPool2d(2)
+        self.enc2 = DoubleConv(c, c * 2)
+        self.pool2 = nn.MaxPool2d(2)
+        self.enc3 = DoubleConv(c * 2, c * 4)
+        self.pool3 = nn.MaxPool2d(2)
+        self.bottleneck = DoubleConv(c * 4, c * 8)
+
+        self.up3 = nn.ConvTranspose2d(c * 8, c * 4, kernel_size=2, stride=2)
+        self.att3 = AttentionGate(c * 4, c * 4, max(4, c * 2))
+        self.dec3 = DoubleConv(c * 8, c * 4)
+
+        self.up2 = nn.ConvTranspose2d(c * 4, c * 2, kernel_size=2, stride=2)
+        self.att2 = AttentionGate(c * 2, c * 2, max(4, c))
+        self.dec2 = DoubleConv(c * 4, c * 2)
+
+        self.up1 = nn.ConvTranspose2d(c * 2, c, kernel_size=2, stride=2)
+        self.att1 = AttentionGate(c, c, max(4, c // 2))
+        self.dec1 = DoubleConv(c * 2, c)
+
+        self.out_conv = nn.Conv2d(c, out_channels, kernel_size=1)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        e1 = self.enc1(x)
+        e2 = self.enc2(self.pool1(e1))
+        e3 = self.enc3(self.pool2(e2))
+        b = self.bottleneck(self.pool3(e3))
+
+        u3 = self.up3(b)
+        d3 = self.dec3(torch.cat([u3, self.att3(u3, e3)], dim=1))
+        u2 = self.up2(d3)
+        d2 = self.dec2(torch.cat([u2, self.att2(u2, e2)], dim=1))
+        u1 = self.up1(d2)
+        d1 = self.dec1(torch.cat([u1, self.att1(u1, e1)], dim=1))
+        return self.out_conv(d1)
+
+
+class EncoderUNet(nn.Module):
+    """U-Net with a pretrained MobileNetV2 encoder (accepts 1-channel [0,1] MRI tensors).
+
+    Repeats grayscale to 3 channels and applies ImageNet normalization internally so all
+    segmentation datasets and inference paths share the same (B, 1, 128, 128) interface.
+    """
+
+    def __init__(
+        self,
+        out_channels: int = 1,
+        pretrained: bool = True,
+        freeze_until_block: int = 10,
+    ) -> None:
+        super().__init__()
+        self.pretrained_loaded = False
+        self.pretrained_error: str | None = None
+        if pretrained:
+            try:
+                backbone = tv_models.mobilenet_v2(weights=tv_models.MobileNet_V2_Weights.DEFAULT)
+                self.pretrained_loaded = True
+            except Exception as exc:
+                self.pretrained_error = str(exc)
+                backbone = tv_models.mobilenet_v2(weights=None)
+        else:
+            backbone = tv_models.mobilenet_v2(weights=None)
+
+        if self.pretrained_loaded and freeze_until_block > 0:
+            for idx, layer in enumerate(backbone.features):
+                if idx < freeze_until_block:
+                    for p in layer.parameters():
+                        p.requires_grad = False
+
+        self.encoder = backbone.features
+        self.register_buffer("im_mean", torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1))
+        self.register_buffer("im_std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
+
+        # MobileNetV2 skip resolutions for 128x128 input:
+        # idx 1 -> (16, 64, 64), idx 3 -> (24, 32, 32), idx 6 -> (32, 16, 16),
+        # idx 13 -> (96, 8, 8), idx 17 -> (320, 4, 4)
+        self.up4 = nn.ConvTranspose2d(320, 96, kernel_size=2, stride=2)   # 4 -> 8
+        self.dec4 = DoubleConv(96 + 96, 64)
+        self.up3 = nn.ConvTranspose2d(64, 32, kernel_size=2, stride=2)    # 8 -> 16
+        self.dec3 = DoubleConv(32 + 32, 48)
+        self.up2 = nn.ConvTranspose2d(48, 24, kernel_size=2, stride=2)    # 16 -> 32
+        self.dec2 = DoubleConv(24 + 24, 32)
+        self.up1 = nn.ConvTranspose2d(32, 16, kernel_size=2, stride=2)    # 32 -> 64
+        self.dec1 = DoubleConv(16 + 16, 24)
+        self.up0 = nn.ConvTranspose2d(24, 16, kernel_size=2, stride=2)    # 64 -> 128
+        self.dec0 = DoubleConv(16 + 1, 16)
+        self.out_conv = nn.Conv2d(16, out_channels, kernel_size=1)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x_in = x
+        if x.shape[1] == 1:
+            x3 = (x.repeat(1, 3, 1, 1) - self.im_mean) / self.im_std
+        else:
+            x3 = x
+            x_in = x[:, :1, :, :]
+
+        skips: dict[int, torch.Tensor] = {}
+        h = x3
+        for idx in range(18):
+            h = self.encoder[idx](h)
+            if idx in (1, 3, 6, 13):
+                skips[idx] = h
+
+        d4 = self.dec4(torch.cat([self.up4(h), skips[13]], dim=1))
+        d3 = self.dec3(torch.cat([self.up3(d4), skips[6]], dim=1))
+        d2 = self.dec2(torch.cat([self.up2(d3), skips[3]], dim=1))
+        d1 = self.dec1(torch.cat([self.up1(d2), skips[1]], dim=1))
+        d0 = self.dec0(torch.cat([self.up0(d1), x_in], dim=1))
+        return self.out_conv(d0)
+
+
+class FocalTverskyLoss(nn.Module):
+    """Focal-Tversky loss emphasizing small lesions and boundary recall."""
+
+    def __init__(self, alpha: float = 0.7, beta: float = 0.3, gamma: float = 1.33, smooth: float = 1.0) -> None:
+        super().__init__()
+        self.alpha = alpha
+        self.beta = beta
+        self.gamma = gamma
+        self.smooth = smooth
+
+    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        probs = torch.sigmoid(logits)
+        dims = (1, 2, 3)
+        tp = (probs * targets).sum(dim=dims)
+        fp = (probs * (1.0 - targets)).sum(dim=dims)
+        fn = ((1.0 - probs) * targets).sum(dim=dims)
+        tversky = (tp + self.smooth) / (tp + self.alpha * fn + self.beta * fp + self.smooth)
+        return ((1.0 - tversky) ** self.gamma).mean()
+
+
+class DiceBCELoss(nn.Module):
+    """Combined Binary Cross Entropy (with logits), soft Dice loss, and optional Focal-Tversky term."""
+
+    def __init__(
+        self,
+        bce_weight: float = 0.5,
+        smooth: float = 1.0,
+        focal_tversky_weight: float = 0.0,
+    ) -> None:
         super().__init__()
         self.bce_weight = bce_weight
         self.smooth = smooth
+        self.focal_tversky_weight = float(focal_tversky_weight)
         self.bce = nn.BCEWithLogitsLoss()
+        self.ft = FocalTverskyLoss() if self.focal_tversky_weight > 0.0 else None
 
     def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
         bce_loss = self.bce(logits, targets)
@@ -209,7 +383,44 @@ class DiceBCELoss(nn.Module):
         union = probs.sum(dim=dims) + targets.sum(dim=dims)
         dice_score = (2.0 * intersection + self.smooth) / (union + self.smooth)
         dice_loss = 1.0 - dice_score.mean()
-        return self.bce_weight * bce_loss + (1.0 - self.bce_weight) * dice_loss
+        base = self.bce_weight * bce_loss + (1.0 - self.bce_weight) * dice_loss
+        if self.ft is not None and self.focal_tversky_weight > 0.0:
+            return (1.0 - self.focal_tversky_weight) * base + self.focal_tversky_weight * self.ft(logits, targets)
+        return base
+
+
+def create_segmentation_model(
+    variant: str,
+    cfg: dict[str, Any],
+    load_pretrained: bool = True,
+) -> tuple[nn.Module, dict[str, Any]]:
+    """Factory for supported segmentation variants ('light_unet', 'attention_unet', 'encoder_unet')."""
+    v = str(variant).lower().strip()
+    seg_cfg = cfg.get("segmentation", {})
+    uv_cfg = cfg.get("unet_variants", {})
+
+    if v == "light_unet":
+        bc = int(seg_cfg.get("base_channels", 12))
+        model = LightUNet(in_channels=1, out_channels=1, base_channels=bc)
+        return model, {"variant": "light_unet", "base_channels": bc, "pretrained_loaded": False}
+
+    if v == "attention_unet":
+        bc = int(uv_cfg.get("attention_base_channels", 12))
+        model = AttentionUNet(in_channels=1, out_channels=1, base_channels=bc)
+        return model, {"variant": "attention_unet", "base_channels": bc, "pretrained_loaded": False}
+
+    if v == "encoder_unet":
+        freeze = int(uv_cfg.get("encoder_freeze_blocks", 10))
+        model = EncoderUNet(out_channels=1, pretrained=load_pretrained, freeze_until_block=freeze)
+        return model, {
+            "variant": "encoder_unet",
+            "backbone": "mobilenet_v2",
+            "freeze_until_block": freeze,
+            "pretrained_loaded": bool(model.pretrained_loaded),
+            "pretrained_error": model.pretrained_error,
+        }
+
+    raise ValueError(f"Unknown segmentation variant '{variant}'. Expected light_unet, attention_unet, or encoder_unet.")
 
 
 def create_classifier(

@@ -1,100 +1,103 @@
 {
-  "model": "LightUNet",
+  "model": "encoder_unet",
   "quick_mode": false,
   "base_channels": 12,
   "parameters": {
-    "total": 271693,
-    "trainable": 271693
+    "total": 2599801,
+    "trainable": 2057273
   },
   "mask_threshold": 0.5,
-  "epochs_completed": 10,
-  "best_epoch": 9,
-  "best_val_dice": 0.5946,
-  "total_training_seconds": 1588.36,
+  "epochs_completed": 8,
+  "best_epoch": 8,
+  "best_val_dice": 0.6534,
+  "total_training_seconds": 1355.47,
   "test_overall": {
-    "num_test_slices": 480,
-    "mean_dice": 0.5828,
-    "median_dice": 0.6739,
-    "mean_iou": 0.4814,
-    "median_iou": 0.5082
+    "num_slices": 480,
+    "mean_dice": 0.6566,
+    "median_dice": 0.7788,
+    "mean_iou": 0.5585,
+    "median_iou": 0.6377,
+    "mean_hd95_px": 7.86,
+    "median_hd95_px": 3.8,
+    "hd95_valid_count": 455,
+    "empty_prediction_count": 25
   },
   "test_per_class": {
     "meningioma": {
       "num_slices": 121,
-      "mean_dice": 0.8004,
-      "mean_iou": 0.7101
+      "mean_dice": 0.8404,
+      "median_dice": 0.9185,
+      "mean_iou": 0.764,
+      "median_iou": 0.8493,
+      "mean_hd95_px": 5.38,
+      "median_hd95_px": 1.94,
+      "hd95_valid_count": 117,
+      "empty_prediction_count": 4
     },
     "glioma": {
       "num_slices": 202,
-      "mean_dice": 0.38,
-      "mean_iou": 0.2819
+      "mean_dice": 0.4461,
+      "median_dice": 0.532,
+      "mean_iou": 0.3391,
+      "median_iou": 0.3624,
+      "mean_hd95_px": 13.31,
+      "median_hd95_px": 10.58,
+      "hd95_valid_count": 183,
+      "empty_prediction_count": 19
     },
     "pituitary": {
       "num_slices": 157,
-      "mean_dice": 0.6759,
-      "mean_iou": 0.5618
+      "mean_dice": 0.7857,
+      "median_dice": 0.8466,
+      "mean_iou": 0.6823,
+      "median_iou": 0.7339,
+      "mean_hd95_px": 3.32,
+      "median_hd95_px": 1.94,
+      "hd95_valid_count": 155,
+      "empty_prediction_count": 2
     }
   },
-  "history": {
-    "train_loss": [
-      0.63908,
-      0.50493,
-      0.3994,
-      0.30943,
-      0.25364,
-      0.22982,
-      0.21442,
-      0.21036,
-      0.19501,
-      0.18983
-    ],
-    "val_loss": [
-      0.59203,
-      0.46809,
-      0.37835,
-      0.29402,
-      0.37789,
-      0.24714,
-      0.32597,
-      0.23465,
-      0.23617,
-      0.26352
-    ],
-    "val_dice": [
-      0.19264,
-      0.36989,
-      0.45058,
-      0.52755,
-      0.33663,
-      0.57931,
-      0.42327,
-      0.59342,
-      0.59462,
-      0.54296
-    ],
-    "val_iou": [
-      0.12333,
-      0.28206,
-      0.36442,
-      0.41975,
-      0.26651,
-      0.4864,
-      0.35617,
-      0.50119,
-      0.49407,
-      0.46121
-    ],
-    "epoch_seconds": [
-      163.41,
-      147.17,
-      147.12,
-      145.17,
-      144.94,
-      180.05,
-      183.77,
-      152.64,
-      160.4,
-      162.68
-    ]
-  }
+  "test_by_tumor_size_tertile": {
+    "small": {
+      "gt_area_px_range": "<= 114",
+      "num_slices": 160,
+      "mean_dice": 0.6719,
+      "median_dice": 0.8021,
+      "mean_iou": 0.5713,
+      "median_iou": 0.6695,
+      "mean_hd95_px": 3.88,
+      "median_hd95_px": 2.0,
+      "hd95_valid_count": 144,
+      "empty_prediction_count": 16
+    },
+    "medium": {
+      "gt_area_px_range": "115..316",
+      "num_slices": 160,
+      "mean_dice": 0.6818,
+      "median_dice": 0.8143,
+      "mean_iou": 0.591,
+      "median_iou": 0.6868,
+      "mean_hd95_px": 7.95,
+      "median_hd95_px": 4.0,
+      "hd95_valid_count": 155,
+      "empty_prediction_count": 5
+    },
+    "large": {
+      "gt_area_px_range": "> 316",
+      "num_slices": 160,
+      "mean_dice": 0.616,
+      "median_dice": 0.6968,
+      "mean_iou": 0.5131,
+      "median_iou": 0.5348,
+      "mean_hd95_px": 11.46,
+      "median_hd95_px": 8.37,
+      "hd95_valid_count": 156,
+      "empty_prediction_count": 4
+    }
+  },
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T12:25:07Z",
+  "git_commit": "16fa4bc",
+  "script": "train_unet.py"
 }

@@ -1,0 +1,380 @@
+{
+  "selection_split": "validation_only",
+  "selection_criterion": "Highest validation overall mean Dice",
+  "selected_variant": "encoder_unet",
+  "selected_val_dice": 0.6534,
+  "selected_test_dice": 0.6566,
+  "selected_test_iou": 0.5585,
+  "selected_test_hd95_px": 7.86,
+  "variants": {
+    "encoder_unet": {
+      "variant": "encoder_unet",
+      "parameters": {
+        "total": 2599801,
+        "trainable": 2057273
+      },
+      "epochs_completed": 8,
+      "best_epoch": 8,
+      "total_training_seconds": 1355.47,
+      "validation": {
+        "overall": {
+          "num_slices": 451,
+          "mean_dice": 0.6534,
+          "median_dice": 0.7817,
+          "mean_iou": 0.5544,
+          "median_iou": 0.6417,
+          "mean_hd95_px": 8.41,
+          "median_hd95_px": 4.01,
+          "hd95_valid_count": 425,
+          "empty_prediction_count": 26
+        },
+        "per_class": {
+          "meningioma": {
+            "num_slices": 105,
+            "mean_dice": 0.7788,
+            "median_dice": 0.8914,
+            "mean_iou": 0.693,
+            "median_iou": 0.8041,
+            "mean_hd95_px": 8.37,
+            "median_hd95_px": 2.24,
+            "hd95_valid_count": 103,
+            "empty_prediction_count": 2
+          },
+          "glioma": {
+            "num_slices": 194,
+            "mean_dice": 0.4821,
+            "median_dice": 0.5655,
+            "mean_iou": 0.379,
+            "median_iou": 0.3942,
+            "mean_hd95_px": 12.03,
+            "median_hd95_px": 9.25,
+            "hd95_valid_count": 174,
+            "empty_prediction_count": 20
+          },
+          "pituitary": {
+            "num_slices": 152,
+            "mean_dice": 0.7853,
+            "median_dice": 0.8506,
+            "mean_iou": 0.6827,
+            "median_iou": 0.74,
+            "mean_hd95_px": 4.18,
+            "median_hd95_px": 2.0,
+            "hd95_valid_count": 148,
+            "empty_prediction_count": 4
+          }
+        },
+        "by_tumor_size_tertile": {
+          "small": {
+            "gt_area_px_range": "<= 142",
+            "num_slices": 152,
+            "mean_dice": 0.5864,
+            "median_dice": 0.7211,
+            "mean_iou": 0.4883,
+            "median_iou": 0.5639,
+            "mean_hd95_px": 9.54,
+            "median_hd95_px": 2.62,
+            "hd95_valid_count": 136,
+            "empty_prediction_count": 16
+          },
+          "medium": {
+            "gt_area_px_range": "143..313",
+            "num_slices": 149,
+            "mean_dice": 0.7175,
+            "median_dice": 0.8338,
+            "mean_iou": 0.6205,
+            "median_iou": 0.7149,
+            "mean_hd95_px": 6.47,
+            "median_hd95_px": 2.91,
+            "hd95_valid_count": 142,
+            "empty_prediction_count": 7
+          },
+          "large": {
+            "gt_area_px_range": "> 313",
+            "num_slices": 150,
+            "mean_dice": 0.6576,
+            "median_dice": 0.7543,
+            "mean_iou": 0.5559,
+            "median_iou": 0.6055,
+            "mean_hd95_px": 9.23,
+            "median_hd95_px": 7.03,
+            "hd95_valid_count": 147,
+            "empty_prediction_count": 3
+          }
+        }
+      },
+      "test": {
+        "overall": {
+          "num_slices": 480,
+          "mean_dice": 0.6566,
+          "median_dice": 0.7788,
+          "mean_iou": 0.5585,
+          "median_iou": 0.6377,
+          "mean_hd95_px": 7.86,
+          "median_hd95_px": 3.8,
+          "hd95_valid_count": 455,
+          "empty_prediction_count": 25
+        },
+        "per_class": {
+          "meningioma": {
+            "num_slices": 121,
+            "mean_dice": 0.8404,
+            "median_dice": 0.9185,
+            "mean_iou": 0.764,
+            "median_iou": 0.8493,
+            "mean_hd95_px": 5.38,
+            "median_hd95_px": 1.94,
+            "hd95_valid_count": 117,
+            "empty_prediction_count": 4
+          },
+          "glioma": {
+            "num_slices": 202,
+            "mean_dice": 0.4461,
+            "median_dice": 0.532,
+            "mean_iou": 0.3391,
+            "median_iou": 0.3624,
+            "mean_hd95_px": 13.31,
+            "median_hd95_px": 10.58,
+            "hd95_valid_count": 183,
+            "empty_prediction_count": 19
+          },
+          "pituitary": {
+            "num_slices": 157,
+            "mean_dice": 0.7857,
+            "median_dice": 0.8466,
+            "mean_iou": 0.6823,
+            "median_iou": 0.7339,
+            "mean_hd95_px": 3.32,
+            "median_hd95_px": 1.94,
+            "hd95_valid_count": 155,
+            "empty_prediction_count": 2
+          }
+        },
+        "by_tumor_size_tertile": {
+          "small": {
+            "gt_area_px_range": "<= 114",
+            "num_slices": 160,
+            "mean_dice": 0.6719,
+            "median_dice": 0.8021,
+            "mean_iou": 0.5713,
+            "median_iou": 0.6695,
+            "mean_hd95_px": 3.88,
+            "median_hd95_px": 2.0,
+            "hd95_valid_count": 144,
+            "empty_prediction_count": 16
+          },
+          "medium": {
+            "gt_area_px_range": "115..316",
+            "num_slices": 160,
+            "mean_dice": 0.6818,
+            "median_dice": 0.8143,
+            "mean_iou": 0.591,
+            "median_iou": 0.6868,
+            "mean_hd95_px": 7.95,
+            "median_hd95_px": 4.0,
+            "hd95_valid_count": 155,
+            "empty_prediction_count": 5
+          },
+          "large": {
+            "gt_area_px_range": "> 316",
+            "num_slices": 160,
+            "mean_dice": 0.616,
+            "median_dice": 0.6968,
+            "mean_iou": 0.5131,
+            "median_iou": 0.5348,
+            "mean_hd95_px": 11.46,
+            "median_hd95_px": 8.37,
+            "hd95_valid_count": 156,
+            "empty_prediction_count": 4
+          }
+        }
+      }
+    },
+    "light_unet": {
+      "variant": "light_unet",
+      "parameters": {
+        "total": 271693,
+        "trainable": 271693
+      },
+      "epochs_completed": 9,
+      "best_epoch": 9,
+      "total_training_seconds": null,
+      "validation": {
+        "overall": {
+          "num_slices": 451,
+          "mean_dice": 0.5946,
+          "median_dice": 0.7002,
+          "mean_iou": 0.4941,
+          "median_iou": 0.5387,
+          "mean_hd95_px": 17.05,
+          "median_hd95_px": 9.22,
+          "hd95_valid_count": 428,
+          "empty_prediction_count": 23
+        },
+        "per_class": {
+          "meningioma": {
+            "num_slices": 105,
+            "mean_dice": 0.7933,
+            "median_dice": 0.8692,
+            "mean_iou": 0.6985,
+            "median_iou": 0.7687,
+            "mean_hd95_px": 18.22,
+            "median_hd95_px": 4.47,
+            "hd95_valid_count": 104,
+            "empty_prediction_count": 1
+          },
+          "glioma": {
+            "num_slices": 194,
+            "mean_dice": 0.42,
+            "median_dice": 0.4554,
+            "mean_iou": 0.3262,
+            "median_iou": 0.2948,
+            "mean_hd95_px": 18.92,
+            "median_hd95_px": 15.58,
+            "hd95_valid_count": 173,
+            "empty_prediction_count": 21
+          },
+          "pituitary": {
+            "num_slices": 152,
+            "mean_dice": 0.6802,
+            "median_dice": 0.7746,
+            "mean_iou": 0.5671,
+            "median_iou": 0.6322,
+            "mean_hd95_px": 14.1,
+            "median_hd95_px": 5.51,
+            "hd95_valid_count": 151,
+            "empty_prediction_count": 1
+          }
+        },
+        "by_tumor_size_tertile": {
+          "small": {
+            "gt_area_px_range": "<= 142",
+            "num_slices": 152,
+            "mean_dice": 0.494,
+            "median_dice": 0.5455,
+            "mean_iou": 0.3907,
+            "median_iou": 0.3751,
+            "mean_hd95_px": 20.33,
+            "median_hd95_px": 12.19,
+            "hd95_valid_count": 137,
+            "empty_prediction_count": 15
+          },
+          "medium": {
+            "gt_area_px_range": "143..313",
+            "num_slices": 149,
+            "mean_dice": 0.6902,
+            "median_dice": 0.7981,
+            "mean_iou": 0.5836,
+            "median_iou": 0.664,
+            "mean_hd95_px": 13.89,
+            "median_hd95_px": 5.9,
+            "hd95_valid_count": 145,
+            "empty_prediction_count": 4
+          },
+          "large": {
+            "gt_area_px_range": "> 313",
+            "num_slices": 150,
+            "mean_dice": 0.6016,
+            "median_dice": 0.7228,
+            "mean_iou": 0.5099,
+            "median_iou": 0.5659,
+            "mean_hd95_px": 17.11,
+            "median_hd95_px": 12.19,
+            "hd95_valid_count": 146,
+            "empty_prediction_count": 4
+          }
+        }
+      },
+      "test": {
+        "overall": {
+          "num_slices": 480,
+          "mean_dice": 0.5828,
+          "median_dice": 0.6739,
+          "mean_iou": 0.4814,
+          "median_iou": 0.5082,
+          "mean_hd95_px": 14.4,
+          "median_hd95_px": 7.64,
+          "hd95_valid_count": 442,
+          "empty_prediction_count": 38
+        },
+        "per_class": {
+          "meningioma": {
+            "num_slices": 121,
+            "mean_dice": 0.8004,
+            "median_dice": 0.893,
+            "mean_iou": 0.7101,
+            "median_iou": 0.8067,
+            "mean_hd95_px": 14.04,
+            "median_hd95_px": 3.78,
+            "hd95_valid_count": 119,
+            "empty_prediction_count": 2
+          },
+          "glioma": {
+            "num_slices": 202,
+            "mean_dice": 0.38,
+            "median_dice": 0.4363,
+            "mean_iou": 0.2819,
+            "median_iou": 0.279,
+            "mean_hd95_px": 18.18,
+            "median_hd95_px": 14.0,
+            "hd95_valid_count": 167,
+            "empty_prediction_count": 35
+          },
+          "pituitary": {
+            "num_slices": 157,
+            "mean_dice": 0.6759,
+            "median_dice": 0.7559,
+            "mean_iou": 0.5618,
+            "median_iou": 0.6076,
+            "mean_hd95_px": 10.62,
+            "median_hd95_px": 3.61,
+            "hd95_valid_count": 156,
+            "empty_prediction_count": 1
+          }
+        },
+        "by_tumor_size_tertile": {
+          "small": {
+            "gt_area_px_range": "<= 114",
+            "num_slices": 160,
+            "mean_dice": 0.5499,
+            "median_dice": 0.6642,
+            "mean_iou": 0.4431,
+            "median_iou": 0.4973,
+            "mean_hd95_px": 13.74,
+            "median_hd95_px": 4.87,
+            "hd95_valid_count": 146,
+            "empty_prediction_count": 14
+          },
+          "medium": {
+            "gt_area_px_range": "115..316",
+            "num_slices": 160,
+            "mean_dice": 0.634,
+            "median_dice": 0.7467,
+            "mean_iou": 0.539,
+            "median_iou": 0.5958,
+            "mean_hd95_px": 12.71,
+            "median_hd95_px": 5.71,
+            "hd95_valid_count": 148,
+            "empty_prediction_count": 12
+          },
+          "large": {
+            "gt_area_px_range": "> 316",
+            "num_slices": 160,
+            "mean_dice": 0.5643,
+            "median_dice": 0.6412,
+            "mean_iou": 0.462,
+            "median_iou": 0.4719,
+            "mean_hd95_px": 16.73,
+            "median_hd95_px": 13.4,
+            "hd95_valid_count": 148,
+            "empty_prediction_count": 12
+          }
+        }
+      }
+    }
+  },
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T12:25:06Z",
+  "git_commit": "16fa4bc",
+  "script": "train_unet.py"
+}
