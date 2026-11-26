@@ -1,0 +1,153 @@
+{
+  "n_runs": 100,
+  "warmup_runs": 10,
+  "thread_counts": [
+    1,
+    4
+  ],
+  "onnx_opset": 17,
+  "n_test_slices": 480,
+  "models": {
+    "custom_cnn": {
+      "pytorch_fp32": {
+        "latencies": {
+          "1_threads": {
+            "median_ms": 8.29,
+            "p95_ms": 10.779,
+            "mean_ms": 8.425
+          },
+          "4_threads": {
+            "median_ms": 4.872,
+            "p95_ms": 6.662,
+            "mean_ms": 5.21
+          }
+        },
+        "test_slice_accuracy": 0.9062,
+        "available": true,
+        "file_size_mb": 1.385
+      },
+      "pytorch_int8_dynamic": {
+        "latencies": {
+          "1_threads": {
+            "median_ms": 7.424,
+            "p95_ms": 10.558,
+            "mean_ms": 7.834
+          },
+          "4_threads": {
+            "median_ms": 7.156,
+            "p95_ms": 10.59,
+            "mean_ms": 7.378
+          }
+        },
+        "test_slice_accuracy": 0.9062,
+        "available": true,
+        "file_size_mb": 0.636,
+        "quantization_details": {
+          "quantized_layer_types": [
+            "nn.Linear"
+          ],
+          "quantized_layer_count": 2,
+          "quantized_layer_names": [
+            "classifier.2",
+            "classifier.5"
+          ],
+          "unchanged_conv2d_count": 4,
+          "note": "Dynamic int8 quantized 2 Linear layer(s); 4 Conv2d layers remain FP32 (PyTorch dynamic quantization targets Linear/RNN)."
+        }
+      },
+      "onnxruntime": {
+        "available": true,
+        "file_size_mb": 1.376,
+        "max_abs_diff_vs_fp32": 1e-06,
+        "test_slice_accuracy": 0.9062,
+        "latencies": {
+          "1_threads": {
+            "median_ms": 2.257,
+            "p95_ms": 3.25,
+            "mean_ms": 2.35
+          },
+          "4_threads": {
+            "median_ms": 1.07,
+            "p95_ms": 6.357,
+            "mean_ms": 2.512
+          }
+        },
+        "onnx_exported": true,
+        "onnx_file_size_mb": 1.376
+      }
+    },
+    "mobilenet_v2": {
+      "pytorch_fp32": {
+        "latencies": {
+          "1_threads": {
+            "median_ms": 15.453,
+            "p95_ms": 22.7,
+            "mean_ms": 16.999
+          },
+          "4_threads": {
+            "median_ms": 25.403,
+            "p95_ms": 37.576,
+            "mean_ms": 26.106
+          }
+        },
+        "test_slice_accuracy": 0.9021,
+        "available": true,
+        "file_size_mb": 9.35
+      },
+      "pytorch_int8_dynamic": {
+        "latencies": {
+          "1_threads": {
+            "median_ms": 16.903,
+            "p95_ms": 23.158,
+            "mean_ms": 17.093
+          },
+          "4_threads": {
+            "median_ms": 25.538,
+            "p95_ms": 33.621,
+            "mean_ms": 25.706
+          }
+        },
+        "test_slice_accuracy": 0.9021,
+        "available": true,
+        "file_size_mb": 8.882,
+        "quantization_details": {
+          "quantized_layer_types": [
+            "nn.Linear"
+          ],
+          "quantized_layer_count": 2,
+          "quantized_layer_names": [
+            "backbone.classifier.1",
+            "backbone.classifier.4"
+          ],
+          "unchanged_conv2d_count": 52,
+          "note": "Dynamic int8 quantized 2 Linear layer(s); 52 Conv2d layers remain FP32 (PyTorch dynamic quantization targets Linear/RNN)."
+        }
+      },
+      "onnxruntime": {
+        "available": true,
+        "file_size_mb": 9.089,
+        "max_abs_diff_vs_fp32": 5.3e-05,
+        "test_slice_accuracy": 0.9021,
+        "latencies": {
+          "1_threads": {
+            "median_ms": 4.097,
+            "p95_ms": 5.273,
+            "mean_ms": 4.283
+          },
+          "4_threads": {
+            "median_ms": 2.905,
+            "p95_ms": 8.583,
+            "mean_ms": 3.931
+          }
+        },
+        "onnx_exported": true,
+        "onnx_file_size_mb": 9.089
+      }
+    }
+  },
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T12:52:33Z",
+  "git_commit": "f2ce8b5",
+  "script": "benchmark_edge.py"
+}

@@ -16,6 +16,7 @@ drain3==0.9.11
 fastapi==0.163.1
 filelock==4.2.4
 Flask==3.1.3
+flatbuffers==25.12.19
 fonttools==4.68.0
 fsspec==2026.9.0
 h11==0.16.0
@@ -36,10 +37,13 @@ matplotlib==3.11.2
 mkl-service==2.7.2
 mkl_fft @ file:///C:/Users/task_177730052050983/croot/mkl_fft_1777300602908/work
 mkl_random @ file:///C:/Users/task_178236951273675/croot/mkl_random_1782369661170/work
+ml_dtypes==0.7.0
 mpmath==1.3.0
 narwhals==2.29.0
 networkx==3.6.1
 numpy==2.4.6
+onnx==1.23.2
+onnxruntime==1.32.0
 opentelemetry-api==1.45.2
 packaging==26.3
 pandas @ file:///C:/Users/task_179381573726259/croot/pandas_1793815823961/work
