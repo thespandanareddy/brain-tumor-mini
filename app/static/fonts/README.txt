@@ -9,6 +9,7 @@ Place the following .woff2 files in this folder (app/static/fonts/):
   - source-serif-4-400.woff2
   - source-serif-4-600.woff2
 
-Until those .woff2 files are placed here, css/tokens.css falls back cleanly to local
-system fonts ("Segoe UI", system-ui, sans-serif and Georgia, "Times New Roman", serif)
-with zero network requests.
+Until those .woff2 files are placed here (and the url(...) lines in
+app/static/css/tokens.css are uncommented), css/tokens.css uses local system
+fonts ("Segoe UI", system-ui, sans-serif and Georgia, "Times New Roman", serif)
+with zero network requests and zero 404 console errors.
