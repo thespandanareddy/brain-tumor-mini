@@ -1,0 +1,22 @@
+{
+  "selection_split": "validation_only",
+  "selection_criterion": "Highest validation faithfulness_score (insertion_auc - deletion_auc)",
+  "selected_model": "custom_cnn",
+  "selected_method": "hirescam",
+  "selected_val_faithfulness_score": 0.5773,
+  "active_classifier": "custom_cnn",
+  "active_classifier_best_method": "hirescam",
+  "active_classifier_val_faithfulness_score": 0.5773,
+  "default_colormap": "inferno",
+  "available_methods": [
+    "gradcam",
+    "gradcam_pp",
+    "eigencam",
+    "hirescam"
+  ],
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T11:52:48Z",
+  "git_commit": "7f80a40",
+  "script": "explain.py"
+}

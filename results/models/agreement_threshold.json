@@ -1,9 +1,16 @@
 {
   "classifier_model": "custom_cnn",
+  "cam_method": "hirescam",
   "disagreement_threshold_iou": 0.002,
+  "disagreement_threshold_energy": 0.0293,
   "gradcam_threshold": 0.5,
   "unet_threshold": 0.5,
   "selection_split": "validation_only",
-  "selection_method": "Maximized Youden's J (0.158) on validation errors over positive IoU thresholds",
-  "disclaimer": "Agreement between Grad-CAM and U-Net does NOT prove that a classification prediction is correct or clinically reliable."
+  "selection_method": "Maximized Youden's J (0.179) on validation errors over agreement_energy",
+  "disclaimer": "Spatial agreement between CAM attention and U-Net segmentation does NOT prove a classification prediction is correct or clinically reliable.",
+  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "seed": 42,
+  "timestamp_utc": "2026-11-26T11:53:56Z",
+  "git_commit": "7f80a40",
+  "script": "agreement.py"
 }
