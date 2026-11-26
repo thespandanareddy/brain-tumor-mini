@@ -1,0 +1,28 @@
+FIGSHARE BRAIN TUMOR DATASET EXPLORATION REPORT
+============================================================
+Dataset: Figshare Brain Tumor Dataset (Jun Cheng)
+Source URL: https://figshare.com/articles/dataset/brain_tumor_dataset/1512427
+Verified MATLAB cjdata fields: PID, image, label, tumorBorder, tumorMask
+File formats detected: {'hdf5_v7.3': 3064}
+Verified label mapping: {'1': 'meningioma', '2': 'glioma', '3': 'pituitary'}
+Sample Patient IDs: 100360, 100416, 100572, 100639, 100820
+
+Total .mat files scanned: 3064
+Total valid MRI slices:   3064
+Corrupted/invalid files:  0
+Total unique patients:    233
+Patients with >1 class:   0
+
+Slices & Patients per Tumor Category:
+  - Meningioma  :  708 slices (23.11%) |  82 patients
+  - Glioma      : 1426 slices (46.54%) |  89 patients
+  - Pituitary   :  930 slices (30.35%) |  62 patients
+
+Image shapes observed: {'512x512': 3049, '256x256': 15}
+Slices per patient: min=1, median=13.0, mean=13.15, max=38
+Valid non-empty tumor masks: 3064 / 3064 (100.0%)
+Mean tumor mask area: 1.69% of slice
+
+IMPORTANT SCOPE NOTE:
+This dataset contains ONLY three brain tumor classes (meningioma, glioma,
+pituitary tumor). It does NOT contain healthy/no-tumor brain MRI scans.

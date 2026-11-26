@@ -1,0 +1,7 @@
+model,split,evaluation_unit,n_samples,accuracy,macro_precision,macro_recall,macro_f1
+custom_cnn,patient_wise,slice,480,0.9062,0.902,0.9106,0.9011
+custom_cnn,patient_wise,patient,35,0.9429,0.9466,0.9466,0.9466
+custom_cnn,random_slice_LEAKED,slice,460,0.8696,0.8653,0.8922,0.867
+mobilenet_v2,patient_wise,slice,480,0.9021,0.8908,0.8909,0.8903
+mobilenet_v2,patient_wise,patient,35,0.9429,0.9466,0.9466,0.9466
+mobilenet_v2,random_slice_LEAKED,slice,460,0.9348,0.9239,0.9397,0.9301

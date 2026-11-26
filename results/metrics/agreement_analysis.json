@@ -1,0 +1,42 @@
+{
+  "classifier_model": "custom_cnn",
+  "disagreement_threshold_iou": 0.002,
+  "gradcam_threshold": 0.5,
+  "unet_threshold": 0.5,
+  "selection_split": "validation_only",
+  "selection_method": "Maximized Youden's J (0.158) on validation errors over positive IoU thresholds",
+  "disclaimer": "Agreement between Grad-CAM and U-Net does NOT prove that a classification prediction is correct or clinically reliable.",
+  "validation_summary": {
+    "num_slices": 451,
+    "disagreement_threshold_iou": 0.002,
+    "overall_mean_iou": 0.0245,
+    "overall_median_iou": 0.0,
+    "agree_count": 202,
+    "agree_percent": 44.79,
+    "disagree_count": 249,
+    "disagree_percent": 55.21,
+    "accuracy_when_agree": 0.9208,
+    "accuracy_when_disagree": 0.8554,
+    "error_rate_when_agree": 0.0792,
+    "error_rate_when_disagree": 0.1446,
+    "mean_iou_correct_predictions": 0.025,
+    "mean_iou_incorrect_predictions": 0.02
+  },
+  "test_summary": {
+    "num_slices": 480,
+    "disagreement_threshold_iou": 0.002,
+    "overall_mean_iou": 0.0131,
+    "overall_median_iou": 0.0,
+    "agree_count": 139,
+    "agree_percent": 28.96,
+    "disagree_count": 341,
+    "disagree_percent": 71.04,
+    "accuracy_when_agree": 0.9712,
+    "accuracy_when_disagree": 0.8798,
+    "error_rate_when_agree": 0.0288,
+    "error_rate_when_disagree": 0.1202,
+    "mean_iou_correct_predictions": 0.014,
+    "mean_iou_incorrect_predictions": 0.0042
+  },
+  "honest_finding": "On unseen test slices, disagreeing predictions had a higher classification error rate (12.0%) than agreeing predictions (2.9%), suggesting spatial disagreement can serve as an auxiliary warning signal\u2014though it is neither necessary nor sufficient for correctness."
+}

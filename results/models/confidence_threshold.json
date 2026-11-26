@@ -1,0 +1,7 @@
+{
+  "model_name": "custom_cnn",
+  "confidence_threshold": 0.92,
+  "selection_split": "validation_only",
+  "min_coverage_constraint": 0.7,
+  "calibration_note": "Maximum softmax probability is NOT equivalent to a calibrated probability of correctness. Deep neural networks can still output high softmax probabilities on ambiguous or out-of-domain images."
+}

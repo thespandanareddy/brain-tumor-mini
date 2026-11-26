@@ -1,0 +1,32 @@
+{
+  "model_used": "custom_cnn",
+  "thresholding_method": "Min-max normalize Grad-CAM map to [0, 1] and binarize pixels with value >= 0.5.",
+  "gradcam_threshold": 0.5,
+  "num_test_slices_evaluated": 480,
+  "overall": {
+    "mean_iou": 0.0153,
+    "median_iou": 0.0,
+    "mean_intensity_inside_tumor_pct": 1.4
+  },
+  "per_class": {
+    "meningioma": {
+      "num_slices_with_mask": 121,
+      "mean_iou": 0.0028,
+      "median_iou": 0.0,
+      "mean_intensity_inside_tumor_pct": 0.37
+    },
+    "glioma": {
+      "num_slices_with_mask": 202,
+      "mean_iou": 0.0298,
+      "median_iou": 0.0061,
+      "mean_intensity_inside_tumor_pct": 2.45
+    },
+    "pituitary": {
+      "num_slices_with_mask": 157,
+      "mean_iou": 0.0063,
+      "median_iou": 0.0,
+      "mean_intensity_inside_tumor_pct": 0.83
+    }
+  },
+  "clinical_disclaimer": "Grad-CAM highlights coarse spatial regions that influenced the classifier's output logits (at low convolutional feature map resolution). It provides approximate model attention, NOT a clinically verified tumor boundary. Moderate or low IoU against fine-grained tumor masks is expected because classifiers also use surrounding anatomical context (e.g., pituitary region, ventricles, or meningeal border)."
+}

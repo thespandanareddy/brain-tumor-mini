@@ -1,0 +1,65 @@
+{
+  "dataset_name": "Figshare Brain Tumor Dataset (Jun Cheng)",
+  "dataset_url": "https://figshare.com/articles/dataset/brain_tumor_dataset/1512427",
+  "note_no_healthy_class": "Dataset contains only 3 tumor categories (meningioma, glioma, pituitary tumor) and does NOT contain a healthy/no-tumor class.",
+  "verified_mat_fields": [
+    "PID",
+    "image",
+    "label",
+    "tumorBorder",
+    "tumorMask"
+  ],
+  "mat_file_formats": {
+    "hdf5_v7.3": 3064
+  },
+  "verified_label_mapping": {
+    "1": "meningioma",
+    "2": "glioma",
+    "3": "pituitary"
+  },
+  "pid_representation": "String decoded from MATLAB cjdata.PID character array (e.g., first 5 PIDs listed)",
+  "sample_pids": [
+    "100360",
+    "100416",
+    "100572",
+    "100639",
+    "100820"
+  ],
+  "total_mat_files_scanned": 3064,
+  "total_valid_images": 3064,
+  "corrupted_or_invalid_count": 0,
+  "corrupted_files": [],
+  "total_unique_patients": 233,
+  "multi_label_patients_count": 0,
+  "images_per_class": {
+    "meningioma": 708,
+    "glioma": 1426,
+    "pituitary": 930
+  },
+  "class_distribution_percent": {
+    "meningioma": 23.11,
+    "glioma": 46.54,
+    "pituitary": 30.35
+  },
+  "patients_per_class": {
+    "meningioma": 82,
+    "glioma": 89,
+    "pituitary": 62
+  },
+  "image_shapes": {
+    "512x512": 3049,
+    "256x256": 15
+  },
+  "slices_per_patient_summary": {
+    "min": 1,
+    "median": 13.0,
+    "mean": 13.15,
+    "max": 38
+  },
+  "segmentation_masks": {
+    "valid_shape_count": 3064,
+    "non_empty_count": 3064,
+    "coverage_percent": 100.0,
+    "mean_tumor_area_percent": 1.69
+  }
+}

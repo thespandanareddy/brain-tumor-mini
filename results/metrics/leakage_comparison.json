@@ -1,0 +1,29 @@
+{
+  "leakage_stats": {
+    "total_test_patients": 184,
+    "test_patients_also_in_train": 180,
+    "test_patient_leakage_percent": 97.83,
+    "total_val_patients": 177,
+    "val_patients_also_in_train": 174,
+    "val_patient_leakage_percent": 98.31
+  },
+  "models": {
+    "custom_cnn": {
+      "patient_wise_slice_accuracy": 0.9062,
+      "random_slice_accuracy_leaked": 0.8696,
+      "accuracy_inflation_due_to_leakage": -0.0366,
+      "patient_wise_slice_macro_f1": 0.9011,
+      "random_slice_macro_f1_leaked": 0.867,
+      "macro_f1_inflation_due_to_leakage": -0.0341
+    },
+    "mobilenet_v2": {
+      "patient_wise_slice_accuracy": 0.9021,
+      "random_slice_accuracy_leaked": 0.9348,
+      "accuracy_inflation_due_to_leakage": 0.0327,
+      "patient_wise_slice_macro_f1": 0.8903,
+      "random_slice_macro_f1_leaked": 0.9301,
+      "macro_f1_inflation_due_to_leakage": 0.0398
+    }
+  },
+  "explanation": "In the random slice-wise split, adjacent 2D MRI slices from the same patient appear in both training and test sets. Because nearby slices of the same brain and tumor are visually near-identical, models memorize patient-specific anatomy and achieve artificially inflated slice-level metrics. Patient-wise splitting evaluates true generalization to completely unseen patients."
+}

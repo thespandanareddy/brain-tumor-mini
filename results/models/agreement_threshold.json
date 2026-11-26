@@ -1,0 +1,9 @@
+{
+  "classifier_model": "custom_cnn",
+  "disagreement_threshold_iou": 0.002,
+  "gradcam_threshold": 0.5,
+  "unet_threshold": 0.5,
+  "selection_split": "validation_only",
+  "selection_method": "Maximized Youden's J (0.158) on validation errors over positive IoU thresholds",
+  "disclaimer": "Agreement between Grad-CAM and U-Net does NOT prove that a classification prediction is correct or clinically reliable."
+}

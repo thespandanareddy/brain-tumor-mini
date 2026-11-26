@@ -1,0 +1,326 @@
+{
+  "class_names": [
+    "meningioma",
+    "glioma",
+    "pituitary"
+  ],
+  "patient_wise": {
+    "custom_cnn": {
+      "slice_level": {
+        "num_samples": 480,
+        "accuracy": 0.9062,
+        "macro_precision": 0.902,
+        "macro_recall": 0.9106,
+        "macro_f1": 0.9011,
+        "weighted_precision": 0.9214,
+        "weighted_recall": 0.9062,
+        "weighted_f1": 0.9094,
+        "per_class": {
+          "meningioma": {
+            "precision": 0.7516,
+            "recall": 0.9504,
+            "f1": 0.8394,
+            "support": 121
+          },
+          "glioma": {
+            "precision": 0.9891,
+            "recall": 0.896,
+            "f1": 0.9403,
+            "support": 202
+          },
+          "pituitary": {
+            "precision": 0.9653,
+            "recall": 0.8854,
+            "f1": 0.9236,
+            "support": 157
+          }
+        },
+        "confusion_matrix": [
+          [
+            115,
+            1,
+            5
+          ],
+          [
+            21,
+            181,
+            0
+          ],
+          [
+            17,
+            1,
+            139
+          ]
+        ]
+      },
+      "patient_level": {
+        "num_samples": 35,
+        "accuracy": 0.9429,
+        "macro_precision": 0.9466,
+        "macro_recall": 0.9466,
+        "macro_f1": 0.9466,
+        "weighted_precision": 0.9429,
+        "weighted_recall": 0.9429,
+        "weighted_f1": 0.9429,
+        "per_class": {
+          "meningioma": {
+            "precision": 0.9231,
+            "recall": 0.9231,
+            "f1": 0.9231,
+            "support": 13
+          },
+          "glioma": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          "pituitary": {
+            "precision": 0.9167,
+            "recall": 0.9167,
+            "f1": 0.9167,
+            "support": 12
+          }
+        },
+        "confusion_matrix": [
+          [
+            12,
+            0,
+            1
+          ],
+          [
+            0,
+            10,
+            0
+          ],
+          [
+            1,
+            0,
+            11
+          ]
+        ]
+      },
+      "aggregation_method": "Mean predicted softmax probabilities across all slices per patient"
+    },
+    "mobilenet_v2": {
+      "slice_level": {
+        "num_samples": 480,
+        "accuracy": 0.9021,
+        "macro_precision": 0.8908,
+        "macro_recall": 0.8909,
+        "macro_f1": 0.8903,
+        "weighted_precision": 0.904,
+        "weighted_recall": 0.9021,
+        "weighted_f1": 0.9026,
+        "per_class": {
+          "meningioma": {
+            "precision": 0.7891,
+            "recall": 0.8347,
+            "f1": 0.8112,
+            "support": 121
+          },
+          "glioma": {
+            "precision": 0.9512,
+            "recall": 0.9653,
+            "f1": 0.9582,
+            "support": 202
+          },
+          "pituitary": {
+            "precision": 0.932,
+            "recall": 0.8726,
+            "f1": 0.9013,
+            "support": 157
+          }
+        },
+        "confusion_matrix": [
+          [
+            101,
+            10,
+            10
+          ],
+          [
+            7,
+            195,
+            0
+          ],
+          [
+            20,
+            0,
+            137
+          ]
+        ]
+      },
+      "patient_level": {
+        "num_samples": 35,
+        "accuracy": 0.9429,
+        "macro_precision": 0.9466,
+        "macro_recall": 0.9466,
+        "macro_f1": 0.9466,
+        "weighted_precision": 0.9429,
+        "weighted_recall": 0.9429,
+        "weighted_f1": 0.9429,
+        "per_class": {
+          "meningioma": {
+            "precision": 0.9231,
+            "recall": 0.9231,
+            "f1": 0.9231,
+            "support": 13
+          },
+          "glioma": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 10
+          },
+          "pituitary": {
+            "precision": 0.9167,
+            "recall": 0.9167,
+            "f1": 0.9167,
+            "support": 12
+          }
+        },
+        "confusion_matrix": [
+          [
+            12,
+            0,
+            1
+          ],
+          [
+            0,
+            10,
+            0
+          ],
+          [
+            1,
+            0,
+            11
+          ]
+        ]
+      },
+      "aggregation_method": "Mean predicted softmax probabilities across all slices per patient"
+    }
+  },
+  "random_slice_leakage_demo": {
+    "custom_cnn": {
+      "warning": "NOT a valid generalization estimate (contains patient leakage).",
+      "leakage_stats": {
+        "total_test_patients": 184,
+        "test_patients_also_in_train": 180,
+        "test_patient_leakage_percent": 97.83,
+        "total_val_patients": 177,
+        "val_patients_also_in_train": 174,
+        "val_patient_leakage_percent": 98.31
+      },
+      "slice_level": {
+        "num_samples": 460,
+        "accuracy": 0.8696,
+        "macro_precision": 0.8653,
+        "macro_recall": 0.8922,
+        "macro_f1": 0.867,
+        "weighted_precision": 0.8991,
+        "weighted_recall": 0.8696,
+        "weighted_f1": 0.8731,
+        "per_class": {
+          "meningioma": {
+            "precision": 0.6622,
+            "recall": 0.9245,
+            "f1": 0.7717,
+            "support": 106
+          },
+          "glioma": {
+            "precision": 0.982,
+            "recall": 0.7664,
+            "f1": 0.8609,
+            "support": 214
+          },
+          "pituitary": {
+            "precision": 0.9517,
+            "recall": 0.9857,
+            "f1": 0.9684,
+            "support": 140
+          }
+        },
+        "confusion_matrix": [
+          [
+            98,
+            2,
+            6
+          ],
+          [
+            49,
+            164,
+            1
+          ],
+          [
+            1,
+            1,
+            138
+          ]
+        ]
+      }
+    },
+    "mobilenet_v2": {
+      "warning": "NOT a valid generalization estimate (contains patient leakage).",
+      "leakage_stats": {
+        "total_test_patients": 184,
+        "test_patients_also_in_train": 180,
+        "test_patient_leakage_percent": 97.83,
+        "total_val_patients": 177,
+        "val_patients_also_in_train": 174,
+        "val_patient_leakage_percent": 98.31
+      },
+      "slice_level": {
+        "num_samples": 460,
+        "accuracy": 0.9348,
+        "macro_precision": 0.9239,
+        "macro_recall": 0.9397,
+        "macro_f1": 0.9301,
+        "weighted_precision": 0.9399,
+        "weighted_recall": 0.9348,
+        "weighted_f1": 0.9359,
+        "per_class": {
+          "meningioma": {
+            "precision": 0.8182,
+            "recall": 0.934,
+            "f1": 0.8722,
+            "support": 106
+          },
+          "glioma": {
+            "precision": 0.9749,
+            "recall": 0.9065,
+            "f1": 0.9395,
+            "support": 214
+          },
+          "pituitary": {
+            "precision": 0.9786,
+            "recall": 0.9786,
+            "f1": 0.9786,
+            "support": 140
+          }
+        },
+        "confusion_matrix": [
+          [
+            99,
+            4,
+            3
+          ],
+          [
+            20,
+            194,
+            0
+          ],
+          [
+            2,
+            1,
+            137
+          ]
+        ]
+      }
+    }
+  },
+  "sanity_checks": [
+    "PASS: custom_cnn patient-wise accuracy is realistic (slice=0.9062, patient=0.9429).",
+    "PASS: mobilenet_v2 patient-wise accuracy is realistic (slice=0.9021, patient=0.9429)."
+  ],
+  "leakage_explanation": "In the random slice-wise split, adjacent 2D MRI slices from the same patient appear in both training and test sets. Because nearby slices of the same brain and tumor are visually near-identical, models memorize patient-specific anatomy and achieve artificially inflated slice-level metrics. Patient-wise splitting evaluates true generalization to completely unseen patients."
+}

@@ -1,0 +1,26 @@
+# Python & virtual environment
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Raw, extracted, and processed dataset binaries (regenerate via scripts/download_data.py & data_prep.py)
+data/raw/
+data/extracted/
+data/processed/
+
+# Quick-test outputs (ephemeral smoke runs)
+results/quick_test/
+
+# Large model checkpoints (>50 MB) — add explicit large checkpoint paths below if ever generated
+*.pt.large
+*.onnx.data
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+*.tmp
+*.log.bak

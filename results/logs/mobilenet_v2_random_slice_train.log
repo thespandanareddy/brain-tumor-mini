@@ -1,0 +1,16 @@
+[2026-11-22T12:47:14.787707] 
+========================================================================
+Training mobilenet_v2 | Split: random_slice | Quick: False
+Params: total=2,388,227, trainable=1,845,699 | Train slices=2144, Val slices=460 | Batch=16 | Epochs=10
+Class weights: [1.441, 0.716, 1.099]
+========================================================================
+Epoch 01/10 ( 58.6s) | train_loss=0.4940 train_acc=0.8130 | val_loss=0.2902 val_acc=0.8717 val_f1=0.8607 *BEST*
+Epoch 02/10 ( 58.2s) | train_loss=0.3231 train_acc=0.8755 | val_loss=0.2755 val_acc=0.9000 val_f1=0.8911 *BEST*
+Epoch 03/10 ( 57.0s) | train_loss=0.2674 train_acc=0.9016 | val_loss=0.2233 val_acc=0.9261 val_f1=0.9223 *BEST*
+Epoch 04/10 ( 58.6s) | train_loss=0.2055 train_acc=0.9193 | val_loss=0.2031 val_acc=0.9217 val_f1=0.9129
+Epoch 05/10 ( 58.7s) | train_loss=0.1954 train_acc=0.9305 | val_loss=0.1743 val_acc=0.9348 val_f1=0.9288 *BEST*
+Epoch 06/10 ( 61.0s) | train_loss=0.1452 train_acc=0.9464 | val_loss=0.2596 val_acc=0.9109 val_f1=0.8976
+Epoch 07/10 ( 59.1s) | train_loss=0.1410 train_acc=0.9548 | val_loss=0.1685 val_acc=0.9457 val_f1=0.9409 *BEST*
+Epoch 08/10 ( 61.3s) | train_loss=0.1341 train_acc=0.9501 | val_loss=0.1358 val_acc=0.9500 val_f1=0.9461 *BEST*
+Epoch 09/10 ( 62.0s) | train_loss=0.1228 train_acc=0.9548 | val_loss=0.1823 val_acc=0.9391 val_f1=0.9312
+Epoch 10/10 ( 62.1s) | train_loss=0.1121 train_acc=0.9627 | val_loss=0.2366 val_acc=0.9152 val_f1=0.9066

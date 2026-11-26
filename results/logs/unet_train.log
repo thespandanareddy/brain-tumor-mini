@@ -1,0 +1,11 @@
+[2026-11-22T13:00:49.148328] Starting LightUNet training (quick=False)
+Epoch 01/10 (163.4s) | train_loss=0.6391 | val_loss=0.5920 | val_dice=0.1926 val_iou=0.1233 *BEST*
+Epoch 02/10 (147.2s) | train_loss=0.5049 | val_loss=0.4681 | val_dice=0.3699 val_iou=0.2821 *BEST*
+Epoch 03/10 (147.1s) | train_loss=0.3994 | val_loss=0.3784 | val_dice=0.4506 val_iou=0.3644 *BEST*
+Epoch 04/10 (145.2s) | train_loss=0.3094 | val_loss=0.2940 | val_dice=0.5276 val_iou=0.4198 *BEST*
+Epoch 05/10 (144.9s) | train_loss=0.2536 | val_loss=0.3779 | val_dice=0.3366 val_iou=0.2665
+Epoch 06/10 (180.1s) | train_loss=0.2298 | val_loss=0.2471 | val_dice=0.5793 val_iou=0.4864 *BEST*
+Epoch 07/10 (183.8s) | train_loss=0.2144 | val_loss=0.3260 | val_dice=0.4233 val_iou=0.3562
+Epoch 08/10 (152.6s) | train_loss=0.2104 | val_loss=0.2346 | val_dice=0.5934 val_iou=0.5012 *BEST*
+Epoch 09/10 (160.4s) | train_loss=0.1950 | val_loss=0.2362 | val_dice=0.5946 val_iou=0.4941 *BEST*
+Epoch 10/10 (162.7s) | train_loss=0.1898 | val_loss=0.2635 | val_dice=0.5430 val_iou=0.4612

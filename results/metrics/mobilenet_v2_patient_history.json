@@ -1,0 +1,97 @@
+{
+  "model_name": "mobilenet_v2",
+  "split_mode": "patient",
+  "quick_mode": false,
+  "parameters": {
+    "total": 2388227,
+    "trainable": 1845699
+  },
+  "model_meta": {
+    "model_name": "mobilenet_v2",
+    "in_channels": 3,
+    "num_classes": 3,
+    "pretrained_loaded": true,
+    "pretrained_error": null,
+    "freeze_until_block": 14
+  },
+  "epochs_completed": 10,
+  "best_epoch": 8,
+  "best_val_macro_f1": 0.85487,
+  "best_val_acc": 0.87361,
+  "total_training_seconds": 569.11,
+  "best_checkpoint": "F:\\brain_tumor_mini_project\\brain-tumor-mini\\results\\models\\mobilenet_v2_patient_best.pt",
+  "history": {
+    "train_loss": [
+      0.49223,
+      0.32333,
+      0.2594,
+      0.20994,
+      0.18397,
+      0.15941,
+      0.12837,
+      0.1359,
+      0.11725,
+      0.11317
+    ],
+    "train_acc": [
+      0.80497,
+      0.88092,
+      0.90014,
+      0.92171,
+      0.93015,
+      0.93624,
+      0.94749,
+      0.9503,
+      0.95593,
+      0.95734
+    ],
+    "val_loss": [
+      0.35495,
+      0.347,
+      0.47697,
+      0.42305,
+      0.3307,
+      0.43517,
+      0.39565,
+      0.3414,
+      0.53079,
+      0.39304
+    ],
+    "val_acc": [
+      0.84257,
+      0.85588,
+      0.80931,
+      0.81596,
+      0.85588,
+      0.83814,
+      0.84035,
+      0.87361,
+      0.85144,
+      0.86031
+    ],
+    "val_macro_f1": [
+      0.82388,
+      0.82906,
+      0.78657,
+      0.76811,
+      0.8386,
+      0.82249,
+      0.80262,
+      0.85487,
+      0.82476,
+      0.84194
+    ],
+    "epoch_seconds": [
+      55.04,
+      56.1,
+      56.15,
+      57.94,
+      57.12,
+      57.59,
+      53.76,
+      56.12,
+      57.14,
+      60.84
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+# Configuration for Trustworthy Brain Tumor Analysis Mini Project
+project:
+  name: "Trustworthy Brain Tumor Analysis"
+  disclaimer: "Educational project. Not for medical diagnosis."
+  random_seed: 42
+
+dataset:
+  name: "Figshare Brain Tumor Dataset (Jun Cheng)"
+  url: "https://figshare.com/articles/dataset/brain_tumor_dataset/1512427"
+  figshare_article_id: 1512427
+  raw_dir: "data/raw"
+  extracted_dir: "data/extracted/mat"
+  processed_cache: "data/processed/dataset_128.npz"
+  metadata_file: "data/processed/metadata.json"
+  image_size: 128
+  # Verified from official README 2024.txt:
+  # cjdata.label: 1 for meningioma, 2 for glioma, 3 for pituitary tumor
+  label_map:
+    1: "meningioma"
+    2: "glioma"
+    3: "pituitary"
+  class_names:
+    - "meningioma"
+    - "glioma"
+    - "pituitary"
+
+splitting:
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  random_seed: 42
+
+augmentation:
+  enabled: true
+  max_rotation_deg: 10.0
+  horizontal_flip_prob: 0.5
+  brightness_range: 0.10
+
+cpu:
+  device: "cpu"
+  num_threads: 4
+  num_workers: 0
+
+training:
+  batch_size: 16
+  # Custom CNN settings
+  custom_cnn:
+    epochs: 15
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    early_stopping_patience: 4
+    in_channels: 1
+    dropout: 0.4
+  # MobileNetV2 transfer learning settings
+  mobilenet_v2:
+    epochs: 10
+    learning_rate: 0.0005
+    weight_decay: 0.0001
+    early_stopping_patience: 3
+    in_channels: 3
+    freeze_until_block: 14
+    dropout: 0.3
+  # Quick-test mode settings (never overwrites final results)
+  quick_mode:
+    max_patients: 27
+    epochs: 2
+    batch_size: 8
+
+explainability:
+  gradcam_threshold: 0.5
+  samples_per_class: 4
+
+confidence:
+  min_coverage: 0.70
+  threshold_grid_step: 0.02
+
+segmentation:
+  enabled: true
+  epochs: 10
+  quick_epochs: 2
+  batch_size: 16
+  learning_rate: 0.001
+  base_channels: 12
+  early_stopping_patience: 3
+  mask_threshold: 0.5
+  samples_to_save: 6
+
+agreement:
+  gradcam_threshold: 0.5
+  unet_threshold: 0.5
+  samples_to_save: 6
+
+web:
+  host: "127.0.0.1"
+  port: 5000
+  max_upload_mb: 5
+  allowed_extensions:
+    - "png"
+    - "jpg"
+    - "jpeg"
+    - "bmp"
+    - "tif"
+    - "tiff"
+    - "mat"
+
+paths:
+  results_dir: "results"
+  metrics_dir: "results/metrics"
+  charts_dir: "results/charts"
+  visualizations_dir: "results/visualizations"
+  models_dir: "results/models"
+  logs_dir: "results/logs"
+  quick_results_dir: "results/quick_test"

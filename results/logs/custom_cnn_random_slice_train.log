@@ -1,0 +1,18 @@
+[2026-11-22T12:31:05.507308] 
+========================================================================
+Training custom_cnn | Split: random_slice | Quick: False
+Params: total=360,051, trainable=360,051 | Train slices=2144, Val slices=460 | Batch=16 | Epochs=15
+Class weights: [1.441, 0.716, 1.099]
+========================================================================
+Epoch 01/15 ( 32.4s) | train_loss=0.8013 train_acc=0.6441 | val_loss=0.6106 val_acc=0.7435 val_f1=0.7140 *BEST*
+Epoch 02/15 ( 32.0s) | train_loss=0.5852 train_acc=0.7551 | val_loss=0.6382 val_acc=0.7304 val_f1=0.6938
+Epoch 03/15 ( 32.2s) | train_loss=0.4797 train_acc=0.7962 | val_loss=0.4876 val_acc=0.7957 val_f1=0.7824 *BEST*
+Epoch 04/15 ( 32.1s) | train_loss=0.4558 train_acc=0.8064 | val_loss=0.3780 val_acc=0.8413 val_f1=0.8386 *BEST*
+Epoch 05/15 ( 32.3s) | train_loss=0.4097 train_acc=0.8358 | val_loss=0.3334 val_acc=0.8565 val_f1=0.8503 *BEST*
+Epoch 06/15 ( 32.6s) | train_loss=0.3713 train_acc=0.8498 | val_loss=0.4482 val_acc=0.7739 val_f1=0.7727
+Epoch 07/15 ( 32.2s) | train_loss=0.3626 train_acc=0.8428 | val_loss=0.2512 val_acc=0.9000 val_f1=0.8964 *BEST*
+Epoch 08/15 ( 38.8s) | train_loss=0.3334 train_acc=0.8587 | val_loss=1.1001 val_acc=0.7239 val_f1=0.5891
+Epoch 09/15 ( 33.8s) | train_loss=0.3492 train_acc=0.8596 | val_loss=0.2714 val_acc=0.8870 val_f1=0.8843
+Epoch 10/15 ( 32.8s) | train_loss=0.3016 train_acc=0.8699 | val_loss=0.3696 val_acc=0.8587 val_f1=0.8382
+Epoch 11/15 ( 32.2s) | train_loss=0.2702 train_acc=0.8825 | val_loss=0.3521 val_acc=0.8870 val_f1=0.8669
+Early stopping triggered at epoch 11 (no val F1 gain for 4 epochs).

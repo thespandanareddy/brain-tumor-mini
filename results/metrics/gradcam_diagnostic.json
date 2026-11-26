@@ -1,0 +1,135 @@
+{
+  "num_unseen_test_slices": 480,
+  "existing_gradcam_metrics_preserved": true,
+  "checks": {
+    "custom_cnn_block4_relu_gradcam_thr05": {
+      "feature_map_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "mean_iou": 0.0153,
+      "median_iou": 0.0,
+      "mean_iou_if_transposed": 0.0135,
+      "mean_intensity_inside_tumor_pct": 1.4,
+      "mean_cam_active_area_pct": 14.79,
+      "mean_gt_tumor_area_pct": 1.66,
+      "mean_tumor_recall_by_cam_pct": 13.11
+    },
+    "custom_cnn_block4_relu_gradcam_true_class": {
+      "feature_map_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "mean_iou": 0.0189,
+      "median_iou": 0.0,
+      "mean_iou_if_transposed": 0.0151,
+      "mean_intensity_inside_tumor_pct": 1.57,
+      "mean_cam_active_area_pct": 14.9,
+      "mean_gt_tumor_area_pct": 1.66,
+      "mean_tumor_recall_by_cam_pct": 15.8
+    },
+    "custom_cnn_block4_relu_hirescam_thr05": {
+      "feature_map_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "mean_iou": 0.0588,
+      "median_iou": 0.0,
+      "mean_iou_if_transposed": 0.0378,
+      "mean_intensity_inside_tumor_pct": 4.44,
+      "mean_cam_active_area_pct": 2.25,
+      "mean_gt_tumor_area_pct": 1.66,
+      "mean_tumor_recall_by_cam_pct": 13.43
+    },
+    "custom_cnn_block4_maxpool_hirescam_thr05": {
+      "feature_map_shape": [
+        1,
+        128,
+        8,
+        8
+      ],
+      "mean_iou": 0.0631,
+      "median_iou": 0.0074,
+      "mean_iou_if_transposed": 0.0613,
+      "mean_intensity_inside_tumor_pct": 3.89,
+      "mean_cam_active_area_pct": 10.28,
+      "mean_gt_tumor_area_pct": 1.66,
+      "mean_tumor_recall_by_cam_pct": 35.39
+    },
+    "mobilenet_v2_final_conv_gradcam_thr05": {
+      "feature_map_shape": [
+        1,
+        1280,
+        4,
+        4
+      ],
+      "mean_iou": 0.0757,
+      "median_iou": 0.0496,
+      "mean_iou_if_transposed": 0.0606,
+      "mean_intensity_inside_tumor_pct": 4.8,
+      "mean_cam_active_area_pct": 13.8,
+      "mean_gt_tumor_area_pct": 1.66,
+      "mean_tumor_recall_by_cam_pct": 62.21
+    }
+  },
+  "threshold_sensitivity_custom_cnn_gradcam": {
+    "0.30": {
+      "feature_map_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "mean_iou": 0.0127,
+      "median_iou": 0.0023,
+      "mean_iou_if_transposed": 0.0116,
+      "mean_intensity_inside_tumor_pct": 1.4,
+      "mean_cam_active_area_pct": 34.3,
+      "mean_gt_tumor_area_pct": 1.66,
+      "mean_tumor_recall_by_cam_pct": 29.91
+    },
+    "0.50": {
+      "feature_map_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "mean_iou": 0.0153,
+      "median_iou": 0.0,
+      "mean_iou_if_transposed": 0.0135,
+      "mean_intensity_inside_tumor_pct": 1.4,
+      "mean_cam_active_area_pct": 14.79,
+      "mean_gt_tumor_area_pct": 1.66,
+      "mean_tumor_recall_by_cam_pct": 13.11
+    },
+    "0.70": {
+      "feature_map_shape": [
+        1,
+        128,
+        16,
+        16
+      ],
+      "mean_iou": 0.0191,
+      "median_iou": 0.0,
+      "mean_iou_if_transposed": 0.0146,
+      "mean_intensity_inside_tumor_pct": 1.4,
+      "mean_cam_active_area_pct": 4.58,
+      "mean_gt_tumor_area_pct": 1.66,
+      "mean_tumor_recall_by_cam_pct": 6.37
+    }
+  },
+  "findings": [
+    "Spatial alignment verified: Non-transposed orientation strongly outperforms transposed orientation on faithful attribution maps (MobileNetV2 Grad-CAM and CustomCNN HiResCAM), confirming no flip, transpose, or resizing misalignment.",
+    "Class index & implementation verified: Hooks, forward/backward passes, ReLU, bilinear upsampling, and [0, 1] normalization match the standard Selvaraju et al. (2017) Grad-CAM formula; using ground-truth vs predicted class changes IoU minimally.",
+    "Root cause #1 \u2014 Flatten + FC head breaks Grad-CAM's GAP assumption: CustomCNN uses AdaptiveAvgPool2d(4x4) followed by Flatten -> Linear(2048, 128), so different spatial quadrants have different signed linear weights. Averaging gradients spatially across 16x16 positions cancels tumor-localized gradients. Elementwise HiResCAM on the exact same CustomCNN weights increases IoU ~4-5x, and MobileNetV2 (which uses true Global Average Pooling 1x1) achieves higher Grad-CAM IoU and covers over half of tumor pixels.",
+    "Root cause #2 \u2014 Tumor size vs coarse feature resolution: Ground-truth tumors average only ~1.7% of the MRI slice area, whereas upsampled coarse Grad-CAM regions (>=0.5) cover ~13-14% of the slice, mathematically bounding pixel IoU even when attention covers the lesion.",
+    "Root cause #3 \u2014 Contextual cues: Classification models also use surrounding anatomical landmarks (e.g., pituitary skull base, ventricles, cranial contour) to distinguish tumor types, confirming Grad-CAM is approximate attention and never a verified tumor boundary."
+  ]
+}

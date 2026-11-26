@@ -1,0 +1,101 @@
+{
+  "model_name": "custom_cnn",
+  "split_mode": "random_slice",
+  "quick_mode": false,
+  "parameters": {
+    "total": 360051,
+    "trainable": 360051
+  },
+  "model_meta": {
+    "model_name": "custom_cnn",
+    "in_channels": 1,
+    "num_classes": 3,
+    "pretrained_loaded": false
+  },
+  "epochs_completed": 11,
+  "best_epoch": 7,
+  "best_val_macro_f1": 0.89642,
+  "best_val_acc": 0.9,
+  "total_training_seconds": 363.79,
+  "best_checkpoint": "F:\\brain_tumor_mini_project\\brain-tumor-mini\\results\\models\\custom_cnn_random_slice_best.pt",
+  "history": {
+    "train_loss": [
+      0.80125,
+      0.58523,
+      0.4797,
+      0.45584,
+      0.40973,
+      0.37134,
+      0.36257,
+      0.33336,
+      0.34923,
+      0.3016,
+      0.27022
+    ],
+    "train_acc": [
+      0.64412,
+      0.75513,
+      0.79618,
+      0.80644,
+      0.83582,
+      0.84981,
+      0.84282,
+      0.85868,
+      0.85961,
+      0.86987,
+      0.88246
+    ],
+    "val_loss": [
+      0.61064,
+      0.63815,
+      0.48758,
+      0.37796,
+      0.33337,
+      0.44819,
+      0.25117,
+      1.10014,
+      0.27144,
+      0.36956,
+      0.35208
+    ],
+    "val_acc": [
+      0.74348,
+      0.73043,
+      0.79565,
+      0.8413,
+      0.85652,
+      0.77391,
+      0.9,
+      0.72391,
+      0.88696,
+      0.8587,
+      0.88696
+    ],
+    "val_macro_f1": [
+      0.71395,
+      0.69377,
+      0.78238,
+      0.83862,
+      0.85028,
+      0.77271,
+      0.89642,
+      0.58913,
+      0.88435,
+      0.83822,
+      0.86689
+    ],
+    "epoch_seconds": [
+      32.42,
+      32.04,
+      32.24,
+      32.13,
+      32.35,
+      32.62,
+      32.18,
+      38.84,
+      33.77,
+      32.76,
+      32.24
+    ]
+  }
+}

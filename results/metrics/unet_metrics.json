@@ -1,0 +1,100 @@
+{
+  "model": "LightUNet",
+  "quick_mode": false,
+  "base_channels": 12,
+  "parameters": {
+    "total": 271693,
+    "trainable": 271693
+  },
+  "mask_threshold": 0.5,
+  "epochs_completed": 10,
+  "best_epoch": 9,
+  "best_val_dice": 0.5946,
+  "total_training_seconds": 1588.36,
+  "test_overall": {
+    "num_test_slices": 480,
+    "mean_dice": 0.5828,
+    "median_dice": 0.6739,
+    "mean_iou": 0.4814,
+    "median_iou": 0.5082
+  },
+  "test_per_class": {
+    "meningioma": {
+      "num_slices": 121,
+      "mean_dice": 0.8004,
+      "mean_iou": 0.7101
+    },
+    "glioma": {
+      "num_slices": 202,
+      "mean_dice": 0.38,
+      "mean_iou": 0.2819
+    },
+    "pituitary": {
+      "num_slices": 157,
+      "mean_dice": 0.6759,
+      "mean_iou": 0.5618
+    }
+  },
+  "history": {
+    "train_loss": [
+      0.63908,
+      0.50493,
+      0.3994,
+      0.30943,
+      0.25364,
+      0.22982,
+      0.21442,
+      0.21036,
+      0.19501,
+      0.18983
+    ],
+    "val_loss": [
+      0.59203,
+      0.46809,
+      0.37835,
+      0.29402,
+      0.37789,
+      0.24714,
+      0.32597,
+      0.23465,
+      0.23617,
+      0.26352
+    ],
+    "val_dice": [
+      0.19264,
+      0.36989,
+      0.45058,
+      0.52755,
+      0.33663,
+      0.57931,
+      0.42327,
+      0.59342,
+      0.59462,
+      0.54296
+    ],
+    "val_iou": [
+      0.12333,
+      0.28206,
+      0.36442,
+      0.41975,
+      0.26651,
+      0.4864,
+      0.35617,
+      0.50119,
+      0.49407,
+      0.46121
+    ],
+    "epoch_seconds": [
+      163.41,
+      147.17,
+      147.12,
+      145.17,
+      144.94,
+      180.05,
+      183.77,
+      152.64,
+      160.4,
+      162.68
+    ]
+  }
+}

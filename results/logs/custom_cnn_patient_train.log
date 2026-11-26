@@ -1,0 +1,21 @@
+[2026-11-22T12:23:00.532639] 
+========================================================================
+Training custom_cnn | Split: patient | Quick: False
+Params: total=360,051, trainable=360,051 | Train slices=2133, Val slices=451 | Batch=16 | Epochs=15
+Class weights: [1.475, 0.69, 1.145]
+========================================================================
+Epoch 01/15 ( 39.0s) | train_loss=0.7114 train_acc=0.6746 | val_loss=0.7236 val_acc=0.6297 val_f1=0.6429 *BEST*
+Epoch 02/15 ( 35.7s) | train_loss=0.4980 train_acc=0.7647 | val_loss=0.5335 val_acc=0.7650 val_f1=0.7399 *BEST*
+Epoch 03/15 ( 30.7s) | train_loss=0.4365 train_acc=0.8017 | val_loss=0.4388 val_acc=0.8137 val_f1=0.7885 *BEST*
+Epoch 04/15 ( 29.7s) | train_loss=0.3782 train_acc=0.8284 | val_loss=0.5301 val_acc=0.7827 val_f1=0.7660
+Epoch 05/15 ( 30.7s) | train_loss=0.3871 train_acc=0.8190 | val_loss=0.8234 val_acc=0.6741 val_f1=0.6294
+Epoch 06/15 ( 31.3s) | train_loss=0.3528 train_acc=0.8472 | val_loss=0.5963 val_acc=0.7694 val_f1=0.7611
+Epoch 07/15 ( 32.1s) | train_loss=0.2643 train_acc=0.8790 | val_loss=0.3683 val_acc=0.8470 val_f1=0.8172 *BEST*
+Epoch 08/15 ( 32.0s) | train_loss=0.2662 train_acc=0.8706 | val_loss=0.4106 val_acc=0.8537 val_f1=0.8215 *BEST*
+Epoch 09/15 ( 31.6s) | train_loss=0.2392 train_acc=0.8926 | val_loss=0.3376 val_acc=0.8514 val_f1=0.8277 *BEST*
+Epoch 10/15 ( 33.4s) | train_loss=0.2233 train_acc=0.8992 | val_loss=0.3562 val_acc=0.8692 val_f1=0.8488 *BEST*
+Epoch 11/15 ( 30.7s) | train_loss=0.2282 train_acc=0.8969 | val_loss=0.6497 val_acc=0.7095 val_f1=0.7149
+Epoch 12/15 ( 31.0s) | train_loss=0.2335 train_acc=0.8917 | val_loss=0.3179 val_acc=0.8847 val_f1=0.8701 *BEST*
+Epoch 13/15 ( 32.3s) | train_loss=0.2279 train_acc=0.8964 | val_loss=0.3280 val_acc=0.8736 val_f1=0.8545
+Epoch 14/15 ( 31.5s) | train_loss=0.1993 train_acc=0.9123 | val_loss=0.3842 val_acc=0.8359 val_f1=0.8211
+Epoch 15/15 ( 32.2s) | train_loss=0.1988 train_acc=0.9100 | val_loss=0.4391 val_acc=0.8381 val_f1=0.8292
