@@ -357,7 +357,7 @@ export function showToast(message, isError = false) {
     size: "sm",
     onClick: () => toast.remove(),
   });
-  dismissBtn.style.color = "var(--color-text-primary)";
+  dismissBtn.style.color = "var(--color-text-on-dark)";
   const toast = el("div", { className: `toast${isError ? " is-error" : ""}` }, [
     el("span", { text: message }),
     dismissBtn,

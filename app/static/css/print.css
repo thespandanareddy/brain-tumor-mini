@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NeuroScan AI — Print CSS (Automatic Light Paper Inversion for A4 Printing)
+   NeuroScan AI — Print CSS (Clean A4 Printing for Overview & Model Card)
    ========================================================================== */
 
 @media print {
@@ -8,30 +8,12 @@
     margin: 14mm 14mm 16mm 14mm;
   }
 
-  :root {
-    color-scheme: light;
-    --color-surface-base: #FFFFFF;
-    --color-surface-strong: #FFFFFF;
-    --color-surface-panel: #FFFFFF;
-    --color-surface-elevated: #F4F5F6;
-    --color-surface-subtle: #EAECEF;
-    --color-border-subtle: #C2C9D1;
-    --color-border-strong: #8D98A6;
-    --color-text-primary: #0D0C22;
-    --color-text-secondary: #4A5568;
-    --color-text-tertiary: #5C677A;
-    --color-accent: #0F5C7A;
-    --color-accent-tint: #EAF3F7;
-    --chart-grid: #D9DDE1;
-    --chart-axis: #4A5568;
-  }
-
   html,
   body {
     background: #FFFFFF !important;
-    color: #000000 !important;
+    color: #161513 !important;
     font-size: 11px;
-    line-height: 1.45;
+    line-height: 1.42;
   }
 
   .topbar,
@@ -54,7 +36,6 @@
   .page-header {
     margin-bottom: 12px;
     padding-bottom: 8px;
-    border-color: #B0B8C0 !important;
   }
 
   .panel,
@@ -62,8 +43,7 @@
   .table-scroll,
   .evidence-note {
     background: #FFFFFF !important;
-    border-color: #B0B8C0 !important;
-    color: #000000 !important;
+    border-color: #B0AEAB !important;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -87,24 +67,15 @@
   .data-table td {
     padding: 4px 8px;
     font-size: 10px;
-    color: #000000 !important;
-    border-color: #C2C9D1 !important;
-  }
-
-  .data-table caption,
-  .data-table thead th,
-  .data-table tbody tr.group-row td {
-    background: #F4F5F6 !important;
-    color: #000000 !important;
   }
 
   .print-only-disclaimer {
     display: block !important;
     margin-top: 12px;
     padding-top: 6px;
-    border-top: 1px solid #888888;
+    border-top: 1px solid #B0AEAB;
     font-size: 10px;
-    color: #333333 !important;
+    color: #57534E !important;
   }
 }
 

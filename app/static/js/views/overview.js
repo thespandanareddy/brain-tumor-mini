@@ -53,8 +53,8 @@ function buildPipelineSvg() {
     rect.setAttribute("y", "22");
     rect.setAttribute("width", String(s.w));
     rect.setAttribute("height", "72");
-    rect.setAttribute("rx", "8");
-    rect.setAttribute("fill", i === 2 || i === 3 ? "var(--color-accent-tint)" : "var(--color-surface-elevated)");
+    rect.setAttribute("rx", "7");
+    rect.setAttribute("fill", i === 2 || i === 3 ? "var(--color-accent-tint)" : "var(--color-surface-subtle)");
     rect.setAttribute("stroke", i === 2 || i === 3 ? "var(--color-accent)" : "var(--color-border-strong)");
     rect.setAttribute("stroke-width", "1.2");
     svg.appendChild(rect);
@@ -146,7 +146,7 @@ export async function renderOverview(container) {
   const leak = d.leakage_comparison;
   const activeClf = (d.active_models && d.active_models.classifier) || "custom_cnn";
 
-  // 1. Four-sentence dynamic abstract (Mona Sans 28px line-height prose, zero hard-coded numbers)
+  // 1. Four-sentence dynamic abstract (OracleSansVF analytical prose, zero hard-coded numbers)
   const sentences = [];
   if (ds && splits) {
     sentences.push(

@@ -71,7 +71,7 @@ cd f:\brain_tumor_mini_project\brain-tumor-mini
 
 Open Chrome or Edge at **`http://127.0.0.1:5000`**.
 - **Design System Gallery:** `http://127.0.0.1:5000/design-system.html`
-- **Optional Offline Fonts:** To enable `Mona Sans` `.woff2` files offline, see [app/static/fonts/README.txt](app/static/fonts/README.txt). Clean system fonts (`Helvetica Neue` / `Segoe UI`) are used automatically with zero network requests otherwise.
+- **Optional Offline Fonts:** To enable `OracleSansVF` `.woff2` offline, see [app/static/fonts/README.txt](app/static/fonts/README.txt). Clean system sans fonts (`Segoe UI` / `Helvetica Neue`) are used automatically with zero network requests otherwise.
 
 ---
 
@@ -172,4 +172,4 @@ brain-tumor-mini/
 
 - **Educational Disclaimer:** Educational project. Not a medical device. Not for medical diagnosis, clinical screening, or treatment planning.
 - **Dataset License:** Figshare Brain Tumor Dataset by Jun Cheng (Article `1512427`, Version 8), distributed under **CC BY 4.0**. Please cite Jun Cheng et al. (2015, 2016) if reusing the dataset.
-- **Font Licenses:** Optional self-hosted `Mona Sans` typeface is licensed under the **SIL Open Font License 1.1 (OFL-1.1)**. All UI icons in `app/static/icons/sprite.svg` are original local line-art SVGs.
+- **Font Licenses:** Optional self-hosted `OracleSansVF` is referenced via local OS/offline fallback only (no font binaries bundled). All UI icons in `app/static/icons/sprite.svg` are original local line-art SVGs.

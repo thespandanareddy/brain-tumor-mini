@@ -405,7 +405,7 @@ export function boxPlot({ title, desc, series, yLabel = "Accuracy / F1 (%)", yMi
         y: yTop,
         width: boxW,
         height: Math.max(2, yBot - yTop),
-        fill: "var(--color-surface-elevated)",
+        fill: "var(--color-accent-tint)",
         stroke: col,
         "stroke-width": 1.6,
         rx: 4,
@@ -426,9 +426,17 @@ export function boxPlot({ title, desc, series, yLabel = "Accuracy / F1 (%)", yMi
 }
 
 /**
- * Confusion Matrix Heat-Matrix SVG (dark obsidian to deep clinical cyan;
- * WCAG 2.2 AA contrast >= 5.3:1 for primary ink on every cell).
+ * Confusion Matrix Heat-Matrix SVG (warm stone #F4F1EE to Oracle cobalt #3A589E;
+ * dynamically selects #161513 or #FFFFFF text via exact WCAG 2.2 relative luminance).
  */
+function _relLum(r, g, b) {
+  const lin = (c) => {
+    const s = c / 255.0;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
 export function heatMatrix({ title, desc, labels, matrix, normalized = false }) {
   const n = labels.length;
   const cell = 76;
@@ -473,19 +481,20 @@ export function heatMatrix({ title, desc, labels, matrix, normalized = false }) 
       const rawVal = Number(matrix[r][c]);
       const frac = normalized ? rawVal : rawVal / rowSum;
       const t = Math.max(0, Math.min(1, frac));
-      // Obsidian #0F141D (15,20,29) -> Deep Clinical Cyan #0369A1 (3,105,161)
-      const rr = Math.round(15 + (3 - 15) * t);
-      const gg = Math.round(20 + (105 - 20) * t);
-      const bb = Math.round(29 + (161 - 29) * t);
+      // Warm stone #F4F1EE (244,241,238) -> Enterprise Cobalt #3A589E (58,88,158)
+      const rr = Math.round(244 + (58 - 244) * t);
+      const gg = Math.round(241 + (88 - 241) * t);
+      const bb = Math.round(238 + (158 - 238) * t);
       const fill = `rgb(${rr},${gg},${bb})`;
+      const ink = _relLum(rr, gg, bb) > 0.179 ? "var(--color-text-primary)" : "var(--color-text-inverse)";
 
       const x = m.left + c * cell;
       const y = m.top + r * cell;
-      svg.appendChild(svgEl("rect", { x, y, width: cell - 3, height: cell - 3, fill, stroke: "var(--color-border-subtle)", "stroke-width": 1, rx: 6 }));
+      svg.appendChild(svgEl("rect", { x, y, width: cell - 3, height: cell - 3, fill, stroke: "var(--color-border-subtle)", "stroke-width": 1, rx: 7 }));
 
       const mainText = normalized ? `${(rawVal * 100).toFixed(1)}%` : String(rawVal);
       svg.appendChild(
-        svgEl("text", { x: x + (cell - 3) / 2, y: y + (cell - 3) / 2 + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: "var(--color-text-primary)" }, mainText)
+        svgEl("text", { x: x + (cell - 3) / 2, y: y + (cell - 3) / 2 + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: ink }, mainText)
       );
     }
   }
