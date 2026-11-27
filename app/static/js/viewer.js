@@ -367,7 +367,7 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
   }
 
   function updateOffscreenBase() {
-    if (!state.rawPixels || !state.imgW || !state.imgH) return;
+    if (!state.images.original || !state.imgW || !state.imgH) return;
     const oc = state.offscreenBase;
     if (oc.width !== state.imgW || oc.height !== state.imgH) {
       oc.width = state.imgW;
@@ -375,11 +375,18 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
     }
     const octx = oc.getContext("2d");
     if (!octx) return;
+    const b = state.brightness;
+    const c = state.contrast;
+    if (b === 0 && Math.abs(c - 1.0) < 1e-6) {
+      octx.clearRect(0, 0, state.imgW, state.imgH);
+      octx.drawImage(state.images.original, 0, 0, state.imgW, state.imgH);
+      state.baseDirty = false;
+      return;
+    }
+    if (!state.rawPixels) return;
     const src = state.rawPixels.data;
     const out = octx.createImageData(state.imgW, state.imgH);
     const dst = out.data;
-    const b = state.brightness;
-    const c = state.contrast;
     for (let i = 0; i < src.length; i += 4) {
       const v = (src[i] - 128) * c + 128 + b;
       const cl = v < 0 ? 0 : v > 255 ? 255 : v;
@@ -457,6 +464,7 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
       const dy = cy - drawH / 2;
 
       ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "medium";
       ctx.drawImage(state.offscreenBase, dx, dy, drawW, drawH);
 
       if (kind === "heatmap" && state.images.heatmap) {
@@ -522,7 +530,7 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
     // Report coordinates in 128x128 canonical model grid for consistency with centroid
     const mx = Math.floor(nx * 128);
     const my = Math.floor(ny * 128);
-    pixelReadoutEl.textContent = `Pixel (${mx}, ${my}) | Intensity ${rawVal} / 255`;
+    pixelReadoutEl.textContent = `Pixel (${mx}, ${my}) | ${state.imgW}x${state.imgH} | Intensity ${rawVal}/255`;
   }
 
   function bindStageEvents(stageEl, canvas) {

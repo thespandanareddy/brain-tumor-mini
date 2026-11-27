@@ -195,6 +195,13 @@ def test_live_curated_patient_case_end_to_end(full_client):
     assert len(data["slices"]) == glioma_case["n_slices"]
     assert data["slices"][0]["ground_truth_rgba"].startswith("data:image/png;base64,")
 
+    # Verify native 512x512 high-resolution radiological viewer outputs
+    import base64
+    for layer_key in ("original_image", "ground_truth_rgba"):
+        raw_png = base64.b64decode(data["slices"][0][layer_key].split(",", 1)[1])
+        with Image.open(io.BytesIO(raw_png)) as im:
+            assert im.size == (512, 512), f"Expected 512x512 for {layer_key}, got {im.size}"
+
     pdf_resp = full_client.get(f"/report/{data['analysis_id']}")
     assert pdf_resp.status_code == 200
     assert pdf_resp.data.startswith(b"%PDF-")

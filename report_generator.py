@@ -258,8 +258,13 @@ def _build_single_slice_pdf(
         cam_rgb = analysis.get("gradcam_rgb")
         out_rgb = analysis.get("outline_rgb")
 
+        orig_title = (
+            f"1. MRI Slice ({orig_u8.shape[1]}x{orig_u8.shape[0]})"
+            if isinstance(orig_u8, np.ndarray) and orig_u8.ndim >= 2
+            else "1. MRI Slice"
+        )
         for col, (arr, title, cmap) in enumerate([
-            (orig_u8, "1. Preprocessed MRI (128x128)", "gray"),
+            (orig_u8, orig_title, "gray"),
             (cam_rgb, f"2. Explanation ({analysis.get('explanation_method', 'CAM')})", None),
             (out_rgb, "3. U-Net Predicted Outline", None),
         ]):

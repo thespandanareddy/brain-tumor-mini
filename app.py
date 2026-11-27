@@ -52,6 +52,7 @@ from calibrate import predictive_entropy_from_probs, softmax_np
 from data_prep import (
     configure_cpu,
     load_config,
+    normalize_image,
     prepare_classifier_tensor,
     preprocess_raw_image,
     resolve_path,
@@ -84,6 +85,8 @@ MAX_CACHED_REPORTS = 20
 PATIENT_CASE_MAX_MB = 60
 PATIENT_CASE_MIN_FILES = 2
 PATIENT_CASE_MAX_FILES = 40
+DISPLAY_IMAGE_SIZE = 512
+THUMBNAIL_SIZE = 128
 
 SAFE_CASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -114,7 +117,94 @@ def validate_magic_bytes(file_bytes: bytes, ext: str) -> tuple[bool, str | None]
     return True, None
 
 
-def encode_array_to_png_data_url(arr: np.ndarray, upscale_min: int = 384) -> str:
+def _mask_contour(mask_bool: np.ndarray) -> np.ndarray:
+    """Compute a crisp, resolution-scaled contour ring around a binary mask."""
+    h, w = mask_bool.shape
+    dilate_iters = 2 if max(h, w) >= 384 else 1
+    eroded = binary_erosion(mask_bool, iterations=1)
+    dilated = binary_dilation(mask_bool, iterations=dilate_iters)
+    return np.logical_xor(dilated, eroded)
+
+
+def _load_native_mat_slice(
+    cfg: dict[str, Any],
+    mat_filename: str | None,
+) -> tuple[np.ndarray | None, np.ndarray | None]:
+    """Load native-resolution (typically 512x512) MRI and doctor tumorMask from .mat if present."""
+    if not mat_filename:
+        return None, None
+    safe_name = Path(str(mat_filename)).name
+    if not safe_name.lower().endswith(".mat"):
+        return None, None
+    extracted_dir = resolve_path(cfg["dataset"]["extracted_dir"])
+    mat_path = extracted_dir / safe_name
+    if not mat_path.is_file():
+        return None, None
+    try:
+        sample, _ = read_mat_slice(mat_path)
+        img = np.asarray(sample["image"], dtype=np.float32)
+        if img.ndim != 2 or img.size == 0 or not np.isfinite(img).all():
+            return None, None
+        raw_mask = sample.get("mask")
+        mask = None
+        if raw_mask is not None and np.asarray(raw_mask).shape == img.shape:
+            mask = (np.asarray(raw_mask) > 0).astype(np.uint8)
+        return img, mask
+    except Exception:
+        return None, None
+
+
+def prepare_display_image(
+    raw_image: np.ndarray,
+    target_size: int = DISPLAY_IMAGE_SIZE,
+) -> np.ndarray:
+    """Normalize raw 2D/3D MRI to [0, 1] float32 at crisp display resolution (512x512 native)."""
+    img_01 = normalize_image(raw_image)
+    if img_01.shape == (target_size, target_size):
+        return img_01
+    pil_img = Image.fromarray(img_01.astype(np.float32), mode="F")
+    resized = pil_img.resize((target_size, target_size), resample=Image.LANCZOS)
+    return np.clip(np.asarray(resized, dtype=np.float32), 0.0, 1.0)
+
+
+def _resize_float_map(arr_01: np.ndarray, target_size: int = DISPLAY_IMAGE_SIZE) -> np.ndarray:
+    """Smoothly upsample a continuous [0, 1] map (CAM or U-Net probabilities) with bicubic filtering."""
+    arr = np.clip(np.asarray(arr_01, dtype=np.float32), 0.0, 1.0)
+    if arr.shape == (target_size, target_size):
+        return arr
+    pil_map = Image.fromarray(arr, mode="F")
+    resized = pil_map.resize((target_size, target_size), resample=Image.BICUBIC)
+    return np.clip(np.asarray(resized, dtype=np.float32), 0.0, 1.0)
+
+
+def _prepare_display_mask(
+    mask: np.ndarray,
+    target_size: int = DISPLAY_IMAGE_SIZE,
+) -> np.ndarray:
+    """Return a clean binary mask at display resolution (native pixel-exact if already target_size)."""
+    m_bin = (np.asarray(mask) > 0).astype(np.uint8)
+    if m_bin.shape == (target_size, target_size):
+        return m_bin
+    # Smoothly interpolate lower-res fallback/256x256 masks before thresholding to avoid block staircases
+    smooth = _resize_float_map(m_bin.astype(np.float32), target_size=target_size)
+    return (smooth >= 0.5).astype(np.uint8)
+
+
+def _make_thumbnail_u8(img_01: np.ndarray, size: int = THUMBNAIL_SIZE) -> np.ndarray:
+    """Downsample normalized [0, 1] MRI with Lanczos into a crisp uint8 thumbnail."""
+    arr_u8 = np.clip(np.round(np.clip(img_01, 0.0, 1.0) * 255.0), 0, 255).astype(np.uint8)
+    if arr_u8.shape == (size, size):
+        return arr_u8
+    pil = Image.fromarray(arr_u8, mode="L").resize((size, size), resample=Image.LANCZOS)
+    return np.asarray(pil, dtype=np.uint8)
+
+
+def encode_array_to_png_data_url(
+    arr: np.ndarray,
+    upscale_min: int = DISPLAY_IMAGE_SIZE,
+    compress_level: int = 1,
+    max_dim: int = 0,
+) -> str:
     """Encode uint8 grayscale (H,W), RGB (H,W,3), or RGBA (H,W,4) array as PNG data URL."""
     if arr.ndim == 2:
         mode = "L"
@@ -126,10 +216,12 @@ def encode_array_to_png_data_url(arr: np.ndarray, upscale_min: int = 384) -> str
         raise ValueError(f"Unsupported image array shape for PNG encoding: {arr.shape}")
 
     img = Image.fromarray(arr.astype(np.uint8), mode=mode)
-    if upscale_min > 0 and img.width < upscale_min:
-        img = img.resize((upscale_min, upscale_min), resample=Image.BILINEAR)
+    if max_dim > 0 and (img.width > max_dim or img.height > max_dim):
+        img = img.resize((max_dim, max_dim), resample=Image.LANCZOS)
+    elif upscale_min > 0 and (img.width < upscale_min or img.height < upscale_min):
+        img = img.resize((upscale_min, upscale_min), resample=Image.LANCZOS)
     buf = io.BytesIO()
-    img.save(buf, format="PNG")
+    img.save(buf, format="PNG", compress_level=compress_level)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
     return f"data:image/png;base64,{b64}"
 
@@ -145,9 +237,7 @@ def render_ground_truth_overlay(
     if mask_bool.any():
         col = np.array([0.239, 0.863, 0.518], dtype=np.float32)  # #3DDC84
         base[mask_bool] = (1.0 - fill_alpha) * base[mask_bool] + fill_alpha * col
-        eroded = binary_erosion(mask_bool, iterations=1)
-        dilated = binary_dilation(mask_bool, iterations=1)
-        border = np.logical_xor(dilated, eroded)
+        border = _mask_contour(mask_bool)
         base[border] = col
     return np.clip(np.round(base * 255.0), 0, 255).astype(np.uint8)
 
@@ -159,9 +249,7 @@ def render_ground_truth_rgba(gt_mask: np.ndarray) -> np.ndarray:
     mask_bool = gt_mask > 0
     if mask_bool.any():
         rgba[mask_bool] = [61, 220, 132, 52]
-        eroded = binary_erosion(mask_bool, iterations=1)
-        dilated = binary_dilation(mask_bool, iterations=1)
-        border = np.logical_xor(dilated, eroded)
+        border = _mask_contour(mask_bool)
         rgba[border] = [61, 220, 132, 255]
     return rgba
 
@@ -172,6 +260,7 @@ class SampleLibrary:
     def __init__(self, cfg: dict[str, Any]) -> None:
         self.cfg = cfg
         self.samples: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        self._native_cache: dict[str, tuple[np.ndarray | None, np.ndarray | None]] = {}
         self._load_curated_test_samples()
 
     def _load_curated_test_samples(self) -> None:
@@ -192,6 +281,7 @@ class SampleLibrary:
             has_mask = data["has_mask"]
             labels = data["labels"]
             pids = data["pids"]
+            files = data["files"] if "files" in data.files else None
             class_names = list(self.cfg["dataset"]["class_names"])
 
             for cls_idx, cls_name in enumerate(class_names):
@@ -216,10 +306,17 @@ class SampleLibrary:
                     sample_id = f"test_{cls_name}_{picked}"
                     img_u8 = images[ds_idx].astype(np.uint8)
                     gt_mask = (masks[ds_idx] > 0).astype(np.uint8)
+                    mat_file = str(files[ds_idx]) if files is not None else None
 
-                    thumb_buf = io.BytesIO()
-                    Image.fromarray(img_u8, mode="L").save(thumb_buf, format="PNG")
-                    thumb_b64 = base64.b64encode(thumb_buf.getvalue()).decode("ascii")
+                    # Generate crisp Lanczos thumbnail from native .mat if present
+                    native_img, native_gt = _load_native_mat_slice(self.cfg, mat_file)
+                    if native_img is not None:
+                        self._native_cache[sample_id] = (native_img, native_gt)
+                        thumb_u8 = _make_thumbnail_u8(normalize_image(native_img), size=THUMBNAIL_SIZE)
+                    else:
+                        thumb_u8 = img_u8
+
+                    thumb_url = encode_array_to_png_data_url(thumb_u8, upscale_min=0, compress_level=3)
 
                     display_cls = {
                         "meningioma": "Meningioma",
@@ -233,14 +330,25 @@ class SampleLibrary:
                         "true_label": cls_name,
                         "true_label_display": display_cls,
                         "patient_tag": f"Unseen Test Patient #{len(self.samples) + 1}",
-                        "thumbnail_image": f"data:image/png;base64,{thumb_b64}",
+                        "thumbnail_image": thumb_url,
                         "img_u8": img_u8,
                         "gt_mask": gt_mask,
+                        "mat_file": mat_file,
                     }
                     if picked >= 2:
                         break
         except Exception as exc:
             print(f"[App] Warning: could not load curated test samples: {exc}")
+
+    def get_native_slice(self, sample_id: str) -> tuple[np.ndarray | None, np.ndarray | None]:
+        if sample_id in self._native_cache:
+            return self._native_cache[sample_id]
+        sample = self.samples.get(sample_id)
+        if not sample:
+            return None, None
+        pair = _load_native_mat_slice(self.cfg, sample.get("mat_file"))
+        self._native_cache[sample_id] = pair
+        return pair
 
     def list_public_samples(self) -> list[dict[str, Any]]:
         return [
@@ -265,6 +373,7 @@ class PatientCaseLibrary:
     def __init__(self, cfg: dict[str, Any]) -> None:
         self.cfg = cfg
         self.cases: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        self._native_cache: dict[str, tuple[np.ndarray | None, np.ndarray | None]] = {}
         self._load_curated_patient_cases()
 
     def _load_curated_patient_cases(self) -> None:
@@ -284,6 +393,7 @@ class PatientCaseLibrary:
             masks = data["masks"]
             labels = data["labels"]
             pids = data["pids"]
+            files = data["files"] if "files" in data.files else None
             class_names = list(self.cfg["dataset"]["class_names"])
 
             by_pid: dict[str, list[int]] = defaultdict(list)
@@ -310,9 +420,14 @@ class PatientCaseLibrary:
                     case_id = f"patient_{cls_name}_{rank}"
                     # Pick representative middle/largest-tumor slice for thumbnail
                     rep_idx = max(idxs, key=lambda i: int((masks[i] > 0).sum()))
-                    thumb_buf = io.BytesIO()
-                    Image.fromarray(images[rep_idx].astype(np.uint8), mode="L").save(thumb_buf, format="PNG")
-                    thumb_b64 = base64.b64encode(thumb_buf.getvalue()).decode("ascii")
+                    rep_mat = str(files[rep_idx]) if files is not None else None
+                    native_rep, native_rep_gt = _load_native_mat_slice(self.cfg, rep_mat)
+                    if native_rep is not None and rep_mat is not None:
+                        self._native_cache[rep_mat] = (native_rep, native_rep_gt)
+                        thumb_u8 = _make_thumbnail_u8(normalize_image(native_rep), size=THUMBNAIL_SIZE)
+                    else:
+                        thumb_u8 = images[rep_idx].astype(np.uint8)
+                    thumb_url = encode_array_to_png_data_url(thumb_u8, upscale_min=0, compress_level=3)
 
                     slice_entries = [
                         {
@@ -320,6 +435,7 @@ class PatientCaseLibrary:
                             "filename": f"{case_id}_slice_{s_i + 1:02d}.png",
                             "img_u8": images[ds_i].astype(np.uint8),
                             "gt_mask": (masks[ds_i] > 0).astype(np.uint8),
+                            "mat_file": str(files[ds_i]) if files is not None else None,
                         }
                         for s_i, ds_i in enumerate(idxs[:20])
                     ]
@@ -330,11 +446,20 @@ class PatientCaseLibrary:
                         "true_label": cls_name,
                         "true_label_display": display_cls,
                         "n_slices": len(slice_entries),
-                        "thumbnail_image": f"data:image/png;base64,{thumb_b64}",
+                        "thumbnail_image": thumb_url,
                         "slices": slice_entries,
                     }
         except Exception as exc:
             print(f"[App] Warning: could not load curated patient cases: {exc}")
+
+    def get_native_slice(self, mat_file: str | None) -> tuple[np.ndarray | None, np.ndarray | None]:
+        if not mat_file:
+            return None, None
+        if mat_file in self._native_cache:
+            return self._native_cache[mat_file]
+        pair = _load_native_mat_slice(self.cfg, mat_file)
+        self._native_cache[mat_file] = pair
+        return pair
 
     def list_public_cases(self) -> list[dict[str, Any]]:
         return [
@@ -533,7 +658,9 @@ class ModelRegistry:
         cam_method_override: str | None = None,
         store_in_cache: bool = True,
         bypass_ood: bool = False,
-        upscale_min: int = 384,
+        upscale_min: int = DISPLAY_IMAGE_SIZE,
+        display_image: np.ndarray | None = None,
+        return_visuals: bool = False,
     ) -> dict[str, Any]:
         if self.classifier is None or self.gradcam is None:
             raise RuntimeError("No trained classification model is loaded. Run 'python train_classifier.py' first.")
@@ -545,7 +672,7 @@ class ModelRegistry:
         if cam_method_override and cam_method_override.lower() in CAM_REGISTRY:
             method_used = cam_method_override.lower()
 
-        # 1. Input Quality & OOD Gate check
+        # 1. Input Quality & OOD Gate check (strictly on canonical 128x128 model input)
         if self.input_gate is not None and not bypass_ood:
             gate_result = self.input_gate.evaluate_raw(
                 raw_image, self.classifier, self.in_channels, self.image_size, self.device
@@ -562,9 +689,13 @@ class ModelRegistry:
                 "energy_threshold": None,
             }
 
+        # Canonical 128x128 tensor for exact ML inference + native high-res (512x512) for visual display
         img_01 = preprocess_raw_image(raw_image, image_size=self.image_size)
-        orig_u8 = np.clip(np.round(img_01 * 255.0), 0, 255).astype(np.uint8)
-        original_url = encode_array_to_png_data_url(orig_u8, upscale_min=upscale_min)
+        display_size = max(self.image_size, int(upscale_min) if upscale_min > 0 else DISPLAY_IMAGE_SIZE)
+        display_src = display_image if display_image is not None else raw_image
+        display_01 = prepare_display_image(display_src, target_size=display_size)
+        orig_u8 = np.clip(np.round(display_01 * 255.0), 0, 255).astype(np.uint8)
+        original_url = encode_array_to_png_data_url(orig_u8, upscale_min=0)
 
         # If rejected by quality or OOD gate, NEVER emit a tumor classification label
         if not gate_result["accepted"]:
@@ -601,9 +732,11 @@ class ModelRegistry:
                     analysis_id,
                     {**resp, "orig_u8": orig_u8, "gradcam_rgb": None, "outline_rgb": None},
                 )
+            if return_visuals:
+                resp["_visuals"] = {"_orig_u8": orig_u8, "_cam_rgb": None, "_out_rgb": None}
             return resp
 
-        # 2. Classifier logits + CAM explanation
+        # 2. Classifier logits + CAM explanation (strictly on 128x128 model input)
         clf_tensor = prepare_classifier_tensor(img_01, in_channels=self.in_channels).unsqueeze(0).to(self.device)
         with torch.no_grad():
             logits_np = self.classifier(clf_tensor).cpu().numpy()
@@ -645,10 +778,13 @@ class ModelRegistry:
             "temperature": round(self.temperature, 4) if self.temperature is not None else None,
         }
 
-        overlay_rgb = render_gradcam_overlay(img_01, heatmap_01, alpha=0.46, cmap_name=self.cam_colormap)
-        heatmap_rgba = render_heatmap_rgba(heatmap_01, cmap_name=self.cam_colormap)
-        heatmap_url = encode_array_to_png_data_url(overlay_rgb, upscale_min=upscale_min)
-        heatmap_rgba_url = encode_array_to_png_data_url(heatmap_rgba, upscale_min=upscale_min)
+        # Render CAM smoothly at native display resolution (512x512)
+        legacy_rgb_max = 0 if store_in_cache else 256
+        heatmap_hi = _resize_float_map(heatmap_01, target_size=display_size)
+        overlay_rgb = render_gradcam_overlay(display_01, heatmap_hi, alpha=0.46, cmap_name=self.cam_colormap)
+        heatmap_rgba = render_heatmap_rgba(heatmap_hi, cmap_name=self.cam_colormap)
+        heatmap_url = encode_array_to_png_data_url(overlay_rgb, upscale_min=0, max_dim=legacy_rgb_max)
+        heatmap_rgba_url = encode_array_to_png_data_url(heatmap_rgba, upscale_min=0)
 
         outline_rgb: np.ndarray | None = None
         outline_url: str | None = None
@@ -660,12 +796,16 @@ class ModelRegistry:
             unet_in = torch.from_numpy(img_01[None, None, :, :].astype(np.float32)).to(self.device)
             with torch.no_grad():
                 seg_prob = torch.sigmoid(self.unet(unet_in))[0, 0].cpu().numpy()
+            # Keep exact 128x128 binary mask for quantification & agreement metrics
             pred_mask = (seg_prob >= self.unet_threshold).astype(np.uint8)
 
-            outline_rgb = render_outline_overlay(img_01, pred_mask, fill_alpha=0.16)
-            outline_rgba = render_outline_rgba(pred_mask)
-            outline_url = encode_array_to_png_data_url(outline_rgb, upscale_min=upscale_min)
-            outline_rgba_url = encode_array_to_png_data_url(outline_rgba, upscale_min=upscale_min)
+            # Upsample continuous U-Net probability field before thresholding for crisp 512x512 contours
+            seg_prob_hi = _resize_float_map(seg_prob, target_size=display_size)
+            pred_mask_hi = (seg_prob_hi >= self.unet_threshold).astype(np.uint8)
+            outline_rgb = render_outline_overlay(display_01, pred_mask_hi, fill_alpha=0.16)
+            outline_rgba = render_outline_rgba(pred_mask_hi)
+            outline_url = encode_array_to_png_data_url(outline_rgb, upscale_min=0, max_dim=legacy_rgb_max)
+            outline_rgba_url = encode_array_to_png_data_url(outline_rgba, upscale_min=0)
 
             uv_cfg = self.cfg.get("unet_variants", {})
             quant_payload = quantify_tumor_mask(
@@ -738,6 +878,12 @@ class ModelRegistry:
                     "outline_rgb": outline_rgb,
                 },
             )
+        if return_visuals:
+            result["_visuals"] = {
+                "_orig_u8": orig_u8,
+                "_cam_rgb": overlay_rgb,
+                "_out_rgb": outline_rgb,
+            }
         return result
 
     def aggregate_patient_case(
@@ -1314,8 +1460,13 @@ def create_app(
         if sample is None:
             return jsonify({"error": "Unknown sample identifier."}), 404
 
-        img_01 = sample["img_u8"].astype(np.float32) / 255.0
-        gt_mask = sample["gt_mask"]
+        native_img, native_gt = sample_library.get_native_slice(sample_id)
+        display_src = native_img if native_img is not None else sample["img_u8"]
+        display_01 = prepare_display_image(display_src, target_size=DISPLAY_IMAGE_SIZE)
+        gt_mask_hi = _prepare_display_mask(
+            native_gt if native_gt is not None else sample["gt_mask"],
+            target_size=DISPLAY_IMAGE_SIZE,
+        )
         cam_override = request.args.get("method") or (request.get_json(silent=True) or {}).get("method")
 
         try:
@@ -1323,22 +1474,24 @@ def create_app(
                 sample["img_u8"].astype(np.float32),
                 filename=f"{sample_id}.png",
                 cam_method_override=cam_override,
+                display_image=native_img,
+                upscale_min=DISPLAY_IMAGE_SIZE,
             )
         except RuntimeError as exc:
             return jsonify({"error": str(exc)}), 503
         except Exception as exc:
             return jsonify({"error": f"Sample analysis failed: {exc}"}), 500
 
-        gt_rgb = render_ground_truth_overlay(img_01, gt_mask)
-        gt_rgba = render_ground_truth_rgba(gt_mask)
+        gt_rgb = render_ground_truth_overlay(display_01, gt_mask_hi)
+        gt_rgba = render_ground_truth_rgba(gt_mask_hi)
 
         result["is_sample"] = True
         result["sample_id"] = sample_id
         result["sample_title"] = sample["display_title"]
         result["true_label"] = sample["true_label"]
         result["true_label_display"] = sample["true_label_display"]
-        result["ground_truth_image"] = encode_array_to_png_data_url(gt_rgb)
-        result["ground_truth_rgba"] = encode_array_to_png_data_url(gt_rgba)
+        result["ground_truth_image"] = encode_array_to_png_data_url(gt_rgb, upscale_min=0)
+        result["ground_truth_rgba"] = encode_array_to_png_data_url(gt_rgba, upscale_min=0)
         return jsonify(result), 200
 
     @app.route("/api/patient-cases", methods=["GET"])
@@ -1358,28 +1511,39 @@ def create_app(
         slice_results: list[dict[str, Any]] = []
         slice_visuals: list[dict[str, Any]] = []
 
-        for s_entry in case["slices"]:
+        for s_pos, s_entry in enumerate(case["slices"]):
             img_u8 = s_entry["img_u8"]
             gt_mask = s_entry["gt_mask"]
-            img_01 = img_u8.astype(np.float32) / 255.0
+            native_img, native_gt = patient_case_library.get_native_slice(s_entry.get("mat_file"))
+            display_src = native_img if native_img is not None else img_u8
+            display_01 = prepare_display_image(display_src, target_size=DISPLAY_IMAGE_SIZE)
+            gt_mask_hi = _prepare_display_mask(
+                native_gt if native_gt is not None else gt_mask,
+                target_size=DISPLAY_IMAGE_SIZE,
+            )
 
             res = model_registry.predict(
                 img_u8.astype(np.float32),
                 filename=s_entry["filename"],
                 cam_method_override=cam_override,
                 store_in_cache=False,
-                upscale_min=256,
+                upscale_min=DISPLAY_IMAGE_SIZE,
+                display_image=native_img,
+                return_visuals=(s_pos < 3),
             )
-            gt_rgb = render_ground_truth_overlay(img_01, gt_mask)
-            gt_rgba = render_ground_truth_rgba(gt_mask)
+            vis = res.pop("_visuals", None) or {"_orig_u8": None, "_cam_rgb": None, "_out_rgb": None}
+            gt_rgb = render_ground_truth_overlay(display_01, gt_mask_hi)
+            gt_rgba = render_ground_truth_rgba(gt_mask_hi)
+            thumb_u8 = _make_thumbnail_u8(display_01, size=THUMBNAIL_SIZE)
+
             res["slice_index"] = s_entry["slice_index"]
             res["is_sample"] = True
             res["true_label"] = case["true_label"]
-            res["ground_truth_image"] = encode_array_to_png_data_url(gt_rgb, upscale_min=256)
-            res["ground_truth_rgba"] = encode_array_to_png_data_url(gt_rgba, upscale_min=256)
-            res["thumbnail_image"] = encode_array_to_png_data_url(img_u8, upscale_min=0)
+            res["ground_truth_image"] = encode_array_to_png_data_url(gt_rgb, upscale_min=0, max_dim=256)
+            res["ground_truth_rgba"] = encode_array_to_png_data_url(gt_rgba, upscale_min=0)
+            res["thumbnail_image"] = encode_array_to_png_data_url(thumb_u8, upscale_min=0, compress_level=3)
             slice_results.append(res)
-            slice_visuals.append({"_orig_u8": img_u8, "_cam_rgb": None, "_out_rgb": None})
+            slice_visuals.append(vis)
 
         agg = model_registry.aggregate_patient_case(
             slice_results,
@@ -1491,19 +1655,21 @@ def create_app(
                 slice_visuals.append({"_orig_u8": None, "_cam_rgb": None, "_out_rgb": None})
                 continue
 
+            keep_vis = sum(1 for v in slice_visuals if v.get("_orig_u8") is not None) < 3
             res = model_registry.predict(
                 raw_img,
                 filename=fname,
                 cam_method_override=cam_override,
                 store_in_cache=False,
-                upscale_min=256,
+                upscale_min=DISPLAY_IMAGE_SIZE,
+                return_visuals=keep_vis,
             )
-            img_01 = preprocess_raw_image(raw_img, image_size=model_registry.image_size)
-            orig_u8 = np.clip(np.round(img_01 * 255.0), 0, 255).astype(np.uint8)
+            vis = res.pop("_visuals", None) or {"_orig_u8": None, "_cam_rgb": None, "_out_rgb": None}
+            thumb_u8 = _make_thumbnail_u8(normalize_image(raw_img), size=THUMBNAIL_SIZE)
             res["slice_index"] = idx
-            res["thumbnail_image"] = encode_array_to_png_data_url(orig_u8, upscale_min=0)
+            res["thumbnail_image"] = encode_array_to_png_data_url(thumb_u8, upscale_min=0, compress_level=3)
             slice_results.append(res)
-            slice_visuals.append({"_orig_u8": orig_u8, "_cam_rgb": None, "_out_rgb": None})
+            slice_visuals.append(vis)
 
         agg = model_registry.aggregate_patient_case(
             slice_results,
