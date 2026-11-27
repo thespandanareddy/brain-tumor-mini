@@ -57,7 +57,7 @@ function buildProbBars(rawProbs, calProbs) {
       el("div", { className: "prob-row" }, [
         el("span", { text: labelDisplay(c) }),
         el("div", { className: "prob-track", role: "presentation" }, [fill]),
-        el("span", { className: "num", style: "font-size:11px;text-align:right;", text: valText }),
+        el("span", { className: "num", style: "font-size:11px;text-align:right;white-space:nowrap;", text: valText }),
       ])
     );
   }

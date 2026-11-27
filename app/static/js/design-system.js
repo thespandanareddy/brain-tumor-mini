@@ -1,6 +1,7 @@
 /* ==========================================================================
-   NeuroScan AI — Design System Gallery Renderer (Phase 9)
-   Demonstrates every component in every state using safe DOM builders only.
+   NeuroScan AI — InternDicom Precision Design System Gallery Renderer
+   Demonstrates every semantic token, type/spacing/radius/motion scale,
+   and all 7 interactive component states using safe createElement builders.
    ========================================================================== */
 
 import {
@@ -24,78 +25,95 @@ const root = document.getElementById("ds-main");
 
 root.appendChild(
   createPageHeader(
-    "Design system",
-    "Reading-room workstation tokens, typography scale, icons, and interactive states.",
+    "InternDicom design system",
+    "Dark precision DICOM medical-imaging tokens, Mona Sans scale, 50/100/200ms motion, and WCAG 2.2 AA interactive states.",
     [
       createButton({
         label: "Trigger toast",
         variant: "secondary",
         icon: "info",
-        onClick: () => showToast("Offline workstation toast notification."),
+        onClick: () => showToast("Offline DICOM workstation notification."),
       }),
       createButton({
         label: "Trigger error toast",
         variant: "quiet",
         icon: "alert",
-        onClick: () => showToast("Simulated validation error.", true),
+        onClick: () => showToast("Simulated upload validation error.", true),
       }),
     ]
   )
 );
 
-// 1. Color tokens
+// 1. Semantic Color & Surface Tokens
 const tokens = [
-  ["Ink", "--ink", "#16202A"],
-  ["Ink muted", "--ink-muted", "#4F5D6B"],
-  ["Paper", "--paper", "#F4F5F6"],
-  ["Panel", "--panel", "#FFFFFF"],
-  ["Rule", "--rule", "#D9DDE1"],
-  ["Accent", "--accent", "#0F5C7A"],
-  ["Viewer bg", "--viewer-bg", "#0C0F12"],
-  ["OK", "--ok", "#1E7B4F"],
-  ["Warn", "--warn", "#A15C07"],
-  ["Bad", "--bad", "#A32A2A"],
-  ["GT overlay", "--gt-overlay", "#3DDC84"],
-  ["Pred overlay", "--pred-overlay", "#F5B83D"],
+  ["Surface base (DICOM void)", "--color-surface-base", "#000000"],
+  ["Surface strong (shell)", "--color-surface-strong", "#050607"],
+  ["Surface panel", "--color-surface-panel", "#0B0E13"],
+  ["Surface elevated", "--color-surface-elevated", "#11161F"],
+  ["Border strong", "--color-border-strong", "#324056"],
+  ["Text primary", "--color-text-primary", "#F2F5F9"],
+  ["Text secondary", "--color-text-secondary", "#9BA8BC"],
+  ["Clinical cyan accent", "--color-accent", "#38BDF8"],
+  ["Accent hover / Focus ring", "--color-accent-hover", "#67E8F9"],
+  ["Status OK (Confident)", "--color-ok", "#34D399"],
+  ["Status Warn (Unsure)", "--color-warn", "#FBBF24"],
+  ["Status Bad (Rejected)", "--color-bad", "#F87171"],
+  ["Doctor GT overlay", "--gt-overlay", "#3DDC84"],
+  ["U-Net Pred overlay", "--pred-overlay", "#F5B83D"],
+  ["Accent tint", "--color-accent-tint", "#0B2535"],
 ];
 
 const swatchGrid = el("div", { className: "grid-3" });
 for (const [name, cssVar, hex] of tokens) {
   const sw = el("div", { className: "panel panel-tight" }, [
     el("div", {
-      style: `height:28px;background:var(${cssVar});border:1px solid var(--rule);border-radius:2px;margin-bottom:8px;`,
+      style: `height:28px;background:var(${cssVar});border:1px solid var(--color-border-strong);border-radius:var(--radius-xs);margin-bottom:8px;`,
     }),
     el("div", { style: "font-weight:600;font-size:13px;", text: name }),
     el("div", { className: "muted num", style: "font-size:12px;", text: `${cssVar}  ${hex}` }),
   ]);
   swatchGrid.appendChild(sw);
 }
-root.appendChild(el("section", { className: "section-block" }, [el("h2", { text: "Palette tokens", style: "margin-bottom:12px;" }), swatchGrid]));
+root.appendChild(
+  el("section", { className: "section-block" }, [
+    el("h2", { text: "Semantic palette tokens (WCAG 2.2 AA)", style: "margin-bottom:12px;" }),
+    swatchGrid,
+  ])
+);
 
-// 2. Typography scale & Prose
+// 2. Typography, Spacing, Radius & Motion Scale
 const typePanel = el("div", { className: "panel section-block" }, [
-  el("h2", { text: "Typography scale (12 / 13 / 14 / 16 / 20 / 28 px)", style: "margin-bottom:12px;" }),
-  el("p", { style: "font-size:28px;font-weight:600;line-height:1.2;margin-bottom:8px;", text: "28px Page title — NeuroScan AI" }),
-  el("p", { style: "font-size:20px;font-weight:600;margin-bottom:8px;", text: "20px Section heading — Statistical validation" }),
-  el("p", { style: "font-size:16px;font-weight:600;margin-bottom:8px;", text: "16px Subsection heading — Patient-level aggregation" }),
-  el("p", { style: "font-size:14px;margin-bottom:8px;", text: "14px Body text with tabular numerals: 90.62% (82.42% to 97.55%, n = 480)." }),
-  el("p", { style: "font-size:13px;margin-bottom:8px;", className: "muted", text: "13px Control and table cell copy." }),
-  el("p", { style: "font-size:12px;margin-bottom:16px;", className: "muted", text: "12px Caption and axis annotation text." }),
+  el("h2", { text: "Mona Sans typography scale (11 / 12 / 13 / 13.33 / 14 / 16 / 20 / 24 px)", style: "margin-bottom:12px;" }),
+  el("p", { style: "font-size:var(--font-size-4xl);font-weight:600;line-height:1.25;margin-bottom:8px;", text: "24px Page title — NeuroScan AI Precision DICOM" }),
+  el("p", { style: "font-size:var(--font-size-3xl);font-weight:600;margin-bottom:8px;", text: "20px Section heading — Patient-level evaluation" }),
+  el("p", { style: "font-size:var(--font-size-2xl);font-weight:600;margin-bottom:8px;", text: "16px Subsection heading — Calibration & OOD gate" }),
+  el("p", { style: "font-size:var(--font-size-xl);margin-bottom:8px;", text: "14px Base body with tabular numerals: 90.62% slice (82.42% to 97.55%, n = 480)." }),
+  el("p", { style: "font-size:var(--font-size-md);margin-bottom:8px;", className: "muted", text: "13px Control and data table cell copy." }),
+  el("p", { style: "font-size:var(--font-size-sm);margin-bottom:6px;", className: "muted", text: "12px Caption, axis tick, and HUD annotation copy." }),
+  el("p", { style: "font-size:var(--font-size-xs);margin-bottom:16px;", className: "muted", text: "11px Compact slice-strip index and keyboard keycap labels." }),
   el("p", {
     className: "serif-prose",
-    text: "Source Serif 4 long-form prose capped at 75 characters per line for comfortable reading across abstracts and Model Card sections.",
+    text: "Long-form reading prose uses 28px line-height capped at 75 characters per line for comfortable scanning across the Overview abstract and Model Card.",
   }),
+  el("div", { style: "margin-top:16px;" }, [
+    createDefinitionList([
+      ["Spacing tokens", "4px, 7px, 8px, 10px, 16px, 18.5px, 20px, 24px"],
+      ["Radius tokens", "xs=6px (controls), sm=8px (cards), md=12px (panels), lg=50px (pills)"],
+      ["Motion tokens", "instant=50ms (press), fast=100ms (hover), normal=200ms (panel)"],
+    ]),
+  ]),
 ]);
 root.appendChild(typePanel);
 
-// 3. Buttons, Status Tags, Segmented Control, Tabs, Form Controls, Tooltip
+// 3. Interactive Controls in Required States
 const controlsPanel = el("div", { className: "panel section-block" }, [
-  el("h2", { text: "Controls, status tags, and inputs", style: "margin-bottom:12px;" }),
+  el("h2", { text: "Controls, status pills, inputs & states", style: "margin-bottom:12px;" }),
   el("div", { className: "btn-group", style: "margin-bottom:16px;" }, [
     createButton({ label: "Analyze study", variant: "primary", icon: "play" }),
     createButton({ label: "Download PDF", variant: "secondary", icon: "download" }),
     createButton({ label: "Reset view", variant: "quiet", icon: "reset" }),
     createButton({ label: "Disabled action", variant: "primary", disabled: true }),
+    createButton({ label: "Disabled secondary", variant: "secondary", disabled: true }),
   ]),
   el("div", { className: "btn-group", style: "margin-bottom:16px;" }, [
     createStatusTag("confident"),
@@ -126,10 +144,10 @@ const controlsPanel = el("div", { className: "panel section-block" }, [
     ]),
     el("div", { className: "field", style: "min-width:180px;" }, [
       el("label", { className: "field-label", for: "ds-slider", text: "Overlay opacity" }),
-      el("input", { id: "ds-slider", className: "slider", type: "range", min: "0", max: "100", value: "65" }),
+      el("input", { id: "ds-slider", className: "slider", type: "range", min: "0", max: "100", value: "72" }),
     ]),
     el("div", { className: "field" }, [
-      el("span", { className: "field-label", text: "Accessible tooltip" }),
+      el("span", { className: "field-label", text: "Keyboard-accessible tooltip" }),
       createTooltip("Hover or focus for ECE definition", "Expected Calibration Error measures weighted gap between confidence and accuracy across 15 equal-width bins."),
     ]),
   ]),
@@ -161,7 +179,7 @@ root.appendChild(
 
 // 5. Sortable Data Table & Definition List
 const tableSample = createDataTable({
-  caption: "Sortable sample table (tabular numerals, sticky header)",
+  caption: "Sortable sample table (tabular numerals, sticky obsidian header)",
   columns: [
     { key: "model", label: "Model" },
     { key: "slice_acc", label: "Slice accuracy (%)", numeric: true },
@@ -186,7 +204,7 @@ const defSample = el("div", { className: "panel" }, [
 
 root.appendChild(el("section", { className: "grid-2 section-block" }, [tableSample, defSample]));
 
-// 6. States & Figure
+// 6. Empty, Error & Loading States
 root.appendChild(
   el("section", { className: "grid-3 section-block" }, [
     createEmptyState("Metrics file not computed yet", "Generate cross-validation metrics to inspect fold dispersion.", ".\\venv\\Scripts\\python.exe cross_validate.py"),
@@ -195,10 +213,11 @@ root.appendChild(
   ])
 );
 
+// 7. Precision DICOM Viewport Surface Preview
 const viewerPreview = el("div", { className: "viewer-well" }, [
   el("div", { className: "viewer-placeholder", style: "min-height:140px;" }, [
     svgIcon("grid", "icon-lg"),
-    el("div", { text: "Dark reading-room viewer surface (#0C0F12) with #F5B83D prediction and #3DDC84 ground-truth outlines." }),
+    el("div", { text: "Pure #000000 DICOM viewport void with #F5B83D U-Net prediction and #3DDC84 doctor ground-truth outlines." }),
   ]),
   el("div", { className: "viewer-hud" }, [
     el("div", { className: "viewer-legend" }, [
@@ -211,9 +230,9 @@ const viewerPreview = el("div", { className: "viewer-well" }, [
 root.appendChild(
   el("section", { className: "section-block" }, [
     createFigure({
-      title: "Figure component with dark viewer contrast",
+      title: "Precision DICOM viewport container",
       content: viewerPreview,
-      caption: "Viewer well remains #0C0F12 while surrounding application chrome stays quiet light grey/white.",
+      caption: "Obsidian panel chrome (#0B0E13) frames pure black (#000000) diagnostic MRI viewports for zero glare.",
     }),
   ])
 );

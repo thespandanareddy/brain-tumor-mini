@@ -1,6 +1,6 @@
 /* ==========================================================================
    NeuroScan AI — Model Card Page (#/model-card)
-   Long-form Source Serif 4 documentation with sticky in-page TOC,
+   Long-form Mona Sans technical documentation with sticky in-page TOC,
    edge deployment benchmark table, JSON download, and multi-page print CSS.
    Populated 100% from /api/model-card and /api/edge-benchmark.
    ========================================================================== */

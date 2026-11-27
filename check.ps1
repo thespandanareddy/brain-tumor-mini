@@ -16,7 +16,7 @@ Write-Host "====================================================================
 Write-Host "NeuroScan AI — Quality Gate (check.ps1)"
 Write-Host "========================================================================"
 
-Write-Host "`n[1/4] Running WCAG 2.1 AA contrast audit..."
+Write-Host "`n[1/4] Running WCAG 2.2 AA contrast audit..."
 & $Py scripts/check_contrast.py
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

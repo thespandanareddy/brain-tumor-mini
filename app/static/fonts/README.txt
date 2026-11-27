@@ -1,15 +1,14 @@
-Self-hosted offline fonts directory for NeuroScan AI.
+Self-hosted offline fonts directory for NeuroScan AI (InternDicom Design System).
 
-To enable IBM Plex Sans and Source Serif 4 offline (zero runtime downloads):
+To bundle Mona Sans offline (zero runtime CDN requests):
 Place the following .woff2 files in this folder (app/static/fonts/):
-  - ibm-plex-sans-400.woff2
-  - ibm-plex-sans-400-italic.woff2
-  - ibm-plex-sans-500.woff2
-  - ibm-plex-sans-600.woff2
-  - source-serif-4-400.woff2
-  - source-serif-4-600.woff2
+  - mona-sans-400.woff2
+  - mona-sans-500.woff2
+  - mona-sans-600.woff2
+  - mona-sans-700.woff2
 
-Until those .woff2 files are placed here (and the url(...) lines in
-app/static/css/tokens.css are uncommented), css/tokens.css uses local system
-fonts ("Segoe UI", system-ui, sans-serif and Georgia, "Times New Roman", serif)
-with zero network requests and zero 404 console errors.
+Then uncomment the url("/static/fonts/...") entries in app/static/css/tokens.css.
+
+Until those .woff2 files are placed here, css/tokens.css resolves local("Mona Sans")
+if installed on the OS and falls back cleanly to "Helvetica Neue", Helvetica, Arial,
+"Segoe UI", system-ui, sans-serif with zero network requests and zero 404 console errors.

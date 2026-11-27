@@ -53,9 +53,9 @@ function buildPipelineSvg() {
     rect.setAttribute("y", "22");
     rect.setAttribute("width", String(s.w));
     rect.setAttribute("height", "72");
-    rect.setAttribute("rx", "4");
-    rect.setAttribute("fill", i === 2 || i === 3 ? "#EAF3F7" : "#FFFFFF");
-    rect.setAttribute("stroke", i === 2 || i === 3 ? "#0F5C7A" : "#B9C1C9");
+    rect.setAttribute("rx", "8");
+    rect.setAttribute("fill", i === 2 || i === 3 ? "var(--color-accent-tint)" : "var(--color-surface-elevated)");
+    rect.setAttribute("stroke", i === 2 || i === 3 ? "var(--color-accent)" : "var(--color-border-strong)");
     rect.setAttribute("stroke-width", "1.2");
     svg.appendChild(rect);
 
@@ -65,7 +65,7 @@ function buildPipelineSvg() {
     t1.setAttribute("text-anchor", "middle");
     t1.setAttribute("font-size", "13");
     t1.setAttribute("font-weight", "600");
-    t1.setAttribute("fill", "#16202A");
+    t1.setAttribute("fill", "var(--color-text-primary)");
     t1.textContent = s.top;
     svg.appendChild(t1);
 
@@ -74,7 +74,7 @@ function buildPipelineSvg() {
     t2.setAttribute("y", "72");
     t2.setAttribute("text-anchor", "middle");
     t2.setAttribute("font-size", "11.5");
-    t2.setAttribute("fill", "#4F5D6B");
+    t2.setAttribute("fill", "var(--color-text-secondary)");
     t2.textContent = s.bot;
     svg.appendChild(t2);
 
@@ -86,13 +86,13 @@ function buildPipelineSvg() {
       line.setAttribute("y1", "58");
       line.setAttribute("x2", String(x2 - 8));
       line.setAttribute("y2", "58");
-      line.setAttribute("stroke", "#4F5D6B");
+      line.setAttribute("stroke", "var(--color-text-secondary)");
       line.setAttribute("stroke-width", "1.5");
       svg.appendChild(line);
 
       const arrow = document.createElementNS(SVG_NS, "polygon");
       arrow.setAttribute("points", `${x2 - 8},53 ${x2 - 2},58 ${x2 - 8},63`);
-      arrow.setAttribute("fill", "#4F5D6B");
+      arrow.setAttribute("fill", "var(--color-text-secondary)");
       svg.appendChild(arrow);
     }
   }
@@ -146,7 +146,7 @@ export async function renderOverview(container) {
   const leak = d.leakage_comparison;
   const activeClf = (d.active_models && d.active_models.classifier) || "custom_cnn";
 
-  // 1. Four-sentence dynamic abstract (Source Serif 4, zero hard-coded numbers)
+  // 1. Four-sentence dynamic abstract (Mona Sans 28px line-height prose, zero hard-coded numbers)
   const sentences = [];
   if (ds && splits) {
     sentences.push(

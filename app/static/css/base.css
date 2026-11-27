@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NeuroScan AI — Base Reset, Typography, Focus, Landmarks & Reduced Motion
+   NeuroScan AI — InternDicom Base Typography, Landmarks, WCAG 2.2 AA Focus
    ========================================================================== */
 
 *,
@@ -9,19 +9,21 @@
 }
 
 html {
-  font-size: 14px;
-  background-color: var(--paper);
-  color: var(--ink);
+  font-size: var(--font-size-xl);
+  background-color: var(--color-surface-strong);
+  color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: var(--text-14);
+  font-size: var(--font-size-xl);
+  font-weight: 400;
   line-height: 1.55;
-  color: var(--ink);
-  background-color: var(--paper);
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-strong);
   min-height: 100vh;
 }
 
@@ -30,25 +32,26 @@ h1, h2, h3, h4, p, ul, ol, dl, dd, figure {
 }
 
 h1 {
-  font-size: var(--text-28);
-  line-height: 1.2;
+  font-size: var(--font-size-4xl);
+  line-height: 1.25;
   font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--ink);
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
 }
 
 h2 {
-  font-size: var(--text-20);
+  font-size: var(--font-size-3xl);
   line-height: 1.3;
   font-weight: 600;
-  color: var(--ink);
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
 }
 
 h3 {
-  font-size: var(--text-16);
+  font-size: var(--font-size-2xl);
   line-height: 1.35;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--color-text-primary);
 }
 
 p, li {
@@ -56,26 +59,27 @@ p, li {
 }
 
 a {
-  color: var(--accent);
+  color: var(--color-accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
+  transition: color var(--motion-fast) var(--ease-standard);
 }
 
 a:hover {
-  color: var(--accent-hover);
+  color: var(--color-accent-hover);
 }
 
 code, pre {
   font-family: var(--font-mono);
-  font-size: var(--text-12);
+  font-size: var(--font-size-sm);
 }
 
 code {
-  background-color: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-control);
-  padding: 1px 4px;
-  color: var(--ink);
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+  color: var(--color-accent-hover);
 }
 
 .num,
@@ -86,15 +90,15 @@ table th.num,
 }
 
 .serif-prose {
-  font-family: var(--font-serif);
-  font-size: 15px;
-  line-height: 1.68;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-prose);
   max-width: var(--prose-max);
-  color: var(--ink);
+  color: var(--color-text-primary);
 }
 
 .muted {
-  color: var(--ink-muted);
+  color: var(--color-text-secondary);
 }
 
 .sr-only {
@@ -114,22 +118,33 @@ table th.num,
   left: -9999px;
   top: 0;
   z-index: 200;
-  background: var(--accent);
-  color: #FFFFFF;
-  padding: 8px 16px;
-  font-size: var(--text-13);
-  font-weight: 500;
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-md);
+  font-weight: 600;
   text-decoration: none;
 }
 
 .skip-link:focus {
-  left: 8px;
-  top: 8px;
+  left: var(--space-3);
+  top: var(--space-3);
 }
 
+/* WCAG 2.2 AA Focus Appearance & Focus Not Obscured */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+section[id],
+button,
+a,
+input,
+select,
+[tabindex] {
+  scroll-margin-top: calc(var(--topbar-h) + var(--space-5));
 }
 
 button,
@@ -143,6 +158,25 @@ textarea {
 
 .hidden {
   display: none !important;
+}
+
+/* Subtle dark scrollbars for workstation strips and tables */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-surface-strong);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-tertiary);
 }
 
 @media (prefers-reduced-motion: reduce) {

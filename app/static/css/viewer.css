@@ -1,133 +1,140 @@
 /* ==========================================================================
-   NeuroScan AI — Analysis Workstation & Dark Reading-Room Viewer (#0C0F12)
-   3-Region Layout: 280px Study List | 1fr Dark Viewer | 340px Findings Panel
+   NeuroScan AI — InternDicom Precision DICOM Workstation Layout & Viewer
+   3-Region Dark Layout: 280px Study Browser | #000000 Viewport | 340px Findings
    ========================================================================== */
 
 .workstation {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 340px;
-  gap: var(--space-3);
+  grid-template-columns: 284px minmax(0, 1fr) 348px;
+  gap: var(--space-5);
   align-items: start;
   min-height: calc(100vh - var(--topbar-h) - 32px);
 }
 
-/* Left Region: Study Source List */
+/* Left Region: Study Source Browser */
 .study-panel {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-panel);
-  padding: var(--space-3);
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .study-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 460px;
+  gap: var(--space-2);
+  max-height: 480px;
   overflow-y: auto;
 }
 
 .study-item {
   display: grid;
   grid-template-columns: 44px 1fr;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-items: center;
   width: 100%;
   text-align: left;
-  padding: 6px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-control);
-  background: var(--panel);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard),
+              border-color var(--motion-fast) var(--ease-standard);
 }
 
-.study-item:hover {
-  background: var(--paper);
-  border-color: var(--rule-strong);
+.study-item:hover:not(:disabled) {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border-strong);
 }
 
 .study-item.is-active {
-  border-color: var(--accent);
-  background: var(--accent-tint);
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+}
+
+.study-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .study-thumb {
   width: 44px;
   height: 44px;
   object-fit: cover;
-  background: var(--viewer-bg);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-control);
+  background: var(--color-surface-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
   display: block;
 }
 
 .study-title {
-  font-size: var(--text-13);
+  font-size: var(--font-size-md);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--color-text-primary);
   line-height: 1.25;
 }
 
 .study-meta {
-  font-size: var(--text-12);
-  color: var(--ink-muted);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
   margin-top: 2px;
 }
 
-/* Centre Region: Dark Radiological Viewer Shell (light toolbar + #0C0F12 viewport) */
+/* Centre Region: Precision DICOM Toolbar + Pure #000000 Viewport Well */
 .viewer-column {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .viewer-toolbar {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-panel);
-  padding: 8px 12px;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .viewer-toolbar-group {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
 .viewer-controls-row {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-panel);
-  padding: 8px 12px;
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-5);
   display: grid;
   grid-template-columns: repeat(3, minmax(120px, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-5);
   align-items: center;
 }
 
 .viewer-well {
-  background: var(--viewer-bg);
-  border: 1px solid var(--viewer-rule);
-  border-radius: var(--radius-panel);
-  padding: var(--space-3);
-  color: var(--viewer-ink);
+  background: var(--color-surface-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  color: var(--color-text-primary);
   position: relative;
 }
 
 .viewer-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .viewer-grid.is-single {
@@ -135,9 +142,9 @@
 }
 
 .viewer-pane {
-  background: var(--viewer-surface);
-  border: 1px solid var(--viewer-rule);
-  border-radius: var(--radius-control);
+  background: var(--color-surface-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -147,11 +154,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--viewer-rule);
-  font-size: var(--text-12);
-  color: var(--viewer-ink);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-panel);
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
 }
 
 .viewer-pane-stage {
@@ -160,7 +168,7 @@
   aspect-ratio: 1 / 1;
   max-height: 460px;
   overflow: hidden;
-  background: var(--viewer-bg);
+  background: var(--color-surface-base);
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -189,42 +197,45 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: var(--space-2);
-  color: var(--viewer-muted);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  padding: var(--space-8);
 }
 
 .viewer-hud {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--viewer-rule);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-5);
   flex-wrap: wrap;
-  font-size: var(--text-12);
-  color: var(--viewer-muted);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .viewer-legend {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-5);
   flex-wrap: wrap;
+  font-family: var(--font-sans);
 }
 
 .legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--viewer-ink);
+  gap: var(--space-2);
+  color: var(--color-text-primary);
 }
 
 .legend-swatch {
   width: 12px;
   height: 3px;
+  border-radius: var(--radius-pill);
   display: inline-block;
 }
 
@@ -234,28 +245,29 @@
 .colorbar-strip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .colorbar-canvas {
-  width: 72px;
+  width: 76px;
   height: 8px;
-  border: 1px solid var(--viewer-rule);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 2px;
   display: block;
 }
 
 .scale-bar-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--viewer-ink);
+  gap: var(--space-2);
+  color: var(--color-text-primary);
 }
 
 .scale-bar-line {
   height: 2px;
-  background: var(--viewer-ink);
-  border-left: 1px solid var(--viewer-ink);
-  border-right: 1px solid var(--viewer-ink);
+  background: var(--color-accent);
+  border-left: 1px solid var(--color-text-primary);
+  border-right: 1px solid var(--color-text-primary);
 }
 
 /* Shortcuts Popover */
@@ -266,22 +278,23 @@
 .shortcuts-popover {
   position: absolute;
   right: 0;
-  top: calc(100% + 6px);
-  width: 280px;
-  background: var(--panel);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-panel);
-  padding: var(--space-3);
+  top: calc(100% + var(--space-2));
+  width: 290px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-5);
   z-index: 80;
-  color: var(--ink);
-  font-size: var(--text-12);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
 }
 
 .shortcut-row {
   display: flex;
   justify-content: space-between;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--rule);
+  align-items: center;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .shortcut-row:last-child {
@@ -290,55 +303,64 @@
 
 kbd {
   font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 1px 5px;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-control);
-  background: var(--paper);
+  font-size: var(--font-size-xs);
+  padding: 2px 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-strong);
+  color: var(--color-accent-hover);
 }
 
 /* Slice Strip for Patient Case Mode */
 .slice-strip-bar {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-panel);
-  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-5);
 }
 
 .slice-strip-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  font-size: var(--text-12);
-  color: var(--ink-muted);
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
 .slice-strip {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding-bottom: var(--space-1);
 }
 
 .slice-chip {
   flex: 0 0 auto;
-  width: 66px;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-control);
-  background: var(--panel);
-  padding: 3px;
+  width: 68px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  padding: var(--space-1);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
+  transition: border-color var(--motion-fast) var(--ease-standard),
+              background-color var(--motion-fast) var(--ease-standard);
+}
+
+.slice-chip:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-subtle);
 }
 
 .slice-chip.is-active {
-  border-color: var(--accent);
-  outline: 2px solid var(--accent);
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+  outline: 2px solid var(--color-accent);
   outline-offset: -1px;
 }
 
@@ -346,44 +368,45 @@ kbd {
   width: 56px;
   height: 56px;
   object-fit: cover;
-  background: var(--viewer-bg);
+  background: var(--color-surface-base);
+  border-radius: 4px;
   display: block;
 }
 
 .slice-chip-bar {
   width: 100%;
   height: 4px;
-  border-radius: 1px;
-  background: var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
 }
 
-.slice-chip-bar.cls-meningioma { background: #0F5C7A; }
-.slice-chip-bar.cls-glioma { background: #6A4C93; }
-.slice-chip-bar.cls-pituitary { background: #1E7B4F; }
-.slice-chip-bar.is-unsure { background: var(--warn); }
-.slice-chip-bar.is-rejected { background: var(--bad); }
+.slice-chip-bar.cls-meningioma { background: var(--color-accent); }
+.slice-chip-bar.cls-glioma { background: var(--chart-4); }
+.slice-chip-bar.cls-pituitary { background: var(--color-ok); }
+.slice-chip-bar.is-unsure { background: var(--color-warn); }
+.slice-chip-bar.is-rejected { background: var(--color-bad); }
 
 .slice-chip-label {
-  font-size: 11px;
-  color: var(--ink);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* Right Region: Findings Panel (340px) */
+/* Right Region: Findings Inspector Panel (348px) */
 .findings-panel {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-panel);
-  padding: var(--space-3);
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-5);
 }
 
 .finding-block {
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--rule);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .finding-block:last-child {
@@ -392,45 +415,46 @@ kbd {
 }
 
 .finding-title {
-  font-size: var(--text-13);
+  font-size: var(--font-size-md);
   font-weight: 600;
-  color: var(--ink);
-  margin-bottom: var(--space-2);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-3);
 }
 
 .verdict-class {
-  font-size: var(--text-20);
+  font-size: var(--font-size-3xl);
   font-weight: 600;
-  color: var(--ink);
-  margin-top: var(--space-2);
+  color: var(--color-text-primary);
+  margin-top: var(--space-3);
+  letter-spacing: -0.015em;
 }
 
 .evidence-note {
-  margin-top: var(--space-2);
-  padding: 8px 10px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-control);
-  background: var(--paper);
-  font-size: var(--text-12);
-  color: var(--ink);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
 }
 
 .upload-errors-list {
-  margin-top: var(--space-2);
-  padding-left: 16px;
-  font-size: var(--text-12);
-  color: var(--bad);
+  margin-top: var(--space-3);
+  padding-left: var(--space-5);
+  font-size: var(--font-size-sm);
+  color: var(--color-bad);
 }
 
 @media (max-width: 1200px) {
   .workstation {
-    grid-template-columns: 250px minmax(0, 1fr) 310px;
+    grid-template-columns: 256px minmax(0, 1fr) 316px;
   }
 }
 
 @media (max-width: 1024px) {
   .workstation {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 248px minmax(0, 1fr);
   }
   .findings-panel {
     grid-column: 1 / -1;

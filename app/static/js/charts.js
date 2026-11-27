@@ -1,7 +1,8 @@
 /* ==========================================================================
-   NeuroScan AI — Zero-Library Native SVG Chart Builders
-   Accessible (<title>, <desc>, role="img"), labelled axes with units,
-   tabular numbers, and a "View as table" toggle wrapper for every chart.
+   NeuroScan AI — Zero-Library Native SVG Chart Builders (InternDicom Dark)
+   Uses semantic CSS tokens (var(--...)) exclusively for axes, text, gridlines,
+   and dark-calibrated clinical series. Accessible (<title>, <desc>, role="img")
+   with a keyboard-operable "View as table" toggle wrapper on every chart.
    ========================================================================== */
 
 import { clearChildren, createButton, createDataTable, el } from "/static/js/ui.js";
@@ -9,12 +10,12 @@ import { clearChildren, createButton, createDataTable, el } from "/static/js/ui.
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export const CHART_COLORS = [
-  "#0F5C7A", // primary accent slate-teal
-  "#A15C07", // muted clinical amber
-  "#1E7B4F", // muted forest green
-  "#6A4C93", // muted violet
-  "#A32A2A", // muted brick red
-  "#4F5D6B", // neutral slate
+  "var(--chart-1)", // Clinical cyan (#38BDF8)
+  "var(--chart-2)", // Precision amber (#FBBF24)
+  "var(--chart-3)", // Emerald (#34D399)
+  "var(--chart-4)", // Soft violet (#C084FC)
+  "var(--chart-5)", // Clinical coral-red (#F87171)
+  "var(--chart-6)", // Neutral slate (#9BA8BC)
 ];
 
 function svgEl(tag, attrs = {}, text = null) {
@@ -89,7 +90,6 @@ export function createChartFigure({ title, caption, svg, tableConfig, extraActio
 
 /**
  * Grouped bar chart with 95% CI whisker error bars.
- * groups: [{ label, items: [{ series, value, lower, upper }] }]
  */
 export function barWithErrorBars({
   title,
@@ -102,30 +102,27 @@ export function barWithErrorBars({
   yFmt = (v) => `${v.toFixed(0)}%`,
 }) {
   const W = 680;
-  const H = 290;
-  const m = { top: 34, right: 20, bottom: 52, left: 58 };
+  const H = 304;
+  const m = { top: 48, right: 20, bottom: 52, left: 58 };
   const pw = W - m.left - m.right;
   const ph = H - m.top - m.bottom;
 
   const svg = makeBaseSvg(W, H, title, desc);
   const yScale = (v) => m.top + ph - ((v - yMin) / Math.max(1e-6, yMax - yMin)) * ph;
 
-  // Grid & Y ticks
   const ticks = 5;
   for (let i = 0; i <= ticks; i++) {
     const val = yMin + ((yMax - yMin) * i) / ticks;
     const y = yScale(val);
-    svg.appendChild(svgEl("line", { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: "#E4E7EB", "stroke-width": 1 }));
+    svg.appendChild(svgEl("line", { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: "var(--chart-grid)", "stroke-width": 1 }));
     svg.appendChild(
-      svgEl("text", { x: m.left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#4F5D6B" }, yFmt(val))
+      svgEl("text", { x: m.left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--color-text-secondary)" }, yFmt(val))
     );
   }
 
-  // Axes
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
 
-  // Y axis label
   svg.appendChild(
     svgEl(
       "text",
@@ -135,25 +132,23 @@ export function barWithErrorBars({
         transform: `rotate(-90 16 ${m.top + ph / 2})`,
         "text-anchor": "middle",
         "font-size": 11,
-        fill: "#4F5D6B",
+        fill: "var(--color-text-secondary)",
       },
       yLabel
     )
   );
 
-  // Legend
   let lx = m.left;
   seriesNames.forEach((sName, idx) => {
     const col = CHART_COLORS[idx % CHART_COLORS.length];
-    svg.appendChild(svgEl("rect", { x: lx, y: 10, width: 12, height: 10, fill: col, rx: 1 }));
-    svg.appendChild(svgEl("text", { x: lx + 16, y: 19, "font-size": 11, fill: "#16202A" }, sName));
+    svg.appendChild(svgEl("rect", { x: lx, y: 10, width: 12, height: 10, fill: col, rx: 2 }));
+    svg.appendChild(svgEl("text", { x: lx + 16, y: 19, "font-size": 11, fill: "var(--color-text-primary)" }, sName));
     lx += Math.max(96, sName.length * 7 + 32);
   });
 
-  // Bars + CI whiskers
   const groupW = pw / Math.max(1, groups.length);
   const innerPad = 14;
-  const barGap = 6;
+  const barGap = 8;
   const nSeries = Math.max(1, seriesNames.length);
   const barW = Math.min(46, Math.max(14, (groupW - innerPad * 2 - barGap * (nSeries - 1)) / nSeries));
 
@@ -168,15 +163,15 @@ export function barWithErrorBars({
       const bh = Math.max(0, m.top + ph - by);
       const col = CHART_COLORS[si % CHART_COLORS.length];
 
-      svg.appendChild(svgEl("rect", { x: bx, y: by, width: barW, height: bh, fill: col, rx: 1 }));
+      svg.appendChild(svgEl("rect", { x: bx, y: by, width: barW, height: bh, fill: col, rx: 3 }));
 
       if (item.lower !== null && item.lower !== undefined && item.upper !== null && item.upper !== undefined) {
         const yLo = yScale(Math.max(yMin, item.lower));
         const yHi = yScale(Math.min(yMax, item.upper));
         const cx = bx + barW / 2;
-        svg.appendChild(svgEl("line", { x1: cx, y1: yLo, x2: cx, y2: yHi, stroke: "#16202A", "stroke-width": 1.4 }));
-        svg.appendChild(svgEl("line", { x1: cx - 5, y1: yLo, x2: cx + 5, y2: yLo, stroke: "#16202A", "stroke-width": 1.4 }));
-        svg.appendChild(svgEl("line", { x1: cx - 5, y1: yHi, x2: cx + 5, y2: yHi, stroke: "#16202A", "stroke-width": 1.4 }));
+        svg.appendChild(svgEl("line", { x1: cx, y1: yLo, x2: cx, y2: yHi, stroke: "var(--color-text-primary)", "stroke-width": 1.4 }));
+        svg.appendChild(svgEl("line", { x1: cx - 5, y1: yLo, x2: cx + 5, y2: yLo, stroke: "var(--color-text-primary)", "stroke-width": 1.4 }));
+        svg.appendChild(svgEl("line", { x1: cx - 5, y1: yHi, x2: cx + 5, y2: yHi, stroke: "var(--color-text-primary)", "stroke-width": 1.4 }));
       }
 
       svg.appendChild(
@@ -184,11 +179,11 @@ export function barWithErrorBars({
           "text",
           {
             x: bx + barW / 2,
-            y: Math.max(m.top + 10, (item.upper !== undefined && item.upper !== null ? yScale(Math.min(yMax, item.upper)) : by) - 6),
+            y: Math.max(28, (item.upper !== undefined && item.upper !== null ? yScale(Math.min(yMax, item.upper)) : by) - 8),
             "text-anchor": "middle",
             "font-size": 10.5,
             "font-weight": 600,
-            fill: "#16202A",
+            fill: "var(--color-text-primary)",
           },
           `${item.value.toFixed(1)}%`
         )
@@ -198,7 +193,7 @@ export function barWithErrorBars({
     svg.appendChild(
       svgEl(
         "text",
-        { x: gx + groupW / 2, y: m.top + ph + 20, "text-anchor": "middle", "font-size": 11.5, fill: "#16202A" },
+        { x: gx + groupW / 2, y: m.top + ph + 20, "text-anchor": "middle", "font-size": 11.5, fill: "var(--color-text-primary)" },
         g.label
       )
     );
@@ -209,7 +204,6 @@ export function barWithErrorBars({
 
 /**
  * Multi-series line chart with optional confidence bands and vertical marker.
- * series: [{ name, color?, dashed?, points: [{ x, y, yLow?, yHigh? }] }]
  */
 export function lineChart({
   title,
@@ -247,16 +241,14 @@ export function lineChart({
 
   const svg = makeBaseSvg(W, H, title, desc);
 
-  // Y grid & ticks
   const yTicks = compact ? 4 : 5;
   for (let i = 0; i <= yTicks; i++) {
     const val = yMin + (spanY * i) / yTicks;
     const y = sy(val);
-    svg.appendChild(svgEl("line", { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: "#E4E7EB", "stroke-width": 1 }));
-    svg.appendChild(svgEl("text", { x: m.left - 6, y: y + 3.5, "text-anchor": "end", "font-size": compact ? 10 : 11, fill: "#4F5D6B" }, yFmt(val)));
+    svg.appendChild(svgEl("line", { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: "var(--chart-grid)", "stroke-width": 1 }));
+    svg.appendChild(svgEl("text", { x: m.left - 6, y: y + 3.5, "text-anchor": "end", "font-size": compact ? 10 : 11, fill: "var(--color-text-secondary)" }, yFmt(val)));
   }
 
-  // X ticks
   const xTickVals =
     Array.isArray(xTicksOverride) && xTicksOverride.length
       ? xTicksOverride
@@ -264,17 +256,16 @@ export function lineChart({
 
   for (const xv of xTickVals) {
     const x = sx(xv);
-    svg.appendChild(svgEl("line", { x1: x, y1: m.top + ph, x2: x, y2: m.top + ph + 4, stroke: "#B9C1C9", "stroke-width": 1 }));
-    svg.appendChild(svgEl("text", { x, y: m.top + ph + 16, "text-anchor": "middle", "font-size": compact ? 10 : 11, fill: "#4F5D6B" }, xFmt(xv)));
+    svg.appendChild(svgEl("line", { x1: x, y1: m.top + ph, x2: x, y2: m.top + ph + 4, stroke: "var(--chart-axis)", "stroke-width": 1 }));
+    svg.appendChild(svgEl("text", { x, y: m.top + ph + 16, "text-anchor": "middle", "font-size": compact ? 10 : 11, fill: "var(--color-text-secondary)" }, xFmt(xv)));
   }
 
-  // Axes
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
 
   if (xLabel) {
     svg.appendChild(
-      svgEl("text", { x: m.left + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": compact ? 10.5 : 11.5, fill: "#4F5D6B" }, xLabel)
+      svgEl("text", { x: m.left + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": compact ? 10.5 : 11.5, fill: "var(--color-text-secondary)" }, xLabel)
     );
   }
   if (yLabel) {
@@ -287,38 +278,35 @@ export function lineChart({
           transform: `rotate(-90 13 ${m.top + ph / 2})`,
           "text-anchor": "middle",
           "font-size": compact ? 10.5 : 11.5,
-          fill: "#4F5D6B",
+          fill: "var(--color-text-secondary)",
         },
         yLabel
       )
     );
   }
 
-  // Optional vertical threshold marker
   if (vLine && vLine.x !== null && vLine.x !== undefined) {
     const vx = sx(vLine.x);
     svg.appendChild(
-      svgEl("line", { x1: vx, y1: m.top, x2: vx, y2: m.top + ph, stroke: "#A32A2A", "stroke-width": 1.2, "stroke-dasharray": "4 3" })
+      svgEl("line", { x1: vx, y1: m.top, x2: vx, y2: m.top + ph, stroke: "var(--color-bad)", "stroke-width": 1.3, "stroke-dasharray": "4 3" })
     );
     if (vLine.label) {
       svg.appendChild(
-        svgEl("text", { x: Math.min(W - m.right - 4, vx + 4), y: m.top + 12, "font-size": 10, fill: "#A32A2A", "font-weight": 600 }, vLine.label)
+        svgEl("text", { x: Math.min(W - m.right - 4, vx + 5), y: m.top + 12, "font-size": 10, fill: "var(--color-bad)", "font-weight": 600 }, vLine.label)
       );
     }
   }
 
-  // Confidence bands + lines
   series.forEach((s, idx) => {
     const col = s.color || CHART_COLORS[idx % CHART_COLORS.length];
     const pts = (s.points || []).filter((p) => p.y !== null && p.y !== undefined);
     if (!pts.length) return;
 
-    // Optional shaded confidence band
     const hasBand = pts.every((p) => p.yLow !== undefined && p.yHigh !== undefined);
     if (hasBand) {
       const upper = pts.map((p) => `${sx(p.x).toFixed(1)},${sy(p.yHigh).toFixed(1)}`).join(" ");
       const lower = [...pts].reverse().map((p) => `${sx(p.x).toFixed(1)},${sy(p.yLow).toFixed(1)}`).join(" ");
-      svg.appendChild(svgEl("polygon", { points: `${upper} ${lower}`, fill: col, "fill-opacity": 0.14 }));
+      svg.appendChild(svgEl("polygon", { points: `${upper} ${lower}`, fill: col, "fill-opacity": 0.16 }));
     }
 
     const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
@@ -327,19 +315,18 @@ export function lineChart({
         d,
         fill: "none",
         stroke: col,
-        "stroke-width": compact ? 1.8 : 2,
+        "stroke-width": compact ? 2 : 2.2,
         "stroke-dasharray": s.dashed ? "5 3" : null,
       })
     );
 
     if (pts.length <= 12) {
       for (const p of pts) {
-        svg.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: compact ? 2.8 : 3.2, fill: col }));
+        svg.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: compact ? 3 : 3.4, fill: col }));
       }
     }
   });
 
-  // Compact top legend
   let lx = m.left;
   let ly = 14;
   series.forEach((s, idx) => {
@@ -350,7 +337,7 @@ export function lineChart({
       ly += 13;
     }
     svg.appendChild(svgEl("line", { x1: lx, y1: ly - 3, x2: lx + 12, y2: ly - 3, stroke: col, "stroke-width": 2.2, "stroke-dasharray": s.dashed ? "4 2" : null }));
-    svg.appendChild(svgEl("text", { x: lx + 16, y: ly, "font-size": compact ? 10 : 10.5, fill: "#16202A" }, s.name));
+    svg.appendChild(svgEl("text", { x: lx + 16, y: ly, "font-size": compact ? 10 : 10.5, fill: "var(--color-text-primary)" }, s.name));
     lx += labelW;
   });
 
@@ -359,7 +346,6 @@ export function lineChart({
 
 /**
  * Box plot with overlaid individual fold points.
- * series: [{ label, values: [number, ...] }] (values in 0..100%)
  */
 export function boxPlot({ title, desc, series, yLabel = "Accuracy / F1 (%)", yMin = 50, yMax = 100 }) {
   const W = 620;
@@ -374,14 +360,14 @@ export function boxPlot({ title, desc, series, yLabel = "Accuracy / F1 (%)", yMi
   for (let i = 0; i <= 5; i++) {
     const val = yMin + ((yMax - yMin) * i) / 5;
     const y = sy(val);
-    svg.appendChild(svgEl("line", { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: "#E4E7EB", "stroke-width": 1 }));
-    svg.appendChild(svgEl("text", { x: m.left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#4F5D6B" }, `${val.toFixed(0)}%`));
+    svg.appendChild(svgEl("line", { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: "var(--chart-grid)", "stroke-width": 1 }));
+    svg.appendChild(svgEl("text", { x: m.left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--color-text-secondary)" }, `${val.toFixed(0)}%`));
   }
 
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
   svg.appendChild(
-    svgEl("text", { x: 15, y: m.top + ph / 2, transform: `rotate(-90 15 ${m.top + ph / 2})`, "text-anchor": "middle", "font-size": 11, fill: "#4F5D6B" }, yLabel)
+    svgEl("text", { x: 15, y: m.top + ph / 2, transform: `rotate(-90 15 ${m.top + ph / 2})`, "text-anchor": "middle", "font-size": 11, fill: "var(--color-text-secondary)" }, yLabel)
   );
 
   function quantile(sorted, q) {
@@ -407,12 +393,10 @@ export function boxPlot({ title, desc, series, yLabel = "Accuracy / F1 (%)", yMi
     const med = quantile(vals, 0.5);
     const q3 = quantile(vals, 0.75);
 
-    // Whisker line + caps
-    svg.appendChild(svgEl("line", { x1: cx, y1: sy(vMin), x2: cx, y2: sy(vMax), stroke: col, "stroke-width": 1.5 }));
-    svg.appendChild(svgEl("line", { x1: cx - 10, y1: sy(vMin), x2: cx + 10, y2: sy(vMin), stroke: col, "stroke-width": 1.5 }));
-    svg.appendChild(svgEl("line", { x1: cx - 10, y1: sy(vMax), x2: cx + 10, y2: sy(vMax), stroke: col, "stroke-width": 1.5 }));
+    svg.appendChild(svgEl("line", { x1: cx, y1: sy(vMin), x2: cx, y2: sy(vMax), stroke: col, "stroke-width": 1.6 }));
+    svg.appendChild(svgEl("line", { x1: cx - 10, y1: sy(vMin), x2: cx + 10, y2: sy(vMin), stroke: col, "stroke-width": 1.6 }));
+    svg.appendChild(svgEl("line", { x1: cx - 10, y1: sy(vMax), x2: cx + 10, y2: sy(vMax), stroke: col, "stroke-width": 1.6 }));
 
-    // IQR box
     const yTop = sy(q3);
     const yBot = sy(q1);
     svg.appendChild(
@@ -421,30 +405,29 @@ export function boxPlot({ title, desc, series, yLabel = "Accuracy / F1 (%)", yMi
         y: yTop,
         width: boxW,
         height: Math.max(2, yBot - yTop),
-        fill: "#EAF3F7",
+        fill: "var(--color-surface-elevated)",
         stroke: col,
         "stroke-width": 1.6,
-        rx: 2,
+        rx: 4,
       })
     );
 
-    // Median line
-    svg.appendChild(svgEl("line", { x1: cx - boxW / 2, y1: sy(med), x2: cx + boxW / 2, y2: sy(med), stroke: "#16202A", "stroke-width": 2 }));
+    svg.appendChild(svgEl("line", { x1: cx - boxW / 2, y1: sy(med), x2: cx + boxW / 2, y2: sy(med), stroke: "var(--color-text-primary)", "stroke-width": 2 }));
 
-    // Individual fold points (slight deterministic horizontal spread)
     vals.forEach((v, vi) => {
       const jitter = ((vi % 3) - 1) * 7;
-      svg.appendChild(svgEl("circle", { cx: cx + jitter, cy: sy(v), r: 3.5, fill: col, stroke: "#FFFFFF", "stroke-width": 1 }));
+      svg.appendChild(svgEl("circle", { cx: cx + jitter, cy: sy(v), r: 3.6, fill: col, stroke: "var(--color-surface-panel)", "stroke-width": 1.2 }));
     });
 
-    svg.appendChild(svgEl("text", { x: cx, y: m.top + ph + 20, "text-anchor": "middle", "font-size": 11.5, fill: "#16202A" }, s.label));
+    svg.appendChild(svgEl("text", { x: cx, y: m.top + ph + 20, "text-anchor": "middle", "font-size": 11.5, fill: "var(--color-text-primary)" }, s.label));
   });
 
   return svg;
 }
 
 /**
- * Confusion Matrix Heat-Matrix SVG (counts or row-normalized %).
+ * Confusion Matrix Heat-Matrix SVG (dark obsidian to deep clinical cyan;
+ * WCAG 2.2 AA contrast >= 5.3:1 for primary ink on every cell).
  */
 export function heatMatrix({ title, desc, labels, matrix, normalized = false }) {
   const n = labels.length;
@@ -455,9 +438,8 @@ export function heatMatrix({ title, desc, labels, matrix, normalized = false }) 
 
   const svg = makeBaseSvg(W, H, title, desc);
 
-  // Header labels
   svg.appendChild(
-    svgEl("text", { x: m.left + (n * cell) / 2, y: 16, "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, fill: "#4F5D6B" }, "Predicted class")
+    svgEl("text", { x: m.left + (n * cell) / 2, y: 16, "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, fill: "var(--color-text-secondary)" }, "Predicted class")
   );
   svg.appendChild(
     svgEl(
@@ -469,7 +451,7 @@ export function heatMatrix({ title, desc, labels, matrix, normalized = false }) 
         "text-anchor": "middle",
         "font-size": 11.5,
         "font-weight": 600,
-        fill: "#4F5D6B",
+        fill: "var(--color-text-secondary)",
       },
       "True class"
     )
@@ -477,34 +459,33 @@ export function heatMatrix({ title, desc, labels, matrix, normalized = false }) 
 
   for (let c = 0; c < n; c++) {
     svg.appendChild(
-      svgEl("text", { x: m.left + c * cell + cell / 2, y: m.top - 8, "text-anchor": "middle", "font-size": 11.5, fill: "#16202A" }, labels[c])
+      svgEl("text", { x: m.left + c * cell + cell / 2, y: m.top - 8, "text-anchor": "middle", "font-size": 11.5, fill: "var(--color-text-primary)" }, labels[c])
     );
   }
 
   for (let r = 0; r < n; r++) {
     const rowSum = matrix[r].reduce((a, b) => a + Number(b), 0) || 1;
     svg.appendChild(
-      svgEl("text", { x: m.left - 10, y: m.top + r * cell + cell / 2 + 4, "text-anchor": "end", "font-size": 11.5, fill: "#16202A" }, labels[r])
+      svgEl("text", { x: m.left - 10, y: m.top + r * cell + cell / 2 + 4, "text-anchor": "end", "font-size": 11.5, fill: "var(--color-text-primary)" }, labels[r])
     );
 
     for (let c = 0; c < n; c++) {
       const rawVal = Number(matrix[r][c]);
       const frac = normalized ? rawVal : rawVal / rowSum;
-      // Interpolate white (#F4F7FA) to clinical accent (#0F5C7A)
       const t = Math.max(0, Math.min(1, frac));
-      const rr = Math.round(244 + (15 - 244) * t);
-      const gg = Math.round(247 + (92 - 247) * t);
-      const bb = Math.round(250 + (122 - 250) * t);
+      // Obsidian #0F141D (15,20,29) -> Deep Clinical Cyan #0369A1 (3,105,161)
+      const rr = Math.round(15 + (3 - 15) * t);
+      const gg = Math.round(20 + (105 - 20) * t);
+      const bb = Math.round(29 + (161 - 29) * t);
       const fill = `rgb(${rr},${gg},${bb})`;
-      const ink = t > 0.52 ? "#FFFFFF" : "#16202A";
 
       const x = m.left + c * cell;
       const y = m.top + r * cell;
-      svg.appendChild(svgEl("rect", { x, y, width: cell - 2, height: cell - 2, fill, stroke: "#D9DDE1", "stroke-width": 1, rx: 2 }));
+      svg.appendChild(svgEl("rect", { x, y, width: cell - 3, height: cell - 3, fill, stroke: "var(--color-border-subtle)", "stroke-width": 1, rx: 6 }));
 
       const mainText = normalized ? `${(rawVal * 100).toFixed(1)}%` : String(rawVal);
       svg.appendChild(
-        svgEl("text", { x: x + (cell - 2) / 2, y: y + (cell - 2) / 2 + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: ink }, mainText)
+        svgEl("text", { x: x + (cell - 3) / 2, y: y + (cell - 3) / 2 + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: "var(--color-text-primary)" }, mainText)
       );
     }
   }
@@ -528,18 +509,16 @@ export function reliabilityDiagram({ title, desc, binsBefore, binsAfter }) {
 
   for (let i = 0; i <= 5; i++) {
     const v = i / 5;
-    svg.appendChild(svgEl("line", { x1: m.left, y1: sy(v), x2: W - m.right, y2: sy(v), stroke: "#E4E7EB", "stroke-width": 1 }));
-    svg.appendChild(svgEl("text", { x: m.left - 8, y: sy(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#4F5D6B" }, `${Math.round(v * 100)}%`));
-    svg.appendChild(svgEl("text", { x: sx(v), y: m.top + ph + 16, "text-anchor": "middle", "font-size": 11, fill: "#4F5D6B" }, `${Math.round(v * 100)}%`));
+    svg.appendChild(svgEl("line", { x1: m.left, y1: sy(v), x2: W - m.right, y2: sy(v), stroke: "var(--chart-grid)", "stroke-width": 1 }));
+    svg.appendChild(svgEl("text", { x: m.left - 8, y: sy(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--color-text-secondary)" }, `${Math.round(v * 100)}%`));
+    svg.appendChild(svgEl("text", { x: sx(v), y: m.top + ph + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--color-text-secondary)" }, `${Math.round(v * 100)}%`));
   }
 
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
 
-  // Diagonal perfect calibration line
-  svg.appendChild(svgEl("line", { x1: sx(0), y1: sy(0), x2: sx(1), y2: sy(1), stroke: "#4F5D6B", "stroke-width": 1.3, "stroke-dasharray": "5 4" }));
+  svg.appendChild(svgEl("line", { x1: sx(0), y1: sy(0), x2: sx(1), y2: sy(1), stroke: "var(--color-text-secondary)", "stroke-width": 1.3, "stroke-dasharray": "5 4" }));
 
-  // Bars per bin (before = amber/outline, after = teal solid)
   const nBins = Math.max(binsBefore.length, binsAfter.length, 1);
   const binW = pw / nBins;
   const subW = Math.max(4, binW * 0.42);
@@ -550,26 +529,25 @@ export function reliabilityDiagram({ title, desc, binsBefore, binsAfter }) {
     const bx = m.left + i * binW + binW * 0.08;
     if (b0 && b0.count > 0 && b0.accuracy !== null) {
       const y = sy(b0.accuracy);
-      svg.appendChild(svgEl("rect", { x: bx, y, width: subW, height: Math.max(0, m.top + ph - y), fill: "#A15C07", "fill-opacity": 0.72, rx: 1 }));
+      svg.appendChild(svgEl("rect", { x: bx, y, width: subW, height: Math.max(0, m.top + ph - y), fill: "var(--color-warn)", "fill-opacity": 0.78, rx: 2 }));
     }
     if (b1 && b1.count > 0 && b1.accuracy !== null) {
       const y = sy(b1.accuracy);
-      svg.appendChild(svgEl("rect", { x: bx + subW + 1, y, width: subW, height: Math.max(0, m.top + ph - y), fill: "#0F5C7A", rx: 1 }));
+      svg.appendChild(svgEl("rect", { x: bx + subW + 1, y, width: subW, height: Math.max(0, m.top + ph - y), fill: "var(--color-accent)", rx: 2 }));
     }
   }
 
-  // Labels & Legend
-  svg.appendChild(svgEl("text", { x: m.left + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": 11.5, fill: "#4F5D6B" }, "Predicted confidence bin (%)"));
+  svg.appendChild(svgEl("text", { x: m.left + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": 11.5, fill: "var(--color-text-secondary)" }, "Predicted confidence bin (%)"));
   svg.appendChild(
-    svgEl("text", { x: 15, y: m.top + ph / 2, transform: `rotate(-90 15 ${m.top + ph / 2})`, "text-anchor": "middle", "font-size": 11.5, fill: "#4F5D6B" }, "Empirical accuracy (%)")
+    svgEl("text", { x: 15, y: m.top + ph / 2, transform: `rotate(-90 15 ${m.top + ph / 2})`, "text-anchor": "middle", "font-size": 11.5, fill: "var(--color-text-secondary)" }, "Empirical accuracy (%)")
   );
 
-  svg.appendChild(svgEl("rect", { x: m.left, y: 10, width: 12, height: 10, fill: "#A15C07", "fill-opacity": 0.72, rx: 1 }));
-  svg.appendChild(svgEl("text", { x: m.left + 16, y: 19, "font-size": 11, fill: "#16202A" }, "Before scaling"));
-  svg.appendChild(svgEl("rect", { x: m.left + 124, y: 10, width: 12, height: 10, fill: "#0F5C7A", rx: 1 }));
-  svg.appendChild(svgEl("text", { x: m.left + 140, y: 19, "font-size": 11, fill: "#16202A" }, "After temperature scaling"));
-  svg.appendChild(svgEl("line", { x1: m.left + 306, y1: 15, x2: m.left + 324, y2: 15, stroke: "#4F5D6B", "stroke-width": 1.3, "stroke-dasharray": "4 3" }));
-  svg.appendChild(svgEl("text", { x: m.left + 328, y: 19, "font-size": 11, fill: "#16202A" }, "Perfect calibration"));
+  svg.appendChild(svgEl("rect", { x: m.left, y: 10, width: 12, height: 10, fill: "var(--color-warn)", "fill-opacity": 0.78, rx: 2 }));
+  svg.appendChild(svgEl("text", { x: m.left + 16, y: 19, "font-size": 11, fill: "var(--color-text-primary)" }, "Before scaling"));
+  svg.appendChild(svgEl("rect", { x: m.left + 124, y: 10, width: 12, height: 10, fill: "var(--color-accent)", rx: 2 }));
+  svg.appendChild(svgEl("text", { x: m.left + 140, y: 19, "font-size": 11, fill: "var(--color-text-primary)" }, "After temperature scaling"));
+  svg.appendChild(svgEl("line", { x1: m.left + 306, y1: 15, x2: m.left + 324, y2: 15, stroke: "var(--color-text-secondary)", "stroke-width": 1.3, "stroke-dasharray": "4 3" }));
+  svg.appendChild(svgEl("text", { x: m.left + 328, y: 19, "font-size": 11, fill: "var(--color-text-primary)" }, "Perfect calibration"));
 
   return svg;
 }
@@ -595,17 +573,17 @@ export function histogramChart({ title, desc, bins, threshold, thresholdLabel = 
   for (let i = 0; i <= 4; i++) {
     const cVal = Math.round((maxCount * i) / 4);
     const y = sy(cVal);
-    svg.appendChild(svgEl("line", { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: "#E4E7EB", "stroke-width": 1 }));
-    svg.appendChild(svgEl("text", { x: m.left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#4F5D6B" }, String(cVal)));
+    svg.appendChild(svgEl("line", { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: "var(--chart-grid)", "stroke-width": 1 }));
+    svg.appendChild(svgEl("text", { x: m.left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--color-text-secondary)" }, String(cVal)));
   }
 
   for (let i = 0; i <= 4; i++) {
     const xv = minX + ((maxX - minX) * i) / 4;
-    svg.appendChild(svgEl("text", { x: sx(xv), y: m.top + ph + 16, "text-anchor": "middle", "font-size": 11, fill: "#4F5D6B" }, Math.round(xv).toLocaleString()));
+    svg.appendChild(svgEl("text", { x: sx(xv), y: m.top + ph + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--color-text-secondary)" }, Math.round(xv).toLocaleString()));
   }
 
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
-  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "#B9C1C9", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top, x2: m.left, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
+  svg.appendChild(svgEl("line", { x1: m.left, y1: m.top + ph, x2: W - m.right, y2: m.top + ph, stroke: "var(--chart-axis)", "stroke-width": 1 }));
 
   bins.forEach((b) => {
     const x1 = sx(b.bin_lower);
@@ -613,30 +591,29 @@ export function histogramChart({ title, desc, bins, threshold, thresholdLabel = 
     const bw = Math.max(2, x2 - x1 - 2);
     if (b.id_count > 0) {
       const y = sy(b.id_count);
-      svg.appendChild(svgEl("rect", { x: x1 + 1, y, width: bw * 0.5, height: Math.max(0, m.top + ph - y), fill: "#0F5C7A", rx: 1 }));
+      svg.appendChild(svgEl("rect", { x: x1 + 1, y, width: bw * 0.5, height: Math.max(0, m.top + ph - y), fill: "var(--color-accent)", rx: 2 }));
     }
     if (b.ood_count > 0) {
       const y = sy(b.ood_count);
-      svg.appendChild(svgEl("rect", { x: x1 + 1 + bw * 0.5, y, width: bw * 0.5, height: Math.max(0, m.top + ph - y), fill: "#A32A2A", "fill-opacity": 0.8, rx: 1 }));
+      svg.appendChild(svgEl("rect", { x: x1 + 1 + bw * 0.5, y, width: bw * 0.5, height: Math.max(0, m.top + ph - y), fill: "var(--color-bad)", "fill-opacity": 0.85, rx: 2 }));
     }
   });
 
   if (threshold !== null && threshold !== undefined) {
     const tx = sx(Math.max(minX, Math.min(maxX, threshold)));
-    svg.appendChild(svgEl("line", { x1: tx, y1: m.top, x2: tx, y2: m.top + ph, stroke: "#A15C07", "stroke-width": 1.6, "stroke-dasharray": "4 3" }));
-    svg.appendChild(svgEl("text", { x: tx + 5, y: m.top + 12, "font-size": 10.5, "font-weight": 600, fill: "#7F4704" }, thresholdLabel));
+    svg.appendChild(svgEl("line", { x1: tx, y1: m.top, x2: tx, y2: m.top + ph, stroke: "var(--color-warn)", "stroke-width": 1.6, "stroke-dasharray": "4 3" }));
+    svg.appendChild(svgEl("text", { x: tx + 5, y: m.top + 12, "font-size": 10.5, "font-weight": 600, fill: "var(--color-warn)" }, thresholdLabel));
   }
 
-  svg.appendChild(svgEl("text", { x: m.left + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": 11.5, fill: "#4F5D6B" }, xLabel));
+  svg.appendChild(svgEl("text", { x: m.left + pw / 2, y: H - 6, "text-anchor": "middle", "font-size": 11.5, fill: "var(--color-text-secondary)" }, xLabel));
   svg.appendChild(
-    svgEl("text", { x: 15, y: m.top + ph / 2, transform: `rotate(-90 15 ${m.top + ph / 2})`, "text-anchor": "middle", "font-size": 11.5, fill: "#4F5D6B" }, yLabel)
+    svgEl("text", { x: 15, y: m.top + ph / 2, transform: `rotate(-90 15 ${m.top + ph / 2})`, "text-anchor": "middle", "font-size": 11.5, fill: "var(--color-text-secondary)" }, yLabel)
   );
 
-  // Legend
-  svg.appendChild(svgEl("rect", { x: m.left, y: 10, width: 12, height: 10, fill: "#0F5C7A", rx: 1 }));
-  svg.appendChild(svgEl("text", { x: m.left + 16, y: 19, "font-size": 11, fill: "#16202A" }, "Unseen test MRI (ID)"));
-  svg.appendChild(svgEl("rect", { x: m.left + 158, y: 10, width: 12, height: 10, fill: "#A32A2A", "fill-opacity": 0.8, rx: 1 }));
-  svg.appendChild(svgEl("text", { x: m.left + 174, y: 19, "font-size": 11, fill: "#16202A" }, "Non-MRI OOD samples"));
+  svg.appendChild(svgEl("rect", { x: m.left, y: 10, width: 12, height: 10, fill: "var(--color-accent)", rx: 2 }));
+  svg.appendChild(svgEl("text", { x: m.left + 16, y: 19, "font-size": 11, fill: "var(--color-text-primary)" }, "Unseen test MRI (ID)"));
+  svg.appendChild(svgEl("rect", { x: m.left + 158, y: 10, width: 12, height: 10, fill: "var(--color-bad)", "fill-opacity": 0.85, rx: 2 }));
+  svg.appendChild(svgEl("text", { x: m.left + 174, y: 19, "font-size": 11, fill: "var(--color-text-primary)" }, "Non-MRI OOD samples"));
 
   return svg;
 }

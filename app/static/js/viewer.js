@@ -444,7 +444,7 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
       if (!ctx) continue;
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = "#0C0F12";
+      ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Compute centered square image transform with synchronized zoom & pan
