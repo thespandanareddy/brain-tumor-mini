@@ -246,7 +246,7 @@ def _build_single_slice_pdf(
         plt.close(fig1)
 
         # ---- PAGE 2: Visual Panels & Explanation Agreement ----
-        fig2 = plt.figure(figsize=(8.27, 11.69), dpi=150, facecolor="white")
+        fig2 = plt.figure(figsize=(8.27, 11.69), dpi=250, facecolor="white")
         gs2 = GridSpec(3, 3, figure=fig2, height_ratios=[0.45, 2.2, 1.35], hspace=0.32, wspace=0.22, left=0.06, right=0.94, top=0.95, bottom=0.07)
 
         ax_h2 = fig2.add_subplot(gs2[0, :])
@@ -270,7 +270,7 @@ def _build_single_slice_pdf(
         ]):
             ax_im = fig2.add_subplot(gs2[1, col])
             if arr is not None:
-                ax_im.imshow(arr, cmap=cmap)
+                ax_im.imshow(arr, cmap=cmap, interpolation="lanczos")
             else:
                 ax_im.set_facecolor("#0C0F12")
                 ax_im.text(0.5, 0.5, "Not available", color="#B8C2CC", ha="center", va="center", fontsize=9, transform=ax_im.transAxes)
@@ -427,7 +427,7 @@ def _build_patient_case_pdf(
         # ---- PAGE 3: Representative Slice Visualizations (up to 3 slices) ----
         if total_pages >= 3:
             vis_slices = [s for s in slices if s.get("_orig_u8") is not None][:3]
-            fig3 = plt.figure(figsize=(8.27, 11.69), dpi=150, facecolor="white")
+            fig3 = plt.figure(figsize=(8.27, 11.69), dpi=250, facecolor="white")
             fig3.text(0.06, 0.955, f"{project_name} — Representative Slice Overlays", fontsize=12.5, fontweight="bold", color=INK)
             gs3 = GridSpec(len(vis_slices), 3, figure=fig3, hspace=0.28, wspace=0.18, left=0.06, right=0.94, top=0.91, bottom=0.08)
             for row, s in enumerate(vis_slices):
@@ -438,7 +438,7 @@ def _build_patient_case_pdf(
                 ]):
                     ax = fig3.add_subplot(gs3[row, col])
                     if arr is not None:
-                        ax.imshow(arr, cmap=cmap)
+                        ax.imshow(arr, cmap=cmap, interpolation="lanczos")
                     else:
                         ax.set_facecolor("#0C0F12")
                         ax.text(0.5, 0.5, "N/A", color="#B8C2CC", ha="center", va="center", transform=ax.transAxes)

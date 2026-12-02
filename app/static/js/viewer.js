@@ -96,6 +96,8 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
     offscreenBase: document.createElement("canvas"),
     baseDirty: true,
     rafId: null,
+    isInteracting: false,
+    settleTimer: null,
     cursorText: "Move cursor over MRI for pixel intensity",
   };
 
@@ -341,10 +343,23 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
     state.panY = Math.max(-maxOffset, Math.min(maxOffset, state.panY));
   }
 
+  function markInteracting() {
+    state.isInteracting = true;
+    if (state.settleTimer !== null) {
+      window.clearTimeout(state.settleTimer);
+    }
+    state.settleTimer = window.setTimeout(() => {
+      state.settleTimer = null;
+      state.isInteracting = false;
+      scheduleRender();
+    }, 120);
+  }
+
   function setZoom(nextZoom) {
     state.zoom = Math.max(1.0, Math.min(6.0, nextZoom));
     zoomReadout.textContent = `${Math.round(state.zoom * 100)}%`;
     clampPan();
+    markInteracting();
     scheduleRender();
   }
 
@@ -439,7 +454,10 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
       const cssH = Math.max(128, Math.round(rect.height || 256));
       if (!firstCssW) firstCssW = cssW;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const baseDpr = state.isInteracting
+        ? (window.devicePixelRatio || 1)
+        : Math.max(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(baseDpr, 2);
       const targetW = Math.round(cssW * dpr);
       const targetH = Math.round(cssH * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -464,7 +482,7 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
       const dy = cy - drawH / 2;
 
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "medium";
+      ctx.imageSmoothingQuality = state.isInteracting ? "medium" : "high";
       ctx.drawImage(state.offscreenBase, dx, dy, drawW, drawH);
 
       if (kind === "heatmap" && state.images.heatmap) {
@@ -583,6 +601,7 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
         state.panX = dragStart.panX + dx;
         state.panY = dragStart.panY + dy;
         clampPan();
+        markInteracting();
         scheduleRender();
       }
     });
@@ -838,12 +857,14 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
       state.panX = px;
       state.panY = py;
       clampPan();
+      markInteracting();
       scheduleRender();
     },
     renderNow,
     resetView,
     destroy() {
       if (state.rafId !== null) window.cancelAnimationFrame(state.rafId);
+      if (state.settleTimer !== null) window.clearTimeout(state.settleTimer);
       document.removeEventListener("keydown", onDocKeydown);
       document.removeEventListener("click", onDocClick);
       window.removeEventListener("resize", onResize);

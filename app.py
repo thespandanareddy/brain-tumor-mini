@@ -42,10 +42,10 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.ndimage import binary_dilation, binary_erosion
+from scipy.ndimage import binary_dilation, binary_erosion, gaussian_filter
 import torch
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageFilter, UnidentifiedImageError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from calibrate import predictive_entropy_from_probs, softmax_np
@@ -86,6 +86,8 @@ PATIENT_CASE_MAX_MB = 60
 PATIENT_CASE_MIN_FILES = 2
 PATIENT_CASE_MAX_FILES = 40
 DISPLAY_IMAGE_SIZE = 512
+DISPLAY_SINGLE_SIZE = 768
+DISPLAY_UPLOAD_MAX_SIZE = 1024
 THUMBNAIL_SIZE = 128
 
 SAFE_CASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -120,8 +122,14 @@ def validate_magic_bytes(file_bytes: bytes, ext: str) -> tuple[bool, str | None]
 def _mask_contour(mask_bool: np.ndarray) -> np.ndarray:
     """Compute a crisp, resolution-scaled contour ring around a binary mask."""
     h, w = mask_bool.shape
-    dilate_iters = 2 if max(h, w) >= 384 else 1
-    eroded = binary_erosion(mask_bool, iterations=1)
+    side = max(h, w)
+    if side >= 700:
+        erode_iters, dilate_iters = 2, 2
+    elif side >= 384:
+        erode_iters, dilate_iters = 1, 2
+    else:
+        erode_iters, dilate_iters = 1, 1
+    eroded = binary_erosion(mask_bool, iterations=erode_iters)
     dilated = binary_dilation(mask_bool, iterations=dilate_iters)
     return np.logical_xor(dilated, eroded)
 
@@ -154,17 +162,46 @@ def _load_native_mat_slice(
         return None, None
 
 
+def _auto_window_display(raw_image: np.ndarray) -> np.ndarray:
+    """Robust radiological auto-windowing (0.2-99.6th percentile) for display ONLY.
+
+    Prevents a handful of bright artifact/vascular spike pixels from compressing
+    brain parenchyma into muddy dark gray. Never used for model inference tensors.
+    """
+    img = np.asarray(raw_image, dtype=np.float32)
+    if img.ndim == 3:
+        img = img.mean(axis=-1)
+    lo = float(np.percentile(img, 0.2))
+    hi = float(np.percentile(img, 99.6))
+    if hi - lo < 1e-6:
+        return normalize_image(img)
+    return np.clip((img - lo) / (hi - lo), 0.0, 1.0).astype(np.float32)
+
+
 def prepare_display_image(
     raw_image: np.ndarray,
     target_size: int = DISPLAY_IMAGE_SIZE,
+    enhance_clarity: bool = True,
 ) -> np.ndarray:
-    """Normalize raw 2D/3D MRI to [0, 1] float32 at crisp display resolution (512x512 native)."""
-    img_01 = normalize_image(raw_image)
-    if img_01.shape == (target_size, target_size):
-        return img_01
-    pil_img = Image.fromarray(img_01.astype(np.float32), mode="F")
-    resized = pil_img.resize((target_size, target_size), resample=Image.LANCZOS)
-    return np.clip(np.asarray(resized, dtype=np.float32), 0.0, 1.0)
+    """Normalize and enhance raw 2D/3D MRI to [0, 1] float32 for crisp diagnostic display."""
+    arr_in = np.asarray(raw_image, dtype=np.float32)
+    src_min_dim = min(arr_in.shape[0], arr_in.shape[1]) if arr_in.ndim >= 2 else target_size
+
+    img_01 = _auto_window_display(arr_in)
+    u8 = np.clip(np.round(img_01 * 255.0), 0, 255).astype(np.uint8)
+    pil_img = Image.fromarray(u8, mode="L")
+    if pil_img.size != (target_size, target_size):
+        pil_img = pil_img.resize((target_size, target_size), resample=Image.LANCZOS)
+
+    if enhance_clarity:
+        if src_min_dim < 384:
+            pil_img = pil_img.filter(ImageFilter.UnsharpMask(radius=1.5, percent=135, threshold=2))
+        elif target_size >= 700:
+            pil_img = pil_img.filter(ImageFilter.UnsharpMask(radius=1.3, percent=125, threshold=2))
+        else:
+            pil_img = pil_img.filter(ImageFilter.UnsharpMask(radius=1.15, percent=115, threshold=2))
+
+    return np.clip(np.asarray(pil_img, dtype=np.float32) / 255.0, 0.0, 1.0)
 
 
 def _resize_float_map(arr_01: np.ndarray, target_size: int = DISPLAY_IMAGE_SIZE) -> np.ndarray:
@@ -229,7 +266,7 @@ def encode_array_to_png_data_url(
 def render_ground_truth_overlay(
     img_01: np.ndarray,
     gt_mask: np.ndarray,
-    fill_alpha: float = 0.16,
+    fill_alpha: float = 0.12,
 ) -> np.ndarray:
     """Draw a distinct doctor-marked ground-truth contour (#3DDC84) over grayscale MRI."""
     base = np.repeat(np.clip(img_01, 0.0, 1.0)[:, :, None], 3, axis=2)
@@ -248,7 +285,7 @@ def render_ground_truth_rgba(gt_mask: np.ndarray) -> np.ndarray:
     rgba = np.zeros((h, w, 4), dtype=np.uint8)
     mask_bool = gt_mask > 0
     if mask_bool.any():
-        rgba[mask_bool] = [61, 220, 132, 52]
+        rgba[mask_bool] = [61, 220, 132, 34]
         border = _mask_contour(mask_bool)
         rgba[border] = [61, 220, 132, 255]
     return rgba
@@ -308,11 +345,14 @@ class SampleLibrary:
                     gt_mask = (masks[ds_idx] > 0).astype(np.uint8)
                     mat_file = str(files[ds_idx]) if files is not None else None
 
-                    # Generate crisp Lanczos thumbnail from native .mat if present
+                    # Generate crisp auto-windowed Lanczos thumbnail from native .mat if present
                     native_img, native_gt = _load_native_mat_slice(self.cfg, mat_file)
                     if native_img is not None:
                         self._native_cache[sample_id] = (native_img, native_gt)
-                        thumb_u8 = _make_thumbnail_u8(normalize_image(native_img), size=THUMBNAIL_SIZE)
+                        thumb_u8 = _make_thumbnail_u8(
+                            prepare_display_image(native_img, target_size=DISPLAY_IMAGE_SIZE),
+                            size=THUMBNAIL_SIZE,
+                        )
                     else:
                         thumb_u8 = img_u8
 
@@ -424,7 +464,10 @@ class PatientCaseLibrary:
                     native_rep, native_rep_gt = _load_native_mat_slice(self.cfg, rep_mat)
                     if native_rep is not None and rep_mat is not None:
                         self._native_cache[rep_mat] = (native_rep, native_rep_gt)
-                        thumb_u8 = _make_thumbnail_u8(normalize_image(native_rep), size=THUMBNAIL_SIZE)
+                        thumb_u8 = _make_thumbnail_u8(
+                            prepare_display_image(native_rep, target_size=DISPLAY_IMAGE_SIZE),
+                            size=THUMBNAIL_SIZE,
+                        )
                     else:
                         thumb_u8 = images[rep_idx].astype(np.uint8)
                     thumb_url = encode_array_to_png_data_url(thumb_u8, upscale_min=0, compress_level=3)
@@ -658,7 +701,7 @@ class ModelRegistry:
         cam_method_override: str | None = None,
         store_in_cache: bool = True,
         bypass_ood: bool = False,
-        upscale_min: int = DISPLAY_IMAGE_SIZE,
+        upscale_min: int = DISPLAY_SINGLE_SIZE,
         display_image: np.ndarray | None = None,
         return_visuals: bool = False,
     ) -> dict[str, Any]:
@@ -689,10 +732,15 @@ class ModelRegistry:
                 "energy_threshold": None,
             }
 
-        # Canonical 128x128 tensor for exact ML inference + native high-res (512x512) for visual display
+        # Canonical 128x128 tensor for exact ML inference + high-res enhanced image for visual display
         img_01 = preprocess_raw_image(raw_image, image_size=self.image_size)
-        display_size = max(self.image_size, int(upscale_min) if upscale_min > 0 else DISPLAY_IMAGE_SIZE)
         display_src = display_image if display_image is not None else raw_image
+        base_target = max(self.image_size, int(upscale_min) if upscale_min > 0 else DISPLAY_SINGLE_SIZE)
+        if store_in_cache and np.asarray(display_src).ndim >= 2:
+            native_side = max(np.asarray(display_src).shape[0], np.asarray(display_src).shape[1])
+            display_size = min(max(base_target, native_side), DISPLAY_UPLOAD_MAX_SIZE)
+        else:
+            display_size = base_target
         display_01 = prepare_display_image(display_src, target_size=display_size)
         orig_u8 = np.clip(np.round(display_01 * 255.0), 0, 255).astype(np.uint8)
         original_url = encode_array_to_png_data_url(orig_u8, upscale_min=0)
@@ -799,10 +847,12 @@ class ModelRegistry:
             # Keep exact 128x128 binary mask for quantification & agreement metrics
             pred_mask = (seg_prob >= self.unet_threshold).astype(np.uint8)
 
-            # Upsample continuous U-Net probability field before thresholding for crisp 512x512 contours
+            # Upsample and smoothly filter continuous U-Net probability field for vector-crisp contours
             seg_prob_hi = _resize_float_map(seg_prob, target_size=display_size)
+            smooth_sigma = 1.8 if display_size >= 700 else 1.3
+            seg_prob_hi = gaussian_filter(seg_prob_hi, sigma=smooth_sigma).astype(np.float32)
             pred_mask_hi = (seg_prob_hi >= self.unet_threshold).astype(np.uint8)
-            outline_rgb = render_outline_overlay(display_01, pred_mask_hi, fill_alpha=0.16)
+            outline_rgb = render_outline_overlay(display_01, pred_mask_hi, fill_alpha=0.12)
             outline_rgba = render_outline_rgba(pred_mask_hi)
             outline_url = encode_array_to_png_data_url(outline_rgb, upscale_min=0, max_dim=legacy_rgb_max)
             outline_rgba_url = encode_array_to_png_data_url(outline_rgba, upscale_min=0)
@@ -1462,10 +1512,10 @@ def create_app(
 
         native_img, native_gt = sample_library.get_native_slice(sample_id)
         display_src = native_img if native_img is not None else sample["img_u8"]
-        display_01 = prepare_display_image(display_src, target_size=DISPLAY_IMAGE_SIZE)
+        display_01 = prepare_display_image(display_src, target_size=DISPLAY_SINGLE_SIZE)
         gt_mask_hi = _prepare_display_mask(
             native_gt if native_gt is not None else sample["gt_mask"],
-            target_size=DISPLAY_IMAGE_SIZE,
+            target_size=DISPLAY_SINGLE_SIZE,
         )
         cam_override = request.args.get("method") or (request.get_json(silent=True) or {}).get("method")
 
@@ -1475,7 +1525,7 @@ def create_app(
                 filename=f"{sample_id}.png",
                 cam_method_override=cam_override,
                 display_image=native_img,
-                upscale_min=DISPLAY_IMAGE_SIZE,
+                upscale_min=DISPLAY_SINGLE_SIZE,
             )
         except RuntimeError as exc:
             return jsonify({"error": str(exc)}), 503
@@ -1665,7 +1715,10 @@ def create_app(
                 return_visuals=keep_vis,
             )
             vis = res.pop("_visuals", None) or {"_orig_u8": None, "_cam_rgb": None, "_out_rgb": None}
-            thumb_u8 = _make_thumbnail_u8(normalize_image(raw_img), size=THUMBNAIL_SIZE)
+            thumb_u8 = _make_thumbnail_u8(
+                prepare_display_image(raw_img, target_size=DISPLAY_IMAGE_SIZE),
+                size=THUMBNAIL_SIZE,
+            )
             res["slice_index"] = idx
             res["thumbnail_image"] = encode_array_to_png_data_url(thumb_u8, upscale_min=0, compress_level=3)
             slice_results.append(res)

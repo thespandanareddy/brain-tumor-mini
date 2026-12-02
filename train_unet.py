@@ -116,8 +116,14 @@ def load_trained_unet(
 def _compute_contour_border(mask_bool: np.ndarray) -> np.ndarray:
     """Compute a crisp, resolution-scaled contour ring around a binary tumor mask."""
     h, w = mask_bool.shape
-    dilate_iters = 2 if max(h, w) >= 384 else 1
-    eroded = binary_erosion(mask_bool, iterations=1)
+    side = max(h, w)
+    if side >= 700:
+        erode_iters, dilate_iters = 2, 2
+    elif side >= 384:
+        erode_iters, dilate_iters = 1, 2
+    else:
+        erode_iters, dilate_iters = 1, 1
+    eroded = binary_erosion(mask_bool, iterations=erode_iters)
     dilated = binary_dilation(mask_bool, iterations=dilate_iters)
     return np.logical_xor(dilated, eroded)
 
@@ -125,7 +131,7 @@ def _compute_contour_border(mask_bool: np.ndarray) -> np.ndarray:
 def render_outline_overlay(
     img_01: np.ndarray,
     pred_mask: np.ndarray,
-    fill_alpha: float = 0.16,
+    fill_alpha: float = 0.12,
     outline_rgb: tuple[float, float, float] = (0.961, 0.722, 0.239),  # #F5B83D
 ) -> np.ndarray:
     """Draw a thin high-contrast tumor boundary outline over grayscale MRI."""
@@ -149,7 +155,7 @@ def render_outline_rgba(
     mask_bool = pred_mask > 0
     if mask_bool.any():
         r, g, b = outline_rgba_color
-        rgba[mask_bool] = [r, g, b, 52]
+        rgba[mask_bool] = [r, g, b, 34]
         border = _compute_contour_border(mask_bool)
         rgba[border] = [r, g, b, 255]
     return rgba

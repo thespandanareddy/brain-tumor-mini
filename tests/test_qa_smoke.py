@@ -195,12 +195,21 @@ def test_live_curated_patient_case_end_to_end(full_client):
     assert len(data["slices"]) == glioma_case["n_slices"]
     assert data["slices"][0]["ground_truth_rgba"].startswith("data:image/png;base64,")
 
-    # Verify native 512x512 high-resolution radiological viewer outputs
+    # Verify high-resolution radiological viewer outputs (512x512 multi-slice, 768x768 single sample)
     import base64
     for layer_key in ("original_image", "ground_truth_rgba"):
         raw_png = base64.b64decode(data["slices"][0][layer_key].split(",", 1)[1])
         with Image.open(io.BytesIO(raw_png)) as im:
             assert im.size == (512, 512), f"Expected 512x512 for {layer_key}, got {im.size}"
+
+    samples = full_client.get("/api/samples").get_json()["samples"]
+    s_resp = full_client.post(f"/api/samples/{samples[0]['sample_id']}/analyze")
+    assert s_resp.status_code == 200
+    s_data = s_resp.get_json()
+    for layer_key in ("original_image", "heatmap_rgba", "outline_rgba", "ground_truth_rgba"):
+        raw_png = base64.b64decode(s_data[layer_key].split(",", 1)[1])
+        with Image.open(io.BytesIO(raw_png)) as im:
+            assert im.size == (768, 768), f"Expected 768x768 for sample {layer_key}, got {im.size}"
 
     pdf_resp = full_client.get(f"/report/{data['analysis_id']}")
     assert pdf_resp.status_code == 200

@@ -208,11 +208,13 @@ def render_heatmap_rgb(heatmap_01: np.ndarray, cmap_name: str = "inferno") -> np
 
 
 def render_heatmap_rgba(heatmap_01: np.ndarray, cmap_name: str = "inferno") -> np.ndarray:
-    """Convert normalized [0, 1] heatmap to uint8 RGBA image with intensity-modulated alpha."""
+    """Convert normalized [0, 1] heatmap to uint8 RGBA image with clean intensity-modulated alpha."""
     cmap = matplotlib.colormaps[cmap_name]
     hm = np.clip(heatmap_01, 0.0, 1.0)
     rgba = cmap(hm)
-    alpha = np.where(hm < 0.12, 0.0, np.clip(hm * 0.92, 0.0, 0.92))
+    floor = 0.18
+    norm = np.clip((hm - floor) / (1.0 - floor), 0.0, 1.0)
+    alpha = np.where(hm < floor, 0.0, np.clip((norm ** 1.1) * 0.88, 0.0, 0.88))
     rgba[:, :, 3] = alpha
     return np.clip(np.round(rgba * 255.0), 0, 255).astype(np.uint8)
 
