@@ -1,10 +1,9 @@
 /* ==========================================================================
-   NeuroScan AI — Application Bootstrap (Top Bar Health, Disclaimer, Router)
+   NeuroScan AI — Application Bootstrap (Router & View Wiring)
    All 6 workstation views wired: Overview, Analysis, Performance,
    Reliability, Explainability, and Model Card.
    ========================================================================== */
 
-import { api } from "/static/js/api.js";
 import { createRouter } from "/static/js/router.js";
 import { createStore } from "/static/js/store.js";
 import { renderOverview } from "/static/js/views/overview.js";
@@ -15,73 +14,10 @@ import { renderExplainability } from "/static/js/views/explainability.js";
 import { renderModelCard } from "/static/js/views/model_card.js";
 
 export const appStore = createStore({
-  health: null,
   activeRoute: "/overview",
 });
 
-function setupDisclaimerPopover() {
-  const toggleBtn = document.getElementById("disclaimerToggle");
-  const popover = document.getElementById("disclaimerPopover");
-  if (!toggleBtn || !popover) return;
-
-  function setOpen(open) {
-    popover.classList.toggle("hidden", !open);
-    toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
-  }
-
-  toggleBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const currentlyOpen = !popover.classList.contains("hidden");
-    setOpen(!currentlyOpen);
-  });
-
-  document.addEventListener("click", (e) => {
-    if (popover.classList.contains("hidden")) return;
-    if (!popover.contains(e.target) && !toggleBtn.contains(e.target)) {
-      setOpen(false);
-    }
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !popover.classList.contains("hidden")) {
-      setOpen(false);
-      toggleBtn.focus();
-    }
-  });
-}
-
-function setupHealthPing() {
-  const badge = document.getElementById("healthBadge");
-  const textEl = document.getElementById("healthText");
-  if (!badge || !textEl) return;
-
-  async function checkHealth() {
-    const res = await api.health();
-    if (!res.ok || !res.data) {
-      badge.className = "health-indicator is-bad";
-      textEl.textContent = "Server offline";
-      appStore.setState({ health: null });
-      return;
-    }
-    const h = res.data;
-    appStore.setState({ health: h });
-    if (h.classifier_loaded) {
-      badge.className = "health-indicator is-ok";
-      textEl.textContent = "Offline CPU ready";
-    } else {
-      badge.className = "health-indicator is-bad";
-      textEl.textContent = "Classifier not loaded";
-    }
-  }
-
-  checkHealth();
-  window.setInterval(checkHealth, 30000);
-}
-
 function initApp() {
-  setupDisclaimerPopover();
-  setupHealthPing();
-
   const mainEl = document.getElementById("app-main");
   const navLinks = Array.from(document.querySelectorAll(".topbar-nav .nav-tab"));
 
