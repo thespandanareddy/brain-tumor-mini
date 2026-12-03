@@ -1,7 +1,7 @@
 /* ==========================================================================
    NeuroScan AI — Hash Router with Focus Management & Document Title Updates
    Routes: #/overview, #/analysis, #/performance, #/reliability,
-           #/explainability, #/model-card
+           #/explainability
    ========================================================================== */
 
 export function createRouter({ routes, defaultRoute = "/overview", mainEl, navLinks }) {

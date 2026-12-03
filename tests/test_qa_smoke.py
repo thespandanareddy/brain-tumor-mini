@@ -57,7 +57,6 @@ def test_all_page_and_api_routes_return_200(light_client):
         "/static/js/views/performance.js",
         "/static/js/views/reliability.js",
         "/static/js/views/explainability.js",
-        "/static/js/views/model_card.js",
         "/api/health",
         "/api/info",
         "/api/summary",

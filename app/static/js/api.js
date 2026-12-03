@@ -54,8 +54,6 @@ export const api = {
   calibration: () => requestJson("/api/calibration"),
   explainability: () => requestJson("/api/explainability"),
   robustness: () => requestJson("/api/robustness"),
-  modelCard: () => requestJson("/api/model-card"),
-  edgeBenchmark: () => requestJson("/api/edge-benchmark"),
   samples: () => requestJson("/api/samples"),
   patientCases: () => requestJson("/api/patient-cases"),
   analyzeSample: (id, method = null) => {

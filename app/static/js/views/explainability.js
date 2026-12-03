@@ -307,7 +307,7 @@ export async function renderExplainability(container) {
           src: visuals.segmentation_gt_vs_pred,
           alt: "Side-by-side comparison of MRI, doctor-marked tumor contour, and EncoderUNet predicted contour across unseen test slices.",
         }),
-        caption: "Promoted U-Net predicted contours compared against doctor-marked masks across unseen test slices. Well-circumscribed meningioma and pituitary tumors achieve higher Dice than diffuse gliomas (see Model card for exact per-class metrics).",
+        caption: "Promoted U-Net predicted contours compared against doctor-marked masks across unseen test slices. Well-circumscribed meningioma and pituitary tumors achieve higher Dice than diffuse gliomas (see Performance for exact per-class metrics).",
       })
     );
   }

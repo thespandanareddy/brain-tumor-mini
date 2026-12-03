@@ -146,47 +146,7 @@ export async function renderOverview(container) {
   const leak = d.leakage_comparison;
   const activeClf = (d.active_models && d.active_models.classifier) || "custom_cnn";
 
-  // 1. Four-sentence dynamic abstract (OracleSansVF analytical prose, zero hard-coded numbers)
-  const sentences = [];
-  if (ds && splits) {
-    sentences.push(
-      `This study evaluates offline CPU-only brain tumor MRI classification and segmentation on the Figshare Jun Cheng cohort (${ds.total_valid_images} T1-CE slices across ${ds.total_unique_patients} patients and three tumor classes), strictly partitioned by patient into ${splits.train.num_patients} training, ${splits.val.num_patients} validation, and ${splits.test.num_patients} unseen test patients with zero patient overlap.`
-    );
-  }
-  if (evalSum && evalSum.patient_wise && evalSum.patient_wise[activeClf]) {
-    const sl = evalSum.patient_wise[activeClf].slice_level;
-    const pt = evalSum.patient_wise[activeClf].patient_level;
-    const ciPt = evalCi && evalCi.models && evalCi.models[activeClf] ? evalCi.models[activeClf].patient_level.accuracy : null;
-    sentences.push(
-      `On unseen test patients, the selected ${activeClf} classifier reaches ${fmtPct(sl.accuracy)} slice accuracy (n = ${sl.num_samples}) and ${fmtPct(pt.accuracy)} patient-level accuracy${ciPt ? ` (95% CI ${fmtCiPct(ciPt)})` : ""} across n = ${pt.num_samples} patients via mean softmax aggregation.`
-    );
-  }
-  if (conf && cal && cal.test_before && cal.test_after) {
-    const tSl = conf.test_slice_level_at_selected_threshold;
-    sentences.push(
-      `Validation-tuned selective abstention (threshold ${conf.selected_threshold}) raises test slice accuracy to ${fmtPct(tSl.confident_accuracy)} at ${tSl.coverage_percent}% coverage, while post-hoc temperature scaling (T = ${fmtNum(cal.temperature_fit.temperature, 3)}) lowers test ECE from ${fmtNum(cal.test_before.ece, 4)} to ${fmtNum(cal.test_after.ece, 4)}.`
-    );
-  }
-  if (seg && expChoice && expComp) {
-    const bestM = expChoice.active_classifier_best_method || expChoice.selected_method;
-    const expRow = expComp.test_metrics && expComp.test_metrics[activeClf] ? expComp.test_metrics[activeClf][bestM] : null;
-    sentences.push(
-      `For localization, the validation-selected ${seg.selected_variant} reaches ${fmtNum(seg.selected_test_dice, 4)} test Dice and ${seg.selected_test_hd95_px} px HD95, whereas ${bestM} explanations achieve ${expRow ? `${expRow.energy_in_mask_pct}%` : "low"} energy inside ground-truth masks and ${expRow ? fmtNum(expRow.faithfulness_score, 4) : "—"} faithfulness margin.`
-    );
-  }
-
-  if (sentences.length) {
-    body.appendChild(
-      el("section", { className: "panel section-block" }, [
-        el("h2", { text: "Abstract", style: "margin-bottom:8px;" }),
-        el("p", { className: "serif-prose", text: sentences.join(" ") }),
-      ])
-    );
-  } else {
-    body.appendChild(createEmptyState("Metrics not generated yet", "Run the training and evaluation pipeline to populate study numbers.", ".\\run_all.ps1"));
-  }
-
-  // 2. Grouped results table (Metric, Value, 95% CI, n, Level)
+  // 1. Grouped results table (Metric, Value, 95% CI, n, Level)
   const tableRows = [];
   if (evalSum && evalSum.patient_wise && evalSum.patient_wise[activeClf]) {
     const sl = evalSum.patient_wise[activeClf].slice_level;

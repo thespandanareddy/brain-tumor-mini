@@ -226,7 +226,6 @@ def run_browser_suite(browser_name: str, exe_path: Path, base_url: str, debug_po
                 "/#/performance",
                 "/#/reliability",
                 "/#/explainability",
-                "/#/model-card",
             ]
             overflow_issues: list[str] = []
             route_checks: dict[str, dict] = {}

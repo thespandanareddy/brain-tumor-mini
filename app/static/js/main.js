@@ -1,7 +1,7 @@
 /* ==========================================================================
    NeuroScan AI — Application Bootstrap (Router & View Wiring)
-   All 6 workstation views wired: Overview, Analysis, Performance,
-   Reliability, Explainability, and Model Card.
+   All 5 workstation views wired: Overview, Analysis, Performance,
+   Reliability, and Explainability.
    ========================================================================== */
 
 import { createRouter } from "/static/js/router.js";
@@ -11,7 +11,6 @@ import { renderAnalysis } from "/static/js/views/analysis.js";
 import { renderPerformance } from "/static/js/views/performance.js";
 import { renderReliability } from "/static/js/views/reliability.js";
 import { renderExplainability } from "/static/js/views/explainability.js";
-import { renderModelCard } from "/static/js/views/model_card.js";
 
 export const appStore = createStore({
   activeRoute: "/overview",
@@ -50,11 +49,6 @@ function initApp() {
         title: "Explainability",
         wide: false,
         render: renderExplainability,
-      },
-      "/model-card": {
-        title: "Model card",
-        wide: false,
-        render: renderModelCard,
       },
     },
   });
