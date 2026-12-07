@@ -1036,7 +1036,7 @@ details.tech-disclosure summary {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
+  gap: clamp(28px, 3.2vw, 44px);
   min-width: 0;
 }
 

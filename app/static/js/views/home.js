@@ -19,7 +19,6 @@ export async function renderHome(container) {
       el("span", { className: "landing-brand-icon", "aria-hidden": "true" }, [svgIcon("activity", "icon")]),
       el("span", { text: "NeuroScan AI" }),
     ]),
-    el("span", { className: "landing-brand-pill", text: "Offline Medical AI Workstation" }),
   ]);
 
   const copyBlock = el("div", { className: "landing-copy" }, [
@@ -32,24 +31,6 @@ export async function renderHome(container) {
       className: "landing-lead",
       text: "NeuroScan AI analyzes T1-weighted contrast-enhanced brain MRI slices across three tumor classes — Meningioma, Glioma, and Pituitary Tumor — built on the Figshare Jun Cheng 233-patient cohort with strict zero-overlap patient splitting, probability calibration, four explainable AI CAM methods, U-Net tumor boundary segmentation, and non-MRI safety gating.",
     }),
-    el("div", { className: "landing-highlights" }, [
-      el("div", { className: "landing-highlight-item" }, [
-        el("span", { className: "landing-dot is-purple", "aria-hidden": "true" }),
-        el("span", { text: "4 Explainability CAMs: HiResCAM, Grad-CAM, Grad-CAM++ & Eigen-CAM" }),
-      ]),
-      el("div", { className: "landing-highlight-item" }, [
-        el("span", { className: "landing-dot is-pink", "aria-hidden": "true" }),
-        el("span", { text: "EncoderUNet segmentation with approximate mm² tumor area & diameter" }),
-      ]),
-      el("div", { className: "landing-highlight-item" }, [
-        el("span", { className: "landing-dot is-orange", "aria-hidden": "true" }),
-        el("span", { text: "Temperature-calibrated confidence, Unsure abstention & OOD input gate" }),
-      ]),
-      el("div", { className: "landing-highlight-item" }, [
-        el("span", { className: "landing-dot is-yellow", "aria-hidden": "true" }),
-        el("span", { text: "100% local offline CPU engine with downloadable 250-DPI A4 PDF reports" }),
-      ]),
-    ]),
   ]);
 
   const startBtn = el("a", { className: "btn-hero", href: "#/analysis" }, [
@@ -64,10 +45,6 @@ export async function renderHome(container) {
 
   const ctaArea = el("div", { className: "landing-cta-area" }, [
     el("div", { className: "landing-cta-row" }, [startBtn, howBtn]),
-    el("p", {
-      className: "landing-footnote",
-      text: "Educational research prototype — not a medical device and not for clinical diagnosis. Trained strictly on 3 tumor classes (no healthy brain class).",
-    }),
   ]);
 
   const leftCol = el("section", { className: "landing-left", "aria-label": "Project introduction" }, [
