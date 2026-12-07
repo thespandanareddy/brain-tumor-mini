@@ -161,6 +161,7 @@ def test_live_ood_gate_rejects_blank_and_noise_without_tumor_label(full_client):
     assert jb["status"] == "rejected"
     assert jb["label"] is None
     assert jb["probabilities"] is None
+    assert jb["hud"] is None
     assert jb["gate"]["accepted"] is False
     assert isinstance(jb["inference_ms"], (int, float))
 
@@ -176,6 +177,7 @@ def test_live_ood_gate_rejects_blank_and_noise_without_tumor_label(full_client):
     assert jn["status"] == "rejected"
     assert jn["label"] is None
     assert jn["probabilities"] is None
+    assert jn["hud"] is None
     assert jn["gate"]["accepted"] is False
 
 
@@ -203,6 +205,12 @@ def test_live_curated_patient_case_end_to_end(full_client):
     s_resp = full_client.post(f"/api/samples/{samples[0]['sample_id']}/analyze")
     assert s_resp.status_code == 200
     s_data = s_resp.get_json()
+    assert s_data["hud"] is not None
+    assert s_data["hud"]["detected"] is True
+    assert s_data["hud"]["source"] == "segmentation"
+    assert s_data["hud"]["major_axis"]["length_mm"] > 0
+    assert s_data["hud"]["area_cm2"] > 0
+    assert len(s_data["hud"]["contour_norm"]) >= 4
     for layer_key in ("original_image", "heatmap_rgba", "outline_rgba", "ground_truth_rgba"):
         raw_png = base64.b64decode(s_data[layer_key].split(",", 1)[1])
         with Image.open(io.BytesIO(raw_png)) as im:

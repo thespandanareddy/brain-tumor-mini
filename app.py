@@ -69,7 +69,7 @@ from explain import (
     render_heatmap_rgba,
 )
 from ood_gate import InputGate, check_image_quality
-from quantify import quantify_tumor_mask
+from quantify import compute_tumor_hud_geometry, quantify_tumor_mask
 from report_generator import build_analysis_pdf_bytes
 from scripts.download_data import read_mat_slice
 from train_unet import (
@@ -792,6 +792,7 @@ class ModelRegistry:
                 "outline_image": None,
                 "agreement": None,
                 "quantification": None,
+                "hud": None,
                 "original_image": original_url,
                 "heatmap_rgba": None,
                 "outline_rgba": None,
@@ -865,6 +866,7 @@ class ModelRegistry:
         outline_rgba_url: str | None = None
         agreement_payload: dict[str, Any] | None = None
         quant_payload: dict[str, Any] | None = None
+        pred_mask_for_hud: np.ndarray | None = None
 
         if self.unet is not None:
             unet_in = torch.from_numpy(img_01[None, None, :, :].astype(np.float32)).to(self.device)
@@ -872,6 +874,7 @@ class ModelRegistry:
                 seg_prob = torch.sigmoid(self.unet(unet_in))[0, 0].cpu().numpy()
             # Keep exact 128x128 binary mask for quantification & agreement metrics
             pred_mask = (seg_prob >= self.unet_threshold).astype(np.uint8)
+            pred_mask_for_hud = pred_mask
 
             # Upsample and smoothly filter continuous U-Net probability field for vector-crisp contours
             seg_prob_hi = _resize_float_map(seg_prob, target_size=display_size)
@@ -914,6 +917,14 @@ class ModelRegistry:
                 ),
             }
 
+        uv_cfg_hud = self.cfg.get("unet_variants", {})
+        hud_payload = compute_tumor_hud_geometry(
+            pred_mask_for_hud,
+            heatmap_01,
+            native_reference_size=int(uv_cfg_hud.get("native_reference_size", 512)),
+            native_pixel_spacing_mm=float(uv_cfg_hud.get("native_pixel_spacing_mm", 0.49)),
+        )
+
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         result = {
             "analysis_id": analysis_id,
@@ -933,6 +944,7 @@ class ModelRegistry:
             "outline_image": outline_url,
             "agreement": agreement_payload,
             "quantification": quant_payload,
+            "hud": hud_payload,
             "original_image": original_url,
             "heatmap_rgba": heatmap_rgba_url,
             "outline_rgba": outline_rgba_url,

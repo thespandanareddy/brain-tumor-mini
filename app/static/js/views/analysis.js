@@ -177,36 +177,36 @@ export async function renderAnalysis(container) {
   // Viewer + Slice Strip + 4-Panel Explainer Guide in centre column
   const viewerHost = el("div");
   const sliceStripHost = el("div", { className: "slice-strip-bar hidden" });
-  const panelGuide = el("div", { className: "panel-guide-bar", "aria-label": "Guide to the four MRI viewer panels" }, [
-    el("div", { className: "panel-guide-head", text: "What each viewer panel shows" }),
+  const panelGuide = el("div", { className: "panel-guide-bar", "aria-label": "Guide to the PACS HUD annotations and viewer panels" }, [
+    el("div", { className: "panel-guide-head", text: "What the PACS HUD annotations & viewer panels show" }),
     el("div", { className: "panel-guide-grid" }, [
       el("div", { className: "panel-guide-item" }, [
         el("div", { className: "panel-guide-title" }, [
-          el("span", { className: "landing-dot is-purple", "aria-hidden": "true" }),
-          el("span", { text: "1. Original MRI" }),
+          el("span", { className: "landing-dot is-pink", "aria-hidden": "true" }),
+          el("span", { text: "Arrow & Tumor Type" }),
         ]),
-        el("div", { text: "High-res T1-CE brain MRI scan with auto-windowed contrast for clear anatomical detail." }),
+        el("div", { text: "Neon leader arrow points straight to the detected tumor with its predicted class and calibrated confidence." }),
       ]),
       el("div", { className: "panel-guide-item" }, [
         el("div", { className: "panel-guide-title" }, [
-          el("span", { className: "landing-dot is-pink", "aria-hidden": "true" }),
-          el("span", { text: "2. CAM Explanation" }),
+          el("span", { className: "landing-dot is-orange", "aria-hidden": "true" }),
+          el("span", { text: "ROI Frame & Contour" }),
         ]),
-        el("div", { text: "HiResCAM, Grad-CAM, Grad-CAM++, or Eigen-CAM heat spots showing regions influencing the classifier." }),
+        el("div", { text: "Orange ROI box and pink EncoderUNet tumor contour localize the lesion boundary directly on the MRI." }),
       ]),
       el("div", { className: "panel-guide-item" }, [
         el("div", { className: "panel-guide-title" }, [
           el("span", { className: "landing-dot is-yellow", "aria-hidden": "true" }),
-          el("span", { text: "3. Predicted Outline" }),
+          el("span", { text: "Calipers & Area Pills" }),
         ]),
-        el("div", { text: "Gold contour segmented pixel-by-pixel by EncoderUNet, used for approximate mm² tumor sizing." }),
+        el("div", { text: "Cyan & green double-ended arrows show approximate major/minor diameter (mm) with tumor area (cm²)." }),
       ]),
       el("div", { className: "panel-guide-item" }, [
         el("div", { className: "panel-guide-title" }, [
-          el("span", { className: "landing-dot is-orange", style: "background:var(--gt-overlay);", "aria-hidden": "true" }),
-          el("span", { text: "4. Doctor Outline (GT)" }),
+          el("span", { className: "landing-dot is-purple", "aria-hidden": "true" }),
+          el("span", { text: "CAM Heat & 4-Panel Grid" }),
         ]),
-        el("div", { text: "Green radiologist-marked tumor mask from Figshare test samples for visual comparison." }),
+        el("div", { text: "Toggle CAM Heat (HiResCAM, Grad-CAM, Grad-CAM++, Eigen-CAM) or switch to 4-Panel Grid anytime." }),
       ]),
     ]),
   ]);
@@ -641,7 +641,7 @@ export async function renderAnalysis(container) {
     if (!slices.length) return;
     state.selectedSliceIdx = Math.max(0, Math.min(slices.length - 1, idx));
     const current = slices[state.selectedSliceIdx];
-    await viewer.setSlice(current);
+    await viewer.setSlice(current, { sliceIndex: state.selectedSliceIdx, totalSlices: slices.length });
     renderSliceStrip();
     renderFindings();
   }
