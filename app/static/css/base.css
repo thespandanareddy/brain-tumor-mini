@@ -27,23 +27,38 @@ body {
   min-height: 100vh;
 }
 
+body.is-landing {
+  background-color: #000000;
+}
+
+body.is-landing .topbar {
+  display: none;
+}
+
+::selection {
+  background: rgba(192, 132, 252, 0.35);
+  color: #ffffff;
+}
+
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure {
   margin: 0;
 }
 
 h1 {
+  font-family: var(--font-display);
   font-size: var(--font-size-4xl);
-  line-height: 1.22;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--color-text-primary);
 }
 
 h2 {
+  font-family: var(--font-display);
   font-size: var(--font-size-3xl);
-  line-height: 1.28;
+  line-height: 1.25;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--color-text-primary);
 }
 

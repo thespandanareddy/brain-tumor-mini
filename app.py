@@ -34,6 +34,7 @@ from collections import Counter, OrderedDict, defaultdict
 from datetime import datetime
 import io
 import json
+import random
 import re
 import tempfile
 import time
@@ -298,6 +299,7 @@ class SampleLibrary:
         self.cfg = cfg
         self.samples: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._native_cache: dict[str, tuple[np.ndarray | None, np.ndarray | None]] = {}
+        self._hero_cache: dict[str, str] = {}
         self._load_curated_test_samples()
 
     def _load_curated_test_samples(self) -> None:
@@ -405,6 +407,30 @@ class SampleLibrary:
 
     def get_sample(self, sample_id: str) -> dict[str, Any] | None:
         return self.samples.get(sample_id)
+
+    def get_random_hero_sample(self, exclude_id: str | None = None) -> dict[str, Any] | None:
+        """Return a random curated unseen test MRI slice encoded at crisp 512x512 for the landing hero."""
+        keys = list(self.samples.keys())
+        if not keys:
+            return None
+        pool = [k for k in keys if k != exclude_id] if exclude_id and len(keys) > 1 else keys
+        chosen_id = random.choice(pool)
+        sample = self.samples[chosen_id]
+        if chosen_id not in self._hero_cache:
+            native_img, _ = self.get_native_slice(chosen_id)
+            src = native_img if native_img is not None else sample["img_u8"]
+            disp_01 = prepare_display_image(src, target_size=DISPLAY_IMAGE_SIZE)
+            disp_u8 = np.clip(np.round(disp_01 * 255.0), 0, 255).astype(np.uint8)
+            self._hero_cache[chosen_id] = encode_array_to_png_data_url(disp_u8, upscale_min=0, compress_level=2)
+        return {
+            "sample_id": chosen_id,
+            "display_title": sample["display_title"],
+            "true_label": sample["true_label"],
+            "true_label_display": sample["true_label_display"],
+            "patient_tag": sample["patient_tag"],
+            "hero_image": self._hero_cache[chosen_id],
+            "total_samples": len(keys),
+        }
 
 
 class PatientCaseLibrary:
@@ -1503,6 +1529,14 @@ def create_app(
     @app.route("/api/samples", methods=["GET"])
     def list_samples():
         return jsonify({"samples": sample_library.list_public_samples()}), 200
+
+    @app.route("/api/hero-sample", methods=["GET"])
+    def get_hero_sample():
+        exclude_id = (request.args.get("exclude") or "").strip() or None
+        hero = sample_library.get_random_hero_sample(exclude_id=exclude_id)
+        if hero is None:
+            return jsonify({"sample": None}), 200
+        return jsonify({"sample": hero}), 200
 
     @app.route("/api/samples/<sample_id>/analyze", methods=["POST"])
     def analyze_sample(sample_id: str):

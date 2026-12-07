@@ -1,19 +1,16 @@
 /* ==========================================================================
    NeuroScan AI — Application Bootstrap (Router & View Wiring)
-   All 5 workstation views wired: Overview, Analysis, Performance,
-   Reliability, and Explainability.
+   3 Focused Dark-Theme Views: Home Landing, MRI Analysis, and How It Works.
    ========================================================================== */
 
 import { createRouter } from "/static/js/router.js";
 import { createStore } from "/static/js/store.js";
-import { renderOverview } from "/static/js/views/overview.js";
+import { renderHome } from "/static/js/views/home.js";
 import { renderAnalysis } from "/static/js/views/analysis.js";
-import { renderPerformance } from "/static/js/views/performance.js";
-import { renderReliability } from "/static/js/views/reliability.js";
-import { renderExplainability } from "/static/js/views/explainability.js";
+import { renderHowItWorks } from "/static/js/views/how_it_works.js";
 
 export const appStore = createStore({
-  activeRoute: "/overview",
+  activeRoute: "/home",
 });
 
 function initApp() {
@@ -21,34 +18,27 @@ function initApp() {
   const navLinks = Array.from(document.querySelectorAll(".topbar-nav .nav-tab"));
 
   const router = createRouter({
-    defaultRoute: "/overview",
+    defaultRoute: "/home",
     mainEl,
     navLinks,
     routes: {
-      "/overview": {
-        title: "Overview",
+      "/home": {
+        title: "Brain Tumor Analysis",
+        landing: true,
         wide: false,
-        render: renderOverview,
+        render: renderHome,
       },
       "/analysis": {
         title: "MRI Analysis",
+        landing: false,
         wide: true,
         render: renderAnalysis,
       },
-      "/performance": {
-        title: "Performance",
+      "/how-it-works": {
+        title: "How It Works",
+        landing: false,
         wide: false,
-        render: renderPerformance,
-      },
-      "/reliability": {
-        title: "Reliability",
-        wide: false,
-        render: renderReliability,
-      },
-      "/explainability": {
-        title: "Explainability",
-        wide: false,
-        render: renderExplainability,
+        render: renderHowItWorks,
       },
     },
   });

@@ -31,6 +31,13 @@ const CLASS_DISPLAY = {
   pituitary: "Pituitary tumor",
 };
 
+const CAM_EXPLAINERS = {
+  hirescam: "HiResCAM (val default): element-wise activation × exact gradient map. Highest deletion/insertion faithfulness (+0.5959) to the classifier decision.",
+  gradcam_pp: "Grad-CAM++: higher-order gradient weighting highlighting multiple or scattered tumor regions driving the prediction (+0.3830 faithfulness).",
+  gradcam: "Grad-CAM: classic channel-averaged gradient map over the final conv layer showing coarse class-discriminative attention (+0.2085 faithfulness).",
+  eigencam: "Eigen-CAM: first principal component (SVD) of final conv features without gradients — class-agnostic structural focus (+0.3598 faithfulness).",
+};
+
 function labelDisplay(cls) {
   return CLASS_DISPLAY[String(cls || "").toLowerCase()] || String(cls || "Unknown");
 }
@@ -126,6 +133,23 @@ function buildAgreementSection(agreement, camMethod) {
 }
 
 export async function renderAnalysis(container) {
+  // Contextual intro banner: what this workstation does & dataset provenance
+  const introBanner = el("section", { className: "analysis-intro", "aria-label": "Workstation overview and dataset provenance" }, [
+    el("div", null, [
+      el("h1", { className: "analysis-intro-title", text: "Brain Tumor MRI Analysis Workstation" }),
+      el("p", {
+        className: "analysis-intro-meta",
+        text: "Classifies T1-CE brain MRI scans into Meningioma, Glioma, or Pituitary Tumor, explains predictions with all 4 CAM methods (HiResCAM, Grad-CAM, Grad-CAM++, Eigen-CAM), segments tumors with EncoderUNet, and checks inputs with a Mahalanobis OOD gate.",
+      }),
+    ]),
+    el("div", { className: "analysis-source-pills" }, [
+      el("span", { className: "source-pill is-purple", text: "Dataset: Figshare Jun Cheng (3,064 slices)" }),
+      el("span", { className: "source-pill is-pink", text: "4 CAM Methods + EncoderUNet" }),
+      el("span", { className: "source-pill is-orange", text: "Offline CPU · Educational Only" }),
+    ]),
+  ]);
+  container.appendChild(introBanner);
+
   const ws = el("div", { className: "workstation" });
   const leftPanel = el("aside", { className: "study-panel", "aria-label": "Study source selector" });
   const centerWrap = el("section", { className: "viewer-column", "aria-label": "Radiological slice viewer" });
@@ -150,11 +174,45 @@ export async function renderAnalysis(container) {
     uploadErrors: [],
   };
 
-  // Viewer + Slice Strip in centre column
+  // Viewer + Slice Strip + 4-Panel Explainer Guide in centre column
   const viewerHost = el("div");
   const sliceStripHost = el("div", { className: "slice-strip-bar hidden" });
+  const panelGuide = el("div", { className: "panel-guide-bar", "aria-label": "Guide to the four MRI viewer panels" }, [
+    el("div", { className: "panel-guide-head", text: "What each viewer panel shows" }),
+    el("div", { className: "panel-guide-grid" }, [
+      el("div", { className: "panel-guide-item" }, [
+        el("div", { className: "panel-guide-title" }, [
+          el("span", { className: "landing-dot is-purple", "aria-hidden": "true" }),
+          el("span", { text: "1. Original MRI" }),
+        ]),
+        el("div", { text: "High-res T1-CE brain MRI scan with auto-windowed contrast for clear anatomical detail." }),
+      ]),
+      el("div", { className: "panel-guide-item" }, [
+        el("div", { className: "panel-guide-title" }, [
+          el("span", { className: "landing-dot is-pink", "aria-hidden": "true" }),
+          el("span", { text: "2. CAM Explanation" }),
+        ]),
+        el("div", { text: "HiResCAM, Grad-CAM, Grad-CAM++, or Eigen-CAM heat spots showing regions influencing the classifier." }),
+      ]),
+      el("div", { className: "panel-guide-item" }, [
+        el("div", { className: "panel-guide-title" }, [
+          el("span", { className: "landing-dot is-yellow", "aria-hidden": "true" }),
+          el("span", { text: "3. Predicted Outline" }),
+        ]),
+        el("div", { text: "Gold contour segmented pixel-by-pixel by EncoderUNet, used for approximate mm² tumor sizing." }),
+      ]),
+      el("div", { className: "panel-guide-item" }, [
+        el("div", { className: "panel-guide-title" }, [
+          el("span", { className: "landing-dot is-orange", style: "background:var(--gt-overlay);", "aria-hidden": "true" }),
+          el("span", { text: "4. Doctor Outline (GT)" }),
+        ]),
+        el("div", { text: "Green radiologist-marked tumor mask from Figshare test samples for visual comparison." }),
+      ]),
+    ]),
+  ]);
   centerWrap.appendChild(viewerHost);
   centerWrap.appendChild(sliceStripHost);
+  centerWrap.appendChild(panelGuide);
 
   const viewer = createRadiologyViewer(viewerHost, {
     onSliceNav: (delta) => {
@@ -169,6 +227,11 @@ export async function renderAnalysis(container) {
   });
 
   // Left Panel Structure
+  const camExplainEl = el("div", {
+    className: "cam-explain-note",
+    text: CAM_EXPLAINERS.hirescam,
+  });
+
   const camSelect = el(
     "select",
     {
@@ -177,6 +240,7 @@ export async function renderAnalysis(container) {
       "aria-label": "Explanation CAM method",
       onChange: () => {
         state.camMethod = camSelect.value;
+        camExplainEl.textContent = CAM_EXPLAINERS[state.camMethod] || "";
         if (state.activeSource && !state.busy) {
           reRunActiveSource();
         }
@@ -184,8 +248,8 @@ export async function renderAnalysis(container) {
     },
     [
       el("option", { value: "hirescam", text: "HiResCAM (val default)" }),
-      el("option", { value: "gradcam_pp", text: "Grad-CAM++" }),
       el("option", { value: "gradcam", text: "Grad-CAM" }),
+      el("option", { value: "gradcam_pp", text: "Grad-CAM++" }),
       el("option", { value: "eigencam", text: "Eigen-CAM" }),
     ]
   );
@@ -196,15 +260,16 @@ export async function renderAnalysis(container) {
   leftPanel.appendChild(
     el("div", null, [
       el("h2", { style: "font-size:16px;", text: "Study source" }),
-      el("p", { style: "font-size:12px;color:var(--ink-muted);margin-top:2px;", text: "Unseen test studies or local uploads." }),
+      el("p", { style: "font-size:12px;color:var(--ink-muted);margin-top:2px;", text: "Unseen Figshare test studies or local uploads." }),
     ])
   );
   leftPanel.appendChild(
     el("label", { className: "field", for: "camMethodSelect" }, [
-      el("span", { className: "field-label", text: "Explanation method" }),
+      el("span", { className: "field-label", text: "Explanation method (4 CAMs)" }),
       camSelect,
     ])
   );
+  leftPanel.appendChild(camExplainEl);
   leftPanel.appendChild(tabStrip);
   leftPanel.appendChild(sourceBody);
 
@@ -742,6 +807,10 @@ export async function renderAnalysis(container) {
 
     frag.appendChild(el("div", { className: "finding-block" }, verdictBlockChildren));
 
+    if (includeDownloads && slice.analysis_id) {
+      frag.appendChild(buildExportBlock(slice.analysis_id));
+    }
+
     // Class probabilities (Calibrated and Raw)
     const probBars = buildProbBars(slice.probabilities, slice.calibrated_probabilities);
     if (probBars) {
@@ -810,18 +879,15 @@ export async function renderAnalysis(container) {
       ])
     );
 
-    if (includeDownloads && slice.analysis_id) {
-      frag.appendChild(buildExportBlock(slice.analysis_id));
-    }
     return frag;
   }
 
   function buildExportBlock(analysisId) {
     return el("div", { className: "finding-block no-print" }, [
-      el("div", { className: "finding-title", text: "Export report" }),
+      el("div", { className: "finding-title", text: "Download report" }),
       el("div", { className: "btn-group" }, [
         createButton({
-          label: "Download PDF",
+          label: "Download PDF Report",
           icon: "download",
           variant: "primary",
           size: "sm",

@@ -1,4 +1,4 @@
-"""WCAG 2.2 AA contrast ratio audit for all NeuroScan AI Oracle Redwood Analytics tokens."""
+"""WCAG 2.2 AA contrast ratio audit for all NeuroScan AI Obsidian Neon dark tokens."""
 
 from __future__ import annotations
 
@@ -23,23 +23,24 @@ def contrast_ratio(fg: str, bg: str) -> float:
 
 
 PAIRS = [
-    ("Primary ink (#161513) on panel (#FFFFFF)", "#161513", "#FFFFFF", 4.5),
-    ("Primary ink (#161513) on canvas (#FBF9F8)", "#161513", "#FBF9F8", 4.5),
-    ("Primary ink (#161513) on subtle (#F4F1EE)", "#161513", "#F4F1EE", 4.5),
-    ("Secondary ink (#57534E) on panel (#FFFFFF)", "#57534E", "#FFFFFF", 4.5),
-    ("Secondary ink (#57534E) on canvas (#FBF9F8)", "#57534E", "#FBF9F8", 4.5),
-    ("Tertiary ink (#6B6660) on panel (#FFFFFF)", "#6B6660", "#FFFFFF", 4.5),
-    ("Redwood topbar primary (#FBF9F8 on #211E1C)", "#FBF9F8", "#211E1C", 4.5),
-    ("Redwood topbar secondary (#B0AEAB on #211E1C)", "#B0AEAB", "#211E1C", 4.5),
-    ("Cobalt accent (#3A589E) on panel (#FFFFFF)", "#3A589E", "#FFFFFF", 4.5),
-    ("Cobalt accent (#3A589E) on tint (#EEF2FA)", "#3A589E", "#EEF2FA", 4.5),
-    ("White ink on cobalt CTA (#3A589E)", "#FFFFFF", "#3A589E", 4.5),
-    ("White ink on cobalt hover (#2C457E)", "#FFFFFF", "#2C457E", 4.5),
-    ("Status OK (#1B6B46) on tint (#EAF6F0)", "#1B6B46", "#EAF6F0", 4.5),
-    ("Status Warn (#8F4F06) on tint (#FDF4E6)", "#8F4F06", "#FDF4E6", 4.5),
-    ("Status Bad (#A62626) on tint (#FCEEEE)", "#A62626", "#FCEEEE", 4.5),
-    ("Topbar OK badge (#4ADE80 on #142B20)", "#4ADE80", "#142B20", 4.5),
-    ("Dark chrome focus ring (#93B4F5 on #211E1C)", "#93B4F5", "#211E1C", 3.0),
+    ("Primary ink (#F8F7FC) on black (#000000)", "#F8F7FC", "#000000", 4.5),
+    ("Primary ink (#F8F7FC) on canvas (#050507)", "#F8F7FC", "#050507", 4.5),
+    ("Primary ink (#F8F7FC) on panel (#0E0E14)", "#F8F7FC", "#0E0E14", 4.5),
+    ("Primary ink (#F8F7FC) on subtle (#181826)", "#F8F7FC", "#181826", 4.5),
+    ("Secondary ink (#B4B0CC) on black (#000000)", "#B4B0CC", "#000000", 4.5),
+    ("Secondary ink (#B4B0CC) on panel (#0E0E14)", "#B4B0CC", "#0E0E14", 4.5),
+    ("Tertiary ink (#948FB0) on panel (#0E0E14)", "#948FB0", "#0E0E14", 4.5),
+    ("Purple accent (#C084FC) on black (#000000)", "#C084FC", "#000000", 4.5),
+    ("Purple accent (#C084FC) on panel (#0E0E14)", "#C084FC", "#0E0E14", 4.5),
+    ("Pink accent (#F472B6) on black (#000000)", "#F472B6", "#000000", 4.5),
+    ("Orange accent (#FB923C) on black (#000000)", "#FB923C", "#000000", 4.5),
+    ("Yellow accent (#FACC15) on black (#000000)", "#FACC15", "#000000", 4.5),
+    ("White CTA ink on purple (#9333EA)", "#FFFFFF", "#9333EA", 4.5),
+    ("White CTA ink on magenta (#DB2777)", "#FFFFFF", "#DB2777", 4.5),
+    ("Status OK (#4ADE80) on dark tint (#0E261A)", "#4ADE80", "#0E261A", 4.5),
+    ("Status Warn (#FACC15) on dark tint (#29200A)", "#FACC15", "#29200A", 4.5),
+    ("Status Bad (#FB7185) on dark tint (#2D1119)", "#FB7185", "#2D1119", 4.5),
+    ("Focus ring (#F472B6) on topbar (#14141F)", "#F472B6", "#14141F", 3.0),
     ("GT overlay (#3DDC84) on DICOM void (#000000)", "#3DDC84", "#000000", 3.0),
     ("Pred overlay (#F5B83D) on DICOM void (#000000)", "#F5B83D", "#000000", 3.0),
 ]

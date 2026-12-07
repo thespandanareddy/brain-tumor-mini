@@ -221,11 +221,9 @@ def run_browser_suite(browser_name: str, exe_path: Path, base_url: str, debug_po
             viewports = [(1024, 768), (1366, 768), (1920, 1080)]
             routes = [
                 "/design-system.html",
-                "/#/overview",
+                "/#/home",
                 "/#/analysis",
-                "/#/performance",
-                "/#/reliability",
-                "/#/explainability",
+                "/#/how-it-works",
             ]
             overflow_issues: list[str] = []
             route_checks: dict[str, dict] = {}

@@ -1,10 +1,9 @@
 /* ==========================================================================
-   NeuroScan AI — Hash Router with Focus Management & Document Title Updates
-   Routes: #/overview, #/analysis, #/performance, #/reliability,
-           #/explainability
+   NeuroScan AI — Hash Router with Landing Mode, Focus & Document Title Updates
+   Routes: #/home, #/analysis, #/how-it-works
    ========================================================================== */
 
-export function createRouter({ routes, defaultRoute = "/overview", mainEl, navLinks }) {
+export function createRouter({ routes, defaultRoute = "/home", mainEl, navLinks }) {
   let currentCleanup = null;
 
   function parseRoute() {
@@ -29,6 +28,8 @@ export function createRouter({ routes, defaultRoute = "/overview", mainEl, navLi
     }
 
     document.title = `${route.title} — NeuroScan AI`;
+    document.body.classList.toggle("is-landing", Boolean(route.landing));
+
     for (const link of navLinks) {
       const target = link.getAttribute("href") || "";
       const isMatch = target === `#${path}`;
@@ -40,7 +41,14 @@ export function createRouter({ routes, defaultRoute = "/overview", mainEl, navLi
       }
     }
 
-    mainEl.className = route.wide ? "page-wrap is-wide" : "page-wrap";
+    if (route.landing) {
+      mainEl.className = "page-wrap is-landing";
+    } else if (route.wide) {
+      mainEl.className = "page-wrap is-wide";
+    } else {
+      mainEl.className = "page-wrap";
+    }
+
     while (mainEl.firstChild) mainEl.removeChild(mainEl.firstChild);
 
     const cleanup = await route.render(mainEl);

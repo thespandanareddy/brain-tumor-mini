@@ -1,87 +1,88 @@
 /* ==========================================================================
-   NeuroScan AI — Oracle Analytics Cloud / Redwood Design Tokens
-   Warm espresso-charcoal header (#211E1C), warm alabaster canvas (#FBF9F8),
-   crisp white analytical panels (#FFFFFF), #161513 warm ink, #3A589E cobalt
-   accents, pure #000000 MRI viewport void, WCAG 2.2 AA verified. 100% offline.
+   NeuroScan AI — Obsidian Neon Design System Tokens
+   Pure #000000 black hero & DICOM viewport, deep obsidian canvas (#050507),
+   charcoal panels (#0E0E14), crisp white ink (#F8F7FC), vibrant Purple (#C084FC),
+   Pink (#F472B6), Orange (#FB923C), and Yellow (#FACC15) accents.
+   100% offline. WCAG 2.2 AA/AAA contrast verified.
    ========================================================================== */
 
-/* Local offline font declarations (font-display: swap).
-   To bundle OracleSansVF .woff2 locally, place files listed in
-   app/static/fonts/README.txt and uncomment the url(...) entries below. */
-@font-face {
-  font-family: "OracleSansVF";
-  src: local("Oracle Sans"), local("OracleSansVF") /* , url("/static/fonts/oracle-sans-vf.woff2") format("woff2") */;
-  font-weight: 300 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* ---- Oracle Redwood Semantic Surface Tokens ---- */
-  --color-surface-base: #000000;      /* Pure black DICOM viewport void (spec #000000) */
-  --color-surface-raised: #211E1C;    /* Signature Redwood warm charcoal chrome (spec #211e1c) */
-  --color-surface-raised-hover: #2E2A27;
-  --color-surface-canvas: #FBF9F8;    /* Warm alabaster workspace canvas (spec #fbf9f8) */
-  --color-surface-panel: #FFFFFF;     /* Crisp white analytical cards & tables (spec #ffffff) */
-  --color-surface-subtle: #F4F1EE;    /* Warm stone headers, tracks, secondary boxes */
-  --color-surface-hover: #ECE7E2;     /* Tactile light hover surface */
+  /* ---- Obsidian Surface Tokens ---- */
+  --color-surface-base: #000000;        /* Pure black landing page & DICOM viewport void */
+  --color-surface-canvas: #050507;      /* Deep obsidian app background */
+  --color-surface-panel: #0E0E14;       /* Elevated analytical panels & cards */
+  --color-surface-raised: #14141F;      /* Top bar & DICOM pane header chrome */
+  --color-surface-raised-hover: #1D1D2E;
+  --color-surface-subtle: #181826;      /* Table headers, inset cards, tracks, inputs */
+  --color-surface-hover: #212134;       /* Interactive hover state */
 
-  --color-border-subtle: #E0DCD8;     /* 1px warm stone gridlines & panel dividers */
-  --color-border-strong: #B0AEAB;     /* Interactive control borders (spec #b0aeab) */
-  --color-border-dark: #3A3531;       /* Hairline dividers inside #211E1C / #000000 chrome */
+  --color-border-subtle: #242438;       /* Crisp 1px panel borders & dividers */
+  --color-border-strong: #3E3E5C;       /* Interactive control borders */
+  --color-border-dark: #2A2A40;         /* Hairline borders inside #000000 viewport */
 
-  /* ---- Oracle Redwood Semantic Text Tokens (WCAG 2.2 AA verified) ---- */
-  --color-text-primary: #161513;      /* Warm charcoal primary ink (spec #161513) */
-  --color-text-secondary: #57534E;    /* Warm stone secondary text (7.7:1 on #FFFFFF) */
-  --color-text-tertiary: #6B6660;     /* Subtle caption/hint text (5.6:1 on #FFFFFF) */
-  --color-text-inverse: #FFFFFF;      /* Crisp white on cobalt CTA / dark fills (spec #ffffff) */
-  --color-text-on-dark: #FBF9F8;      /* Warm alabaster on #211E1C / #000000 (spec #fbf9f8) */
-  --color-text-muted-dark: #B0AEAB;   /* Warm stone secondary on #211E1C / #000000 (spec #b0aeab) */
+  /* ---- High-Contrast Text Tokens (WCAG AA/AAA on #000000 / #050507 / #0E0E14) ---- */
+  --color-text-primary: #F8F7FC;        /* Crisp off-white primary ink (16.9:1 on panel) */
+  --color-text-secondary: #B4B0CC;      /* Lavender-tinted secondary ink (8.6:1 on panel) */
+  --color-text-tertiary: #948FB0;       /* Subtle captions & hints (5.9:1 on panel) */
+  --color-text-inverse: #FFFFFF;        /* Crisp white on purple-pink CTA gradients */
+  --color-text-on-dark: #F8F7FC;
+  --color-text-muted-dark: #B4B0CC;
 
-  /* ---- Enterprise Cobalt Accent Tokens (spec #3a589e) ---- */
-  --color-accent: #3A589E;
-  --color-accent-hover: #2C457E;
-  --color-accent-active: #203461;
-  --color-accent-tint: #EEF2FA;
-  --color-accent-on-dark: #93B4F5;    /* High-contrast cobalt focus/link on #211E1C (8.3:1) */
-  --focus-ring: #3A589E;
-  --focus-ring-dark: #93B4F5;
+  /* ---- Vibrant Neon Accents (Purple & Pink primary + Orange & Yellow highlights) ---- */
+  --accent-purple: #C084FC;             /* Luminous orchid purple (7.5:1 on panel) */
+  --accent-purple-deep: #9333EA;        /* Deep royal purple CTA stop (5.36:1 w/ #FFFFFF) */
+  --accent-pink: #F472B6;               /* Electric rose pink (6.9:1 on panel) */
+  --accent-pink-deep: #DB2777;          /* Rich magenta CTA stop (4.61:1 w/ #FFFFFF) */
+  --accent-orange: #FB923C;             /* Solar orange highlight (8.4:1 on panel) */
+  --accent-yellow: #FACC15;             /* Luminous amber yellow stat highlight (12.4:1 on panel) */
 
-  /* ---- Semantic Status Tokens (WCAG 2.2 AA on light & dark chrome) ---- */
-  --color-ok: #1B6B46;
-  --color-ok-tint: #EAF6F0;
-  --color-warn: #8F4F06;
-  --color-warn-tint: #FDF4E6;
-  --color-bad: #A62626;
-  --color-bad-tint: #FCEEEE;
+  --gradient-brand: linear-gradient(135deg, #C084FC 0%, #F472B6 55%, #FB923C 100%);
+  --gradient-cta: linear-gradient(135deg, #9333EA 0%, #C026D3 52%, #DB2777 100%);
+  --gradient-cta-hover: linear-gradient(135deg, #7E22CE 0%, #A21CAF 52%, #BE185D 100%);
+
+  --color-accent: #C084FC;
+  --color-accent-hover: #E879F9;
+  --color-accent-active: #A855F7;
+  --color-accent-tint: #1E1330;
+  --color-accent-on-dark: #F472B6;
+  --focus-ring: #F472B6;
+  --focus-ring-dark: #FACC15;
+
+  /* ---- Semantic Status Tokens (WCAG 2.2 AA on dark tints) ---- */
+  --color-ok: #4ADE80;
+  --color-ok-tint: #0E261A;
+  --color-warn: #FACC15;
+  --color-warn-tint: #29200A;
+  --color-bad: #FB7185;
+  --color-bad-tint: #2D1119;
 
   --color-ok-dark: #4ADE80;
-  --color-ok-dark-bg: #142B20;
-  --color-bad-dark: #FCA5A5;
-  --color-bad-dark-bg: #3A1717;
+  --color-ok-dark-bg: #0E261A;
+  --color-bad-dark: #FB7185;
+  --color-bad-dark-bg: #2D1119;
 
   /* ---- Radiological Overlay Tokens (on #000000) ---- */
   --gt-overlay: #3DDC84;
   --pred-overlay: #F5B83D;
 
-  /* ---- Native SVG Chart Palette (Enterprise Analytics on #FFFFFF) ---- */
-  --chart-1: #3A589E; /* Oracle Enterprise Cobalt */
-  --chart-2: #B45309; /* Redwood Ochre */
-  --chart-3: #1B6B46; /* Clinical Forest */
-  --chart-4: #6D4C9E; /* Analytics Plum */
-  --chart-5: #A62626; /* Redwood Crimson */
-  --chart-6: #57534E; /* Warm Slate */
-  --chart-grid: #E8E4E0;
-  --chart-axis: #9E9994;
+  /* ---- Native SVG Chart Palette ---- */
+  --chart-1: #C084FC;
+  --chart-2: #F472B6;
+  --chart-3: #FB923C;
+  --chart-4: #FACC15;
+  --chart-5: #4ADE80;
+  --chart-6: #948FB0;
+  --chart-grid: #242438;
+  --chart-axis: #948FB0;
 
-  /* ---- Typography Tokens (OracleSansVF Offline Stack) ---- */
-  --font-sans: "OracleSansVF", "OracleSansVFCyGr", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
-  --font-serif: "OracleSansVF", "OracleSansVFCyGr", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+  /* ---- Offline Aesthetic Typography Stack ---- */
+  --font-display: "Bahnschrift", "Segoe UI Variable Display", "Candara", "Segoe UI", -apple-system, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-serif: "Georgia", "Cambria", serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  /* Normalized compact analytical scale from spec (11.2..20px) */
   --font-size-xs: 11px;
   --font-size-sm: 12px;
   --font-size-md: 13px;
@@ -89,11 +90,11 @@
   --font-size-xl: 15px;
   --font-size-2xl: 18px;
   --font-size-3xl: 20px;
-  --font-size-4xl: 24px;
-  --line-height-base: 1.45;
+  --font-size-4xl: 26px;
+  --line-height-base: 1.5;
   --line-height-prose: 1.65;
 
-  /* ---- Compact Analytical Spacing Scale ---- */
+  /* ---- Spacing Scale ---- */
   --space-1: 4px;
   --space-2: 6px;
   --space-3: 8px;
@@ -102,21 +103,22 @@
   --space-6: 20px;
   --space-7: 24px;
 
-  /* ---- Radius Scale (normalized from spec radius.xs=7.17px) ---- */
-  --radius-xs: 7px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
+  /* ---- Radius Scale ---- */
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
   --radius-pill: 9999px;
 
   /* ---- Motion Scale ---- */
-  --motion-instant: 50ms;
-  --motion-fast: 100ms;
-  --motion-normal: 180ms;
+  --motion-instant: 60ms;
+  --motion-fast: 140ms;
+  --motion-normal: 220ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   /* ---- Layout Constants ---- */
-  --topbar-h: 52px;
-  --prose-max: 75ch;
+  --topbar-h: 56px;
+  --prose-max: 72ch;
 
   /* ---- Compatibility Aliases ---- */
   --ink: var(--color-text-primary);
