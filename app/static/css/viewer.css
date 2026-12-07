@@ -176,14 +176,23 @@
 }
 
 .viewer-grid.is-single .viewer-pane-stage {
-  max-height: 580px;
+  max-height: 560px;
   margin: 0 auto;
-  max-width: 580px;
+  max-width: 560px;
+}
+
+.viewer-grid.is-single .viewer-pane-stage.is-hud-stage {
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 520px;
+  background: #000000;
 }
 
 .viewer-pane.is-hud-pane {
-  border-color: rgba(192, 132, 252, 0.34);
-  box-shadow: 0 0 28px rgba(147, 51, 234, 0.14);
+  border: 0;
+  background: #000000;
+  box-shadow: none;
 }
 
 .hud-toggle-pill {
@@ -288,7 +297,7 @@
   display: inline-block;
 }
 
-.legend-swatch.is-hud { background: #F472B6; }
+.legend-swatch.is-hud { background: #EAB308; }
 .legend-swatch.is-pred { background: var(--pred-overlay); }
 .legend-swatch.is-gt { background: var(--gt-overlay); }
 

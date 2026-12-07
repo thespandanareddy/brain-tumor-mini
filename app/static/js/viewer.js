@@ -21,9 +21,9 @@ import {
 } from "/static/js/ui.js";
 
 const CLASS_DISPLAY = {
-  meningioma: "MENINGIOMA",
-  glioma: "GLIOMA",
-  pituitary: "PITUITARY TUMOR",
+  meningioma: "Meningioma",
+  glioma: "Glioma",
+  pituitary: "Pituitary Tumor",
 };
 
 // Perceptual Inferno colormap control points (matplotlib inferno 0..1)
@@ -117,29 +117,58 @@ function drawArrowHead(ctx, tipX, tipY, angleRad, headLen, headHalfW, fillColor)
   ctx.restore();
 }
 
+function drawCyanRulerLine(ctx, x1, y1, x2, y2, color, s) {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  if (dist < 6 * s) return;
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const nx = -Math.sin(ang);
+  const ny = Math.cos(ang);
+  const capHalf = 6.5 * s;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.6 * s;
+  ctx.lineCap = "round";
+
+  // Crisp flat cyan ruler bar (matches bold cyan ruler in reference photo)
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  // Thick perpendicular end-ticks
+  ctx.lineWidth = 3.0 * s;
+  ctx.beginPath();
+  ctx.moveTo(x1 - nx * capHalf, y1 - ny * capHalf);
+  ctx.lineTo(x1 + nx * capHalf, y1 + ny * capHalf);
+  ctx.moveTo(x2 - nx * capHalf, y2 - ny * capHalf);
+  ctx.lineTo(x2 + nx * capHalf, y2 + ny * capHalf);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawDoubleArrowLine(ctx, x1, y1, x2, y2, color, s) {
   const dist = Math.hypot(x2 - x1, y2 - y1);
   if (dist < 6 * s) return;
   const ang = Math.atan2(y2 - y1, x2 - x1);
-  const headLen = Math.min(9.5 * s, dist * 0.34);
+  const headLen = Math.min(8.5 * s, dist * 0.34);
   const headHalfW = headLen * 0.44;
   const nx = -Math.sin(ang);
   const ny = Math.cos(ang);
-  const tickHalf = 4.5 * s;
+  const tickHalf = 4.0 * s;
 
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2.0 * s;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 6 * s;
+  ctx.lineWidth = 1.9 * s;
 
-  // Main caliper shaft
+  // Flat crisp caliper shaft (zero glow)
   ctx.beginPath();
-  ctx.moveTo(x1 + Math.cos(ang) * headLen * 0.55, y1 + Math.sin(ang) * headLen * 0.55);
-  ctx.lineTo(x2 - Math.cos(ang) * headLen * 0.55, y2 - Math.sin(ang) * headLen * 0.55);
+  ctx.moveTo(x1 + Math.cos(ang) * headLen * 0.5, y1 + Math.sin(ang) * headLen * 0.5);
+  ctx.lineTo(x2 - Math.cos(ang) * headLen * 0.5, y2 - Math.sin(ang) * headLen * 0.5);
   ctx.stroke();
 
-  // Crisp end ticks perpendicular to axis (classic PACS caliper marks)
+  // Crisp perpendicular end ticks
   ctx.lineWidth = 1.6 * s;
   ctx.beginPath();
   ctx.moveTo(x1 - nx * tickHalf, y1 - ny * tickHalf);
@@ -154,7 +183,7 @@ function drawDoubleArrowLine(ctx, x1, y1, x2, y2, color, s) {
   ctx.restore();
 }
 
-function rectsOverlap(a, b, pad = 4) {
+function rectsOverlap(a, b, pad = 3) {
   return !(
     a.x + a.w + pad <= b.x ||
     b.x + b.w + pad <= a.x ||
@@ -190,33 +219,29 @@ function pickBestRect(candidates, occupied, bounds, pad) {
   return best;
 }
 
-function drawGlassPill(ctx, rect, borderColor, text, textColor, s, { subtext = null, fontSize = 12.5 } = {}) {
+function drawPacsPill(ctx, rect, borderColor, text, textColor, s, { subtext = null, fontSize = 13 } = {}) {
   ctx.save();
-  roundedRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 6 * s);
-  ctx.fillStyle = "rgba(6, 7, 13, 0.88)";
-  ctx.shadowColor = borderColor;
-  ctx.shadowBlur = 9 * s;
+  roundedRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 6.5 * s);
+  // Exact flat translucent charcoal badge matching reference DICOM photo (zero neon blur)
+  ctx.fillStyle = "rgba(15, 16, 19, 0.78)";
   ctx.fill();
-
-  ctx.shadowBlur = 4 * s;
-  ctx.lineWidth = 1.65 * s;
+  ctx.lineWidth = 1.55 * s;
   ctx.strokeStyle = borderColor;
   ctx.stroke();
-  ctx.shadowBlur = 0;
 
   ctx.textBaseline = "middle";
   if (subtext) {
     ctx.textAlign = "left";
-    ctx.font = `700 ${9.2 * s}px "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `600 ${9.2 * s}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillStyle = borderColor;
-    ctx.fillText(subtext, rect.x + 11 * s, rect.y + rect.h * 0.31);
+    ctx.fillText(subtext, rect.x + 10 * s, rect.y + rect.h * 0.31);
 
-    ctx.font = `700 ${fontSize * s}px "Bahnschrift", "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `600 ${fontSize * s}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillStyle = textColor;
-    ctx.fillText(text, rect.x + 11 * s, rect.y + rect.h * 0.69);
+    ctx.fillText(text, rect.x + 10 * s, rect.y + rect.h * 0.69);
   } else {
     ctx.textAlign = "center";
-    ctx.font = `700 ${fontSize * s}px "Cascadia Mono", "Consolas", "Segoe UI", monospace`;
+    ctx.font = `500 ${fontSize * s}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillStyle = textColor;
     ctx.fillText(text, rect.x + rect.w / 2, rect.y + rect.h / 2 + 0.5 * s);
   }
@@ -225,7 +250,7 @@ function drawGlassPill(ctx, rect, borderColor, text, textColor, s, { subtext = n
 
 function formatTumorTitle(label) {
   const key = String(label || "").toLowerCase();
-  return CLASS_DISPLAY[key] || String(label || "UNKNOWN").toUpperCase();
+  return CLASS_DISPLAY[key] || String(label || "Unknown");
 }
 
 function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCompact = false } = {}) {
@@ -233,45 +258,30 @@ function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCo
   const s = dpr * (isCompact ? 0.72 : 1.0);
   const hud = slice && slice.hud;
 
-  // Subtle corner DICOM/PACS telemetry (always safe)
+  // Minimal DICOM slice index in exact bottom-left corner (matching "Slice: 45/120")
   ctx.save();
-  ctx.font = `500 ${10.5 * s}px "Cascadia Mono", "Consolas", monospace`;
-  ctx.fillStyle = "rgba(196, 192, 224, 0.72)";
+  ctx.font = `400 ${10 * s}px "Segoe UI", system-ui, sans-serif`;
+  ctx.fillStyle = "rgba(176, 178, 188, 0.55)";
   ctx.textBaseline = "bottom";
   ctx.textAlign = "left";
   const sliceLabel =
     sliceMeta && sliceMeta.totalSlices > 1
-      ? `Slice: ${sliceMeta.sliceIndex + 1}/${sliceMeta.totalSlices} · T1-CE MRI`
-      : "Slice: 1/1 · T1-CE MRI";
-  ctx.fillText(sliceLabel, 12 * s, canvasH - 10 * s);
-
-  if (!isCompact) {
-    const camTag = String((slice && slice.explanation_method) || "hirescam").toUpperCase();
-    ctx.textBaseline = "top";
-    ctx.textAlign = "left";
-    ctx.fillStyle = "rgba(192, 132, 252, 0.78)";
-    ctx.fillText(`NEUROSCAN PACS HUD · ${camTag}`, 12 * s, 10 * s);
-
-    if (hud && hud.source === "segmentation") {
-      ctx.textBaseline = "bottom";
-      ctx.textAlign = "right";
-      ctx.fillStyle = "rgba(180, 176, 204, 0.65)";
-      ctx.fillText("Scale approx. 0.49 mm/px", canvasW - 12 * s, canvasH - 10 * s);
-    }
-  }
+      ? `Slice: ${sliceMeta.sliceIndex + 1}/${sliceMeta.totalSlices}`
+      : "Slice: 1/1";
+  ctx.fillText(sliceLabel, 10 * s, canvasH - 8 * s);
   ctx.restore();
 
   // Safety: never draw tumor annotations on rejected / OOD scans
   if (!slice || slice.status === "rejected" || slice.status === "error") {
     if (slice && slice.status === "rejected" && !isCompact) {
-      const msg = "NON-MRI / OOD REJECTED — NO TUMOR LABEL";
+      const msg = "Non-MRI / OOD Rejected — No Tumor Label";
       ctx.save();
-      ctx.font = `700 ${11.5 * s}px "Segoe UI", system-ui, sans-serif`;
+      ctx.font = `600 ${12 * s}px "Segoe UI", system-ui, sans-serif`;
       const tw = ctx.measureText(msg).width;
-      const bw = tw + 24 * s;
+      const bw = tw + 22 * s;
       const bh = 28 * s;
-      const r = { x: (canvasW - bw) / 2, y: 34 * s, w: bw, h: bh };
-      drawGlassPill(ctx, r, "#FB7185", msg, "#FECDD3", s, { fontSize: 11 });
+      const r = { x: (canvasW - bw) / 2, y: 18 * s, w: bw, h: bh };
+      drawPacsPill(ctx, r, "#DC666C", msg, "#F5A5AA", s, { fontSize: 12 });
       ctx.restore();
     }
     return;
@@ -284,65 +294,85 @@ function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCo
 
   const isUnsure = Boolean(slice.unsure);
   const isCamFallback = hud.source === "cam_focus";
-  const heroColor = isUnsure ? "#FACC15" : "#F472B6";
-  const boxColor = "#FB923C";
-  const contourColor = "#FB7185";
-  const majorColor = "#38BDF8";
-  const minorColor = "#34D399";
-  const areaColor = "#FACC15";
 
-  // Tumor ROI bounding box in canvas pixels (lightly padded)
+  // Exact flat clinical DICOM color palette sampled from reference image
+  const ORANGE = "#D9843B";
+  const ORANGE_TEXT = "#EAA86C";
+  const YELLOW = "#EAB308";
+  const YELLOW_TEXT = "#F4CF59";
+  const CORAL = "#DC666C";
+  const CORAL_TEXT = "#E98E92";
+  const CYAN = "#1FC8E3";
+  const CYAN_TEXT = "#67DDF0";
+  const GREEN = "#2FBF71";
+  const GREEN_TEXT = "#5AD892";
+
   const bb = hud.bbox_norm || { x_min: 0.4, y_min: 0.4, x_max: 0.6, y_max: 0.6 };
-  const padPx = Math.max(8 * s, 0.022 * drawW);
-  const bx1 = toX(bb.x_min) - padPx;
-  const by1 = toY(bb.y_min) - padPx;
-  const bx2 = toX(bb.x_max) + padPx;
-  const by2 = toY(bb.y_max) + padPx;
-  const bw = Math.max(18 * s, bx2 - bx1);
-  const bh = Math.max(18 * s, by2 - by1);
+  const rawX1 = toX(bb.x_min);
+  const rawY1 = toY(bb.y_min);
+  const rawX2 = toX(bb.x_max);
+  const rawY2 = toY(bb.y_max);
+  const rawW = Math.max(18 * s, rawX2 - rawX1);
+  const rawH = Math.max(18 * s, rawY2 - rawY1);
 
   const cx = toX(hud.centroid_norm ? hud.centroid_norm.x : 0.5);
   const cy = toY(hud.centroid_norm ? hud.centroid_norm.y : 0.5);
 
-  // 1. Orange PACS ROI Bounding Frame + corner brackets (signature reference aesthetic)
-  ctx.save();
-  ctx.fillStyle = "rgba(251, 146, 60, 0.045)";
-  ctx.fillRect(bx1, by1, bw, bh);
+  // Tight yellow tumor detection box around the detected tumor
+  const yPad = Math.max(5 * s, 0.012 * drawW);
+  const yx1 = rawX1 - yPad;
+  const yy1 = rawY1 - yPad;
+  const yx2 = rawX2 + yPad;
+  const yy2 = rawY2 + yPad;
+  const yw = yx2 - yx1;
+  const yh = yy2 - yy1;
 
-  ctx.strokeStyle = boxColor;
-  ctx.lineWidth = 1.65 * s;
-  ctx.shadowColor = boxColor;
-  ctx.shadowBlur = 7 * s;
-  if (isCamFallback) {
-    ctx.setLineDash([6 * s, 4 * s]);
+  // Broader crisp orange PACS ROI frame enclosing the tumor + surrounding tissue margin
+  const oPadX = Math.max(26 * s, rawW * 0.48);
+  const oPadY = Math.max(24 * s, rawH * 0.44);
+  const ox1 = Math.max(14 * s, rawX1 - oPadX * 0.65);
+  const oy1 = Math.max(22 * s, rawY1 - oPadY * 0.72);
+  const ox2 = Math.min(canvasW - 14 * s, rawX2 + oPadX * 1.15);
+  const oy2 = Math.min(canvasH - 22 * s, rawY2 + oPadY * 0.85);
+  const ow = Math.max(48 * s, ox2 - ox1);
+  const oh = Math.max(48 * s, oy2 - oy1);
+
+  // 1. Large Flat Orange Rectangular ROI Frame (signature visual element of reference photo)
+  if (!isCompact) {
+    ctx.save();
+    ctx.fillStyle = "rgba(217, 132, 59, 0.045)";
+    ctx.fillRect(ox1, oy1, ow, oh);
+    ctx.strokeStyle = ORANGE;
+    ctx.lineWidth = 2.0 * s;
+    ctx.strokeRect(ox1, oy1, ow, oh);
+
+    // Diagonal crisp yellow/gold reference line cutting across upper-right ROI region (matches photo)
+    const diagLen = Math.min(54 * s, ow * 0.45);
+    const diagX1 = ox2 - diagLen * 0.25;
+    const diagY1 = oy1 + oh * 0.16;
+    const diagX2 = diagX1 - diagLen * 0.85;
+    const diagY2 = diagY1 + diagLen * 0.78;
+    ctx.strokeStyle = YELLOW;
+    ctx.lineWidth = 1.9 * s;
+    ctx.beginPath();
+    ctx.moveTo(diagX1, diagY1);
+    ctx.lineTo(diagX2, diagY2);
+    ctx.stroke();
+    ctx.restore();
   }
-  ctx.strokeRect(bx1, by1, bw, bh);
-  ctx.setLineDash([]);
 
-  // Corner L-brackets
-  const cornerLen = Math.min(13 * s, bw * 0.28, bh * 0.28);
-  ctx.lineWidth = 2.6 * s;
-  ctx.beginPath();
-  // Top-left
-  ctx.moveTo(bx1, by1 + cornerLen);
-  ctx.lineTo(bx1, by1);
-  ctx.lineTo(bx1 + cornerLen, by1);
-  // Top-right
-  ctx.moveTo(bx2 - cornerLen, by1);
-  ctx.lineTo(bx2, by1);
-  ctx.lineTo(bx2, by1 + cornerLen);
-  // Bottom-right
-  ctx.moveTo(bx2, by2 - cornerLen);
-  ctx.lineTo(bx2, by2);
-  ctx.lineTo(bx2 - cornerLen, by2);
-  // Bottom-left
-  ctx.moveTo(bx1 + cornerLen, by2);
-  ctx.lineTo(bx1, by2);
-  ctx.lineTo(bx1, by2 - cornerLen);
-  ctx.stroke();
+  // 2. Crisp Yellow Tumor Detection Box tightly framing the detected brain tumor
+  ctx.save();
+  ctx.strokeStyle = YELLOW;
+  ctx.lineWidth = 1.85 * s;
+  if (isCamFallback) {
+    ctx.setLineDash([5 * s, 4 * s]);
+  }
+  ctx.strokeRect(yx1, yy1, yw, yh);
+  ctx.setLineDash([]);
   ctx.restore();
 
-  // 2. Coral/Pink Geometric Tumor Contour Polygon
+  // 3. Crisp Coral-Red Geometric Polygon Tracing Exact U-Net Tumor Contour (no blurred fill)
   if (Array.isArray(hud.contour_norm) && hud.contour_norm.length >= 3) {
     ctx.save();
     ctx.beginPath();
@@ -351,18 +381,14 @@ function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCo
       ctx.lineTo(toX(hud.contour_norm[i][0]), toY(hud.contour_norm[i][1]));
     }
     ctx.closePath();
-    ctx.fillStyle = "rgba(251, 113, 133, 0.14)";
-    ctx.fill();
-    ctx.strokeStyle = contourColor;
-    ctx.lineWidth = 2.1 * s;
-    ctx.shadowColor = contourColor;
-    ctx.shadowBlur = 8 * s;
-    ctx.lineJoin = "round";
+    ctx.strokeStyle = CORAL;
+    ctx.lineWidth = 2.15 * s;
+    ctx.lineJoin = "miter";
     ctx.stroke();
     ctx.restore();
   }
 
-  // 3. Double-Headed Caliper Measurement Arrows (Major in Cyan, Minor in Emerald)
+  // 4. Bold Flat Cyan Major-Axis Linear Ruler (matches "12.4mm" cyan line in reference photo)
   let majX1 = 0;
   let majY1 = 0;
   let majX2 = 0;
@@ -372,9 +398,10 @@ function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCo
     majY1 = toY(hud.major_axis.y1);
     majX2 = toX(hud.major_axis.x2);
     majY2 = toY(hud.major_axis.y2);
-    drawDoubleArrowLine(ctx, majX1, majY1, majX2, majY2, majorColor, s);
+    drawCyanRulerLine(ctx, majX1, majY1, majX2, majY2, CYAN, s);
   }
 
+  // 5. Crisp Green Double-Headed Minor-Axis Caliper Arrow (matches "28.2mm" green arrow in photo)
   let minX1 = 0;
   let minY1 = 0;
   let minX2 = 0;
@@ -384,47 +411,54 @@ function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCo
     minY1 = toY(hud.minor_axis.y1);
     minX2 = toX(hud.minor_axis.x2);
     minY2 = toY(hud.minor_axis.y2);
-    drawDoubleArrowLine(ctx, minX1, minY1, minX2, minY2, minorColor, s);
+    drawDoubleArrowLine(ctx, minX1, minY1, minX2, minY2, GREEN, s);
   }
 
-  // 4. Subtle Emerald Orientation Angle Indicator near top-right corner of ROI frame (matches photo)
-  if (!isCompact && hud.angle_deg !== null && hud.angle_deg !== undefined && bw > 36 * s) {
-    const ax = bx2 - Math.min(20 * s, bw * 0.25);
-    const ay = by1;
-    const rayLen = 24 * s;
-    const rad = Math.max(0.22, Math.min(1.25, (Number(hud.angle_deg) * Math.PI) / 180));
+  // 6. Crisp Green V-Angle Tool on Upper Edge of Orange ROI Box (matches "14.3°" V-rays in photo)
+  let angleVertexX = 0;
+  let angleVertexY = 0;
+  const hasAngle = !isCompact && hud.angle_deg !== null && hud.angle_deg !== undefined && ow > 56 * s;
+  if (hasAngle) {
+    angleVertexX = ox2 - Math.min(48 * s, ow * 0.34);
+    angleVertexY = oy1 + 4 * s;
+    const rayLen = 54 * s;
+    const spreadRad = Math.max(0.24, Math.min(0.68, (Number(hud.angle_deg) * Math.PI) / 180));
+    const leftRayAng = -Math.PI / 2 - spreadRad * 0.62;
+    const rightRayAng = -Math.PI / 2 + spreadRad * 0.52;
+
     ctx.save();
-    ctx.strokeStyle = minorColor;
-    ctx.lineWidth = 1.7 * s;
-    ctx.shadowColor = minorColor;
-    ctx.shadowBlur = 5 * s;
+    ctx.strokeStyle = GREEN;
+    ctx.lineWidth = 2.0 * s;
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(ax - Math.sin(rad * 0.6) * rayLen, ay - Math.cos(rad * 0.6) * rayLen);
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(ax + Math.sin(rad * 0.7) * rayLen, ay - Math.cos(rad * 0.7) * rayLen);
+    ctx.moveTo(angleVertexX, angleVertexY);
+    ctx.lineTo(angleVertexX + Math.cos(leftRayAng) * rayLen, angleVertexY + Math.sin(leftRayAng) * rayLen);
+    ctx.moveTo(angleVertexX, angleVertexY);
+    ctx.lineTo(angleVertexX + Math.cos(rightRayAng) * rayLen, angleVertexY + Math.sin(rightRayAng) * rayLen);
     ctx.stroke();
 
-    ctx.setLineDash([3 * s, 3 * s]);
+    // Small dashed arc inside the green V
+    ctx.lineWidth = 1.35 * s;
+    ctx.setLineDash([3.5 * s, 3.5 * s]);
     ctx.beginPath();
-    ctx.arc(ax, ay, 13 * s, -Math.PI * 0.78, -Math.PI * 0.22);
+    ctx.arc(angleVertexX, angleVertexY, 18 * s, leftRayAng, rightRayAng);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
   }
 
-  // 5. Collision-Aware Placement Engine for Callout Pills + Prominent Leader Arrow
+  // 7. Collision-Aware Placement of Clean Translucent PACS Pills + Direct Tumor Arrow
   const bounds = {
     left: 10 * s,
-    top: (isCompact ? 10 : 28) * s,
+    top: 10 * s,
     right: canvasW - 10 * s,
-    bottom: canvasH - 26 * s,
+    bottom: canvasH - 22 * s,
   };
 
-  // Treat the tumor bounding box itself as a protected region so pills never cover the lesion
-  const occupied = [{ x: bx1 - 4 * s, y: by1 - 4 * s, w: bw + 8 * s, h: bh + 8 * s, weight: 3.5 }];
+  // Keep the entire yellow tumor box unobstructed so MRI anatomy stays 100% visible
+  const occupied = [{ x: yx1 - 3 * s, y: yy1 - 3 * s, w: yw + 6 * s, h: yh + 6 * s, weight: 8.0 }];
 
-  // 5A. HERO TUMOR TYPE + CONFIDENCE CALLOUT BADGE + LEADER ARROW
+  // 7A. YELLOW DETECTION CALLOUT PILL + CRISP FLAT ARROW POINTING TO THE BRAIN TUMOR
   const tumorName = formatTumorTitle(slice.label);
   const confVal =
     slice.calibrated_confidence !== null && slice.calibrated_confidence !== undefined
@@ -433,76 +467,67 @@ function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCo
   const confPct = confVal !== null && confVal !== undefined ? `${(Number(confVal) * 100).toFixed(1)}%` : "";
   const heroMain = confPct ? `${tumorName} · ${confPct}` : tumorName;
   const heroSub = isUnsure
-    ? "UNSURE · REVIEW REQUIRED"
+    ? "UNSURE · REVIEW"
     : isCamFallback
       ? "AI FOCUS REGION"
-      : "DETECTED BRAIN TUMOR";
+      : "DETECTED TUMOR";
 
   ctx.save();
-  ctx.font = `700 ${13.5 * s}px "Bahnschrift", "Segoe UI", system-ui, sans-serif`;
+  ctx.font = `600 ${13.5 * s}px "Segoe UI", system-ui, sans-serif`;
   const mainW = ctx.measureText(heroMain).width;
-  ctx.font = `700 ${9.2 * s}px "Segoe UI", system-ui, sans-serif`;
+  ctx.font = `600 ${9.2 * s}px "Segoe UI", system-ui, sans-serif`;
   const subW = ctx.measureText(heroSub).width;
   ctx.restore();
 
-  const heroW = Math.max(mainW, subW) + 24 * s;
-  const heroH = 44 * s;
-  const gap = 28 * s;
-
-  // Prefer open corners away from the tumor centroid
+  const heroW = Math.max(mainW, subW) + 22 * s;
+  const heroH = 40 * s;
   const tumorOnLeft = cx < canvasW * 0.5;
-  const tumorOnTop = cy < canvasH * 0.5;
+  const heroGap = 24 * s;
+
   const heroCandidates = [
-    // Opposite horizontal side, near top/upper-mid
     {
-      x: tumorOnLeft ? Math.min(bounds.right - heroW, bx2 + gap) : Math.max(bounds.left, bx1 - gap - heroW),
-      y: Math.max(bounds.top, by1 - heroH * 0.45),
+      x: tumorOnLeft ? Math.min(bounds.right - heroW, ox2 + 12 * s) : Math.max(bounds.left, ox1 - heroW - 12 * s),
+      y: Math.max(bounds.top + 4 * s, cy - heroH / 2),
       w: heroW,
       h: heroH,
       priority: 0,
     },
-    // Top-left or Top-right open black corner (classic PACS callout spot)
     {
-      x: tumorOnLeft ? bounds.right - heroW - 4 * s : bounds.left + 4 * s,
-      y: bounds.top + 4 * s,
+      x: tumorOnLeft ? bounds.right - heroW - 6 * s : bounds.left + 6 * s,
+      y: bounds.top + 8 * s,
       w: heroW,
       h: heroH,
-      priority: 5,
+      priority: 4,
     },
-    // Opposite vertical side
     {
-      x: tumorOnLeft ? bounds.right - heroW - 4 * s : bounds.left + 4 * s,
-      y: tumorOnTop ? bounds.bottom - heroH - 4 * s : bounds.top + 4 * s,
+      x: tumorOnLeft ? Math.min(bounds.right - heroW, yx2 + heroGap) : Math.max(bounds.left, yx1 - heroW - heroGap),
+      y: Math.max(bounds.top + 4 * s, yy1 - heroH * 0.4),
       w: heroW,
       h: heroH,
-      priority: 12,
+      priority: 8,
     },
-    // Centered above ROI box
     {
       x: cx - heroW / 2,
-      y: by1 - heroH - gap * 0.85,
+      y: yy1 - heroH - 18 * s,
       w: heroW,
       h: heroH,
-      priority: 20,
+      priority: 16,
     },
-    // Centered below ROI box
     {
       x: cx - heroW / 2,
-      y: by2 + gap * 0.85,
+      y: yy2 + 18 * s,
       w: heroW,
       h: heroH,
-      priority: 25,
+      priority: 22,
     },
   ];
 
-  const heroRect = pickBestRect(heroCandidates, occupied, bounds, 8 * s);
+  const heroRect = pickBestRect(heroCandidates, occupied, bounds, 6 * s);
   occupied.push({ ...heroRect, weight: 8 });
 
-  // Compute leader arrow anchor on the hero badge edge closest to the tumor
-  const heroMidX = heroRect.x + heroRect.w / 2;
-  const heroMidY = heroRect.y + heroRect.h / 2;
-  let startX = heroMidX;
-  let startY = heroMidY;
+  // Arrow start on nearest edge of the yellow tumor-type box
+  let startX = heroRect.x + heroRect.w / 2;
+  let startY = heroRect.y + heroRect.h / 2;
   if (cx > heroRect.x + heroRect.w) {
     startX = heroRect.x + heroRect.w;
     startY = Math.max(heroRect.y + 8 * s, Math.min(heroRect.y + heroRect.h - 8 * s, cy));
@@ -515,7 +540,7 @@ function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCo
     startY = heroRect.y;
   }
 
-  // Target point on the tumor boundary facing the badge (so arrow points cleanly AT the tumor!)
+  // Target point on tumor contour facing the arrow
   let targetX = cx;
   let targetY = cy;
   if (Array.isArray(hud.contour_norm) && hud.contour_norm.length >= 3) {
@@ -530,164 +555,143 @@ function drawTumorHud(ctx, slice, sliceMeta, geom, canvasW, canvasH, dpr, { isCo
         targetY = py;
       }
     }
-    // Pull tip slightly inward toward centroid (3px) so arrowhead clearly touches lesion edge
-    const pullAng = Math.atan2(cy - targetY, cx - targetX);
-    targetX += Math.cos(pullAng) * 2.5 * s;
-    targetY += Math.sin(pullAng) * 2.5 * s;
   }
 
-  // Draw prominent glowing elbowed leader arrow pointing straight to the tumor!
-  const kneeOffset = Math.min(22 * s, Math.abs(targetX - startX) * 0.32);
-  const kneeX = startX + (targetX >= startX ? kneeOffset : -kneeOffset);
-  const kneeY = startY;
-  const tipAngle = Math.atan2(targetY - kneeY, targetX - kneeX);
-  const arrowLen = 12 * s;
-  const arrowHalfW = 5.4 * s;
+  // Crisp flat yellow straight arrow pointing directly to the tumor (zero blur/glow)
+  const tipAngle = Math.atan2(targetY - startY, targetX - startX);
+  const arrowLen = 11 * s;
+  const arrowHalfW = 4.8 * s;
 
   ctx.save();
-  // Dark halo underneath arrow for razor-sharp contrast over bright skull bone
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.78)";
-  ctx.lineWidth = 5.2 * s;
+  ctx.strokeStyle = YELLOW;
+  ctx.lineWidth = 2.2 * s;
   ctx.lineCap = "round";
-  ctx.lineJoin = "round";
   ctx.beginPath();
   ctx.moveTo(startX, startY);
-  ctx.lineTo(kneeX, kneeY);
-  ctx.lineTo(targetX - Math.cos(tipAngle) * arrowLen * 0.5, targetY - Math.sin(tipAngle) * arrowLen * 0.5);
+  ctx.lineTo(targetX - Math.cos(tipAngle) * arrowLen * 0.55, targetY - Math.sin(tipAngle) * arrowLen * 0.55);
   ctx.stroke();
-
-  // Luminous neon leader shaft
-  ctx.strokeStyle = heroColor;
-  ctx.lineWidth = 2.4 * s;
-  ctx.shadowColor = heroColor;
-  ctx.shadowBlur = 10 * s;
-  ctx.beginPath();
-  ctx.moveTo(startX, startY);
-  ctx.lineTo(kneeX, kneeY);
-  ctx.lineTo(targetX - Math.cos(tipAngle) * arrowLen * 0.45, targetY - Math.sin(tipAngle) * arrowLen * 0.45);
-  ctx.stroke();
-
-  // Crisp filled arrowhead
-  drawArrowHead(ctx, targetX, targetY, tipAngle, arrowLen, arrowHalfW, heroColor);
-
-  // Small luminous anchor dot on badge edge + concentric target dot at lesion
-  ctx.fillStyle = "#FFFFFF";
-  ctx.beginPath();
-  ctx.arc(startX, startY, 2.8 * s, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = heroColor;
-  ctx.lineWidth = 1.5 * s;
-  ctx.beginPath();
-  ctx.arc(targetX, targetY, 5.2 * s, 0, Math.PI * 2);
-  ctx.stroke();
+  drawArrowHead(ctx, targetX, targetY, tipAngle, arrowLen, arrowHalfW, YELLOW);
   ctx.restore();
 
-  // Draw the Hero Tumor Classification Pill on top of the arrow start
-  drawGlassPill(ctx, heroRect, heroColor, heroMain, "#F8F7FC", s, {
+  drawPacsPill(ctx, heroRect, YELLOW, heroMain, YELLOW_TEXT, s, {
     subtext: heroSub,
     fontSize: 13.5,
   });
 
-  // 5B. MEASUREMENT CALLOUT PILLS (Major Diameter mm, Area cm^2, Minor Width mm, Angle deg)
-  const measurePills = [];
-  if (hud.major_axis && hud.major_axis.length_mm !== null) {
-    measurePills.push({
-      text: `${Number(hud.major_axis.length_mm).toFixed(1)}mm`,
-      border: majorColor,
-      ink: "#E0F2FE",
-      anchorX: (majX1 + majX2) / 2,
-      anchorY: (majY1 + majY2) / 2,
-      prefer: "bottom",
+  // 7B. COLOR-MATCHED MEASUREMENT PILLS SITTING DIRECTLY ON/BESIDE EACH TOOL (NO DASHED LINES)
+  const pills = [];
+
+  // Angle pill beside green V-angle (e.g. "14.3°")
+  if (hasAngle) {
+    pills.push({
+      text: `${Number(hud.angle_deg).toFixed(1)}°`,
+      border: GREEN,
+      ink: GREEN_TEXT,
+      kind: "angle",
     });
   }
+
+  // Area pill in coral-red right beneath the coral tumor polygon (e.g. "8.32cm²")
   if (hud.area_cm2 !== null && hud.area_cm2 !== undefined) {
     const areaText =
       Number(hud.area_cm2) >= 0.1
         ? `${Number(hud.area_cm2).toFixed(2)}cm²`
         : `${Number(hud.area_mm2).toFixed(0)}mm²`;
-    measurePills.push({
+    pills.push({
       text: areaText,
-      border: areaColor,
-      ink: "#FEF9C3",
-      anchorX: cx,
-      anchorY: by2,
-      prefer: "bottom",
-    });
-  }
-  if (!isCompact && hud.minor_axis && hud.minor_axis.length_mm !== null) {
-    measurePills.push({
-      text: `${Number(hud.minor_axis.length_mm).toFixed(1)}mm`,
-      border: minorColor,
-      ink: "#D1FAE5",
-      anchorX: (minX1 + minX2) / 2,
-      anchorY: (minY1 + minY2) / 2,
-      prefer: "side",
-    });
-  }
-  if (!isCompact && hud.angle_deg !== null && hud.angle_deg !== undefined && bw > 36 * s) {
-    measurePills.push({
-      text: `${Number(hud.angle_deg).toFixed(1)}°`,
-      border: minorColor,
-      ink: "#D1FAE5",
-      anchorX: bx2 - Math.min(20 * s, bw * 0.25),
-      anchorY: by1 - 16 * s,
-      prefer: "top-right",
+      border: CORAL,
+      ink: CORAL_TEXT,
+      kind: "coral_area",
     });
   }
 
-  for (const mp of measurePills) {
+  // Major diameter pill in cyan aligned with the cyan ruler (e.g. "24.6mm")
+  if (hud.major_axis && hud.major_axis.length_mm !== null) {
+    pills.push({
+      text: `${Number(hud.major_axis.length_mm).toFixed(1)}mm`,
+      border: CYAN,
+      ink: CYAN_TEXT,
+      kind: "cyan_major",
+    });
+  }
+
+  // Minor width pill in green aligned with the green double-arrow caliper (e.g. "19.2mm")
+  if (!isCompact && hud.minor_axis && hud.minor_axis.length_mm !== null) {
+    pills.push({
+      text: `${Number(hud.minor_axis.length_mm).toFixed(1)}mm`,
+      border: GREEN,
+      ink: GREEN_TEXT,
+      kind: "green_minor",
+    });
+  }
+
+  // Orange ROI area/equiv-diameter pill on the orange ROI frame (e.g. "Ø 21.7mm")
+  if (!isCompact && hud.equiv_diameter_mm !== null && hud.equiv_diameter_mm !== undefined) {
+    pills.push({
+      text: `Ø ${Number(hud.equiv_diameter_mm).toFixed(1)}mm`,
+      border: ORANGE,
+      ink: ORANGE_TEXT,
+      kind: "orange_roi",
+    });
+  }
+
+  for (const p of pills) {
     ctx.save();
-    ctx.font = `700 ${12 * s}px "Cascadia Mono", "Consolas", "Segoe UI", monospace`;
-    const tw = ctx.measureText(mp.text).width;
+    ctx.font = `500 ${13 * s}px "Segoe UI", system-ui, sans-serif`;
+    const tw = ctx.measureText(p.text).width;
     ctx.restore();
     const pw = tw + 18 * s;
     const ph = 24 * s;
 
-    const cands =
-      mp.prefer === "top-right"
-        ? [
-            { x: bx2 + 6 * s, y: by1 - ph - 4 * s, w: pw, h: ph, priority: 0 },
-            { x: bx2 - pw, y: by1 - ph - 8 * s, w: pw, h: ph, priority: 5 },
-            { x: bx1 - pw - 8 * s, y: by1 - ph - 4 * s, w: pw, h: ph, priority: 10 },
-          ]
-        : mp.prefer === "side"
-          ? [
-              { x: bx2 + 10 * s, y: cy - ph / 2, w: pw, h: ph, priority: 0 },
-              { x: bx1 - pw - 10 * s, y: cy - ph / 2, w: pw, h: ph, priority: 4 },
-              { x: cx - pw / 2, y: by2 + 10 * s, w: pw, h: ph, priority: 12 },
-              { x: cx - pw / 2, y: by1 - ph - 10 * s, w: pw, h: ph, priority: 16 },
-            ]
-          : [
-              { x: cx - pw / 2, y: by2 + 10 * s, w: pw, h: ph, priority: 0 },
-              { x: cx - pw / 2, y: by2 + ph + 16 * s, w: pw, h: ph, priority: 4 },
-              { x: bx1 - pw - 10 * s, y: by2 - ph, w: pw, h: ph, priority: 8 },
-              { x: bx2 + 10 * s, y: by2 - ph, w: pw, h: ph, priority: 10 },
-              { x: cx - pw / 2, y: by1 - ph - 10 * s, w: pw, h: ph, priority: 14 },
-            ];
-
-    const pr = pickBestRect(cands, occupied, bounds, 5 * s);
-    occupied.push({ ...pr, weight: 5 });
-
-    // Subtle thin leader connector from measurement pill to its caliper/box anchor if separated
-    const pmx = pr.x + pr.w / 2;
-    const pmy = pr.y + pr.h / 2;
-    const sep = Math.hypot(pmx - mp.anchorX, pmy - mp.anchorY);
-    if (sep > 18 * s && sep < 190 * s && mp.prefer !== "top-right") {
-      ctx.save();
-      ctx.strokeStyle = mp.border;
-      ctx.globalAlpha = 0.65;
-      ctx.lineWidth = 1.2 * s;
-      ctx.setLineDash([3 * s, 3 * s]);
-      ctx.beginPath();
-      ctx.moveTo(pmx, pmy);
-      ctx.lineTo(mp.anchorX, mp.anchorY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
+    let cands = [];
+    if (p.kind === "angle") {
+      cands = [
+        { x: angleVertexX + 8 * s, y: oy1 - ph - 4 * s, w: pw, h: ph, priority: 0 },
+        { x: angleVertexX - pw - 8 * s, y: oy1 - ph - 4 * s, w: pw, h: ph, priority: 3 },
+        { x: ox2 + 6 * s, y: oy1 - ph * 0.5, w: pw, h: ph, priority: 6 },
+        { x: ox1 - pw - 6 * s, y: oy1 - ph * 0.5, w: pw, h: ph, priority: 10 },
+      ];
+    } else if (p.kind === "coral_area") {
+      cands = [
+        { x: cx - pw / 2, y: yy2 + 6 * s, w: pw, h: ph, priority: 0 },
+        { x: cx - pw / 2, y: oy2 + 6 * s, w: pw, h: ph, priority: 3 },
+        { x: cx - pw / 2, y: yy1 - ph - 6 * s, w: pw, h: ph, priority: 6 },
+        { x: ox1 - pw - 8 * s, y: oy2 - ph, w: pw, h: ph, priority: 10 },
+        { x: ox2 + 8 * s, y: oy2 - ph, w: pw, h: ph, priority: 12 },
+      ];
+    } else if (p.kind === "cyan_major") {
+      cands = [
+        { x: cx - pw / 2, y: yy2 + ph + 12 * s, w: pw, h: ph, priority: 0 },
+        { x: cx - pw / 2, y: oy2 + 6 * s, w: pw, h: ph, priority: 2 },
+        { x: cx - pw / 2, y: oy2 + ph + 12 * s, w: pw, h: ph, priority: 5 },
+        { x: cx - pw / 2, y: oy1 - ph - 6 * s, w: pw, h: ph, priority: 8 },
+        { x: ox1 - pw - 8 * s, y: cy - ph / 2, w: pw, h: ph, priority: 10 },
+        { x: ox2 + 8 * s, y: cy - ph / 2, w: pw, h: ph, priority: 12 },
+      ];
+    } else if (p.kind === "green_minor") {
+      cands = [
+        { x: ox2 + 8 * s, y: cy - ph / 2, w: pw, h: ph, priority: 0 },
+        { x: ox1 - pw - 8 * s, y: cy - ph / 2, w: pw, h: ph, priority: 2 },
+        { x: ox2 + 8 * s, y: oy2 - ph, w: pw, h: ph, priority: 5 },
+        { x: ox1 - pw - 8 * s, y: oy2 - ph, w: pw, h: ph, priority: 7 },
+        { x: ox2 + 8 * s, y: oy1 + 6 * s, w: pw, h: ph, priority: 10 },
+        { x: cx - pw / 2, y: oy1 - ph - 6 * s, w: pw, h: ph, priority: 14 },
+      ];
+    } else {
+      // orange_roi pill placed cleanly along the outer rim of the orange box (never covering lesion)
+      cands = [
+        { x: ox1, y: oy1 - ph - 6 * s, w: pw, h: ph, priority: 0 },
+        { x: ox2 + 8 * s, y: oy1 + 6 * s, w: pw, h: ph, priority: 3 },
+        { x: ox2 + 8 * s, y: oy2 - ph, w: pw, h: ph, priority: 6 },
+        { x: ox1 - pw - 8 * s, y: oy1 + 6 * s, w: pw, h: ph, priority: 9 },
+        { x: ox1 - pw - 8 * s, y: oy2 - ph, w: pw, h: ph, priority: 11 },
+        { x: ox2 - pw, y: oy2 + 6 * s, w: pw, h: ph, priority: 14 },
+      ];
     }
 
-    drawGlassPill(ctx, pr, mp.border, mp.text, mp.ink, s, { fontSize: 12 });
+    const pr = pickBestRect(cands, occupied, bounds, 4 * s);
+    occupied.push({ ...pr, weight: 5 });
+    drawPacsPill(ctx, pr, p.border, p.text, p.ink, s, { fontSize: 13 });
   }
 }
 
@@ -1142,7 +1146,7 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
       const rect = canvas.getBoundingClientRect();
       const cssW = Math.max(128, Math.round(rect.width || 256));
       const cssH = Math.max(128, Math.round(rect.height || 256));
-      if (!firstCssW) firstCssW = cssW;
+      if (!firstCssW) firstCssW = Math.min(cssW, cssH);
 
       const baseDpr = state.isInteracting
         ? (window.devicePixelRatio || 1)
@@ -1422,16 +1426,19 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
       );
       bindStageEvents(stage, canvas);
 
-      const pane = el("div", { className: p.kind === "hud" ? "viewer-pane is-hud-pane" : "viewer-pane" }, [
-        el("div", { className: "viewer-pane-head" }, [
-          el("span", { style: "font-weight:600;", text: p.title }),
-          el("span", {
-            style: "color:var(--viewer-muted);",
-            text: state.slice.filename || "",
-          }),
-        ]),
-        stage,
-      ]);
+      const pane =
+        p.kind === "hud"
+          ? el("div", { className: "viewer-pane is-hud-pane" }, [stage])
+          : el("div", { className: "viewer-pane" }, [
+              el("div", { className: "viewer-pane-head" }, [
+                el("span", { style: "font-weight:600;", text: p.title }),
+                el("span", {
+                  style: "color:var(--viewer-muted);",
+                  text: state.slice.filename || "",
+                }),
+              ]),
+              stage,
+            ]);
       gridEl.appendChild(pane);
       paneCanvases.push({ kind: p.kind, canvas, stage });
     }

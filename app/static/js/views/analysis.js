@@ -182,24 +182,24 @@ export async function renderAnalysis(container) {
     el("div", { className: "panel-guide-grid" }, [
       el("div", { className: "panel-guide-item" }, [
         el("div", { className: "panel-guide-title" }, [
-          el("span", { className: "landing-dot is-pink", "aria-hidden": "true" }),
-          el("span", { text: "Arrow & Tumor Type" }),
+          el("span", { className: "landing-dot is-yellow", "aria-hidden": "true" }),
+          el("span", { text: "Yellow Box & Arrow" }),
         ]),
-        el("div", { text: "Neon leader arrow points straight to the detected tumor with its predicted class and calibrated confidence." }),
+        el("div", { text: "Flat yellow detection box and arrow point directly to the tumor with its predicted type and confidence." }),
       ]),
       el("div", { className: "panel-guide-item" }, [
         el("div", { className: "panel-guide-title" }, [
           el("span", { className: "landing-dot is-orange", "aria-hidden": "true" }),
-          el("span", { text: "ROI Frame & Contour" }),
+          el("span", { text: "Orange ROI & Coral Contour" }),
         ]),
-        el("div", { text: "Orange ROI box and pink EncoderUNet tumor contour localize the lesion boundary directly on the MRI." }),
+        el("div", { text: "Orange ROI frame and coral-red polygon outline the EncoderUNet tumor boundary with area (cm²)." }),
       ]),
       el("div", { className: "panel-guide-item" }, [
         el("div", { className: "panel-guide-title" }, [
-          el("span", { className: "landing-dot is-yellow", "aria-hidden": "true" }),
-          el("span", { text: "Calipers & Area Pills" }),
+          el("span", { className: "landing-dot", style: "background:#1FC8E3;", "aria-hidden": "true" }),
+          el("span", { text: "Cyan & Green Calipers" }),
         ]),
-        el("div", { text: "Cyan & green double-ended arrows show approximate major/minor diameter (mm) with tumor area (cm²)." }),
+        el("div", { text: "Cyan linear ruler, green double-ended caliper (mm), and green V-angle (°) show live measurements." }),
       ]),
       el("div", { className: "panel-guide-item" }, [
         el("div", { className: "panel-guide-title" }, [
