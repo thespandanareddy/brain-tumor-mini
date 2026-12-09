@@ -29,7 +29,7 @@ export async function renderHome(container) {
     }),
     el("p", {
       className: "landing-lead",
-      text: "NeuroScan AI analyzes T1-weighted contrast-enhanced brain MRI slices across three tumor classes — Meningioma, Glioma, and Pituitary Tumor — built on the Figshare Jun Cheng 233-patient cohort with strict zero-overlap patient splitting, probability calibration, four explainable AI CAM methods, U-Net tumor boundary segmentation, and non-MRI safety gating.",
+      text: "NeuroScan AI analyzes T1-weighted contrast-enhanced brain MRI slices across three tumor classes: Meningioma, Glioma, and Pituitary Tumor. Built on the Figshare Jun Cheng 233-patient cohort with strict zero-overlap patient splitting, probability calibration, four explainable AI CAM methods, U-Net tumor boundary segmentation, and non-MRI safety gating.",
     }),
   ]);
 
@@ -53,32 +53,21 @@ export async function renderHome(container) {
     ctaArea,
   ]);
 
-  // ---- RIGHT SIDE: Random High-Res Brain MRI + Fancy Live Stat Cards ----
+  // ---- RIGHT SIDE: Pure Random High-Res Brain MRI + Live Stat Cards ----
   let currentSampleId = "";
-  const scanBadgeText = el("span", { className: "hero-mri-badge", text: "Loading sample MRI..." });
-  const scanSubText = el("span", { className: "hero-mri-badge-sub", text: "Figshare T1-CE · Unseen Test Cohort" });
-  const mriFrame = el("div", { className: "hero-mri-frame" }, [
-    el("span", { className: "muted", style: "font-size:13px;", text: "Loading native 512×512 MRI..." }),
-  ]);
-
-  const shuffleBtn = el(
-    "button",
-    {
-      type: "button",
-      className: "hero-shuffle-btn",
-      "aria-label": "Load another random brain MRI sample",
-      onClick: () => loadRandomHero(currentSampleId),
+  let loadingHero = false;
+  const mriFrame = el("button", {
+    type: "button",
+    className: "hero-mri-frame",
+    style: "padding:0;cursor:pointer;",
+    "aria-label": "Sample brain MRI scan. Click to show another random MRI.",
+    title: "Click to view another brain MRI",
+    onClick: () => {
+      if (!loadingHero) loadRandomHero(currentSampleId);
     },
-    [svgIcon("reset", "icon-sm"), el("span", { text: "Shuffle scan" })]
-  );
+  });
 
-  const mriCard = el("div", { className: "hero-mri-card" }, [
-    el("div", { className: "hero-mri-top" }, [
-      el("div", null, [scanBadgeText, el("div", null, [scanSubText])]),
-      shuffleBtn,
-    ]),
-    mriFrame,
-  ]);
+  const mriCard = el("div", { className: "hero-mri-card" }, [mriFrame]);
 
   // Fancy stat cards populated dynamically from /api/summary and /api/edge-benchmark
   const accVal = el("div", { className: "hero-stat-value", text: "—" });
@@ -121,18 +110,15 @@ export async function renderHome(container) {
   let disposed = false;
 
   async function loadRandomHero(excludeId = "") {
-    shuffleBtn.disabled = true;
+    loadingHero = true;
     const res = await api.heroSample(excludeId);
     if (disposed) return;
-    shuffleBtn.disabled = false;
+    loadingHero = false;
     if (!res.ok || !res.data || !res.data.sample) {
-      scanBadgeText.textContent = "Sample MRI unavailable";
       return;
     }
     const s = res.data.sample;
     currentSampleId = s.sample_id || "";
-    scanBadgeText.textContent = `${s.true_label_display || "Brain MRI"} · ${s.display_title || "Sample"}`;
-    scanSubText.textContent = `${s.patient_tag || "Unseen Test Patient"} · Native 512×512 T1-CE MRI`;
 
     clearChildren(mriFrame);
     if (isValidImageUrl(s.hero_image)) {
@@ -140,7 +126,7 @@ export async function renderHome(container) {
         el("img", {
           className: "hero-mri-img",
           src: s.hero_image,
-          alt: `${s.display_title || "Sample brain MRI"} from unseen Figshare test cohort`,
+          alt: "Sample brain MRI scan",
         })
       );
     }
