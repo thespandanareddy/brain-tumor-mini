@@ -184,11 +184,11 @@ export async function renderAnalysis(container) {
         sourceBody.appendChild(createEmptyState("No patient studies", "Dataset cache not found."));
         return;
       }
-      const list = el("div", { className: "study-list", role: "list" });
+      const list = el("div", { className: "study-list is-photo-grid", role: "list" });
       for (const c of state.patientCases) {
         const key = `patient:${c.case_id}`;
         const thumb = isValidImageUrl(c.thumbnail_image)
-          ? el("img", { className: "study-thumb", src: c.thumbnail_image, alt: `${c.display_title} preview` })
+          ? el("img", { className: "study-thumb", src: c.thumbnail_image, alt: `${c.display_title} MRI scan` })
           : el("div", { className: "study-thumb", "aria-hidden": "true" });
 
         list.appendChild(
@@ -196,17 +196,13 @@ export async function renderAnalysis(container) {
             "button",
             {
               type: "button",
-              className: `study-item${state.activeItemKey === key ? " is-active" : ""}`,
+              className: `study-item is-photo-only${state.activeItemKey === key ? " is-active" : ""}`,
+              "aria-label": `${c.display_title} (${c.n_slices} slices)`,
+              title: `${c.display_title} (${c.n_slices} slices)`,
               disabled: state.busy,
               onClick: () => runCuratedPatient(c),
             },
-            [
-              thumb,
-              el("div", null, [
-                el("div", { className: "study-title", text: c.display_title }),
-                el("div", { className: "study-meta", text: `${c.n_slices} slices` }),
-              ]),
-            ]
+            [thumb]
           )
         );
       }
