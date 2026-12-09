@@ -1384,10 +1384,10 @@ export function createRadiologyViewer(containerEl, { onSliceNav = null } = {}) {
       gridEl.appendChild(
         el("div", { className: "viewer-placeholder" }, [
           svgIcon("grid", "icon-lg"),
-          el("div", { style: "font-weight:600;color:var(--viewer-ink);", text: "Select a curated patient study, sample slice, or upload MRI files" }),
+          el("div", { style: "font-weight:600;color:var(--color-text-headline);", text: "Select a scan or upload MRI files" }),
           el("p", {
-            style: "max-width:46ch;font-size:13px;",
-            text: "Opens in PACS HUD Scan mode with tumor localization arrow, tumor type badge, bounding frame, and caliper measurements — or switch to the 4-Panel CAM/Mask/GT grid in one click.",
+            style: "max-width:34ch;font-size:12.5px;",
+            text: "PACS HUD Scan & 4-Panel CAM/U-Net Grid ready.",
           }),
         ])
       );
