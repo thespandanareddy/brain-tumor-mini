@@ -133,22 +133,7 @@ function buildAgreementSection(agreement, camMethod) {
 }
 
 export async function renderAnalysis(container) {
-  // Contextual intro banner: what this workstation does & dataset provenance
-  const introBanner = el("section", { className: "analysis-intro", "aria-label": "Workstation overview and dataset provenance" }, [
-    el("div", null, [
-      el("h1", { className: "analysis-intro-title", text: "Brain Tumor MRI Analysis Workstation" }),
-      el("p", {
-        className: "analysis-intro-meta",
-        text: "Classifies T1-CE brain MRI scans into Meningioma, Glioma, or Pituitary Tumor, explains predictions with all 4 CAM methods (HiResCAM, Grad-CAM, Grad-CAM++, Eigen-CAM), segments tumors with EncoderUNet, and checks inputs with a Mahalanobis OOD gate.",
-      }),
-    ]),
-    el("div", { className: "analysis-source-pills" }, [
-      el("span", { className: "source-pill is-purple", text: "Dataset: Figshare Jun Cheng (3,064 slices)" }),
-      el("span", { className: "source-pill is-pink", text: "4 CAM Methods + EncoderUNet" }),
-      el("span", { className: "source-pill is-orange", text: "Offline CPU · Educational Only" }),
-    ]),
-  ]);
-  container.appendChild(introBanner);
+  container.appendChild(el("h1", { className: "sr-only", text: "MRI Analysis" }));
 
   const ws = el("div", { className: "workstation" });
   const leftPanel = el("aside", { className: "study-panel", "aria-label": "Study source selector" });
