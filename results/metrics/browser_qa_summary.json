@@ -1,8 +1,8 @@
 [
   {
     "browser": "Chrome",
-    "first_load_nav_ms": 615,
-    "first_load_wall_ms": 1188.1,
+    "first_load_nav_ms": 638,
+    "first_load_wall_ms": 1286.0,
     "total_http_requests": 68,
     "external_requests": [],
     "failed_requests": [],
@@ -13,16 +13,16 @@
     "analysis_e2e_ok": true,
     "viewer_pan_zoom_perf": {
       "frames": 45,
-      "median_ms": 16.8,
-      "mean_ms": 16.57,
-      "est_fps": 59.5
+      "median_ms": 16.4,
+      "mean_ms": 16.13,
+      "est_fps": 61
     },
     "routes_checked": 4
   },
   {
     "browser": "Edge",
-    "first_load_nav_ms": 679,
-    "first_load_wall_ms": 1177.2,
+    "first_load_nav_ms": 470,
+    "first_load_wall_ms": 1091.4,
     "total_http_requests": 68,
     "external_requests": [],
     "failed_requests": [],
@@ -33,9 +33,9 @@
     "analysis_e2e_ok": true,
     "viewer_pan_zoom_perf": {
       "frames": 45,
-      "median_ms": 16.5,
-      "mean_ms": 16.24,
-      "est_fps": 60.6
+      "median_ms": 16.6,
+      "mean_ms": 16.35,
+      "est_fps": 60.2
     },
     "routes_checked": 4
   }

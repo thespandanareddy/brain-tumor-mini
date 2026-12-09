@@ -36,8 +36,8 @@ body.is-landing .topbar {
 }
 
 ::selection {
-  background: rgba(192, 132, 252, 0.35);
-  color: #ffffff;
+  background: rgba(88, 164, 174, 0.35);
+  color: #84CBD4;
 }
 
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure {
@@ -50,7 +50,7 @@ h1 {
   line-height: 1.18;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--color-text-primary);
+  color: var(--color-text-headline);
 }
 
 h2 {
@@ -59,14 +59,14 @@ h2 {
   line-height: 1.25;
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: var(--color-text-primary);
+  color: var(--color-text-headline);
 }
 
 h3 {
   font-size: var(--font-size-2xl);
   line-height: 1.32;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text-headline);
 }
 
 p, li {

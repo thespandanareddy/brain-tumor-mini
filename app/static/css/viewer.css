@@ -215,15 +215,15 @@
 }
 
 .hud-toggle-pill:hover {
-  color: var(--color-text-primary);
-  border-color: var(--accent-purple);
+  color: var(--color-text-headline);
+  border-color: var(--accent-teal);
 }
 
 .hud-toggle-pill.is-on {
-  background: rgba(192, 132, 252, 0.16);
-  border-color: var(--accent-pink);
-  color: #F8F7FC;
-  box-shadow: 0 0 12px rgba(244, 114, 182, 0.22);
+  background: rgba(88, 164, 174, 0.16);
+  border-color: var(--accent-teal);
+  color: var(--color-text-headline);
+  box-shadow: 0 0 10px rgba(88, 164, 174, 0.22);
 }
 
 .hud-toggle-dot {
@@ -234,8 +234,8 @@
   flex-shrink: 0;
 }
 
-.hud-toggle-dot.is-pink { background: #F472B6; }
-.hud-toggle-dot.is-orange { background: #FB923C; }
+.hud-toggle-dot.is-pink { background: #EAB308; }
+.hud-toggle-dot.is-orange { background: #D9843B; }
 .hud-toggle-dot.is-gt { background: var(--gt-overlay); }
 
 .viewer-pane-stage.is-panning {

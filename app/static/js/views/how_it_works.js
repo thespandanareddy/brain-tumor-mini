@@ -41,11 +41,11 @@ function buildDarkPipelineSvg() {
   svg.appendChild(desc);
 
   const stages = [
-    { x: 8, w: 158, top: "1. MRI Input", bot: "512px view / 128px ML", stroke: "#C084FC", fill: "#181226" },
-    { x: 194, w: 158, top: "2. OOD Gate", bot: "Mahalanobis (val 95%)", stroke: "#F472B6", fill: "#211224" },
-    { x: 380, w: 162, top: "3. CustomCNN", bot: "Temp T + tau=0.92", stroke: "#FB923C", fill: "#231712" },
-    { x: 570, w: 160, top: "4. CAM + U-Net", bot: "4 CAMs & EncoderUNet", stroke: "#FACC15", fill: "#221D0E" },
-    { x: 758, w: 154, top: "5. Verdict & PDF", bot: "Patient avg + 250 DPI", stroke: "#4ADE80", fill: "#0F2218" },
+    { x: 8, w: 158, top: "1. MRI Input", bot: "512px view / 128px ML", stroke: "#84CBD4", fill: "#071113" },
+    { x: 194, w: 158, top: "2. OOD Gate", bot: "Mahalanobis (val 95%)", stroke: "#58A4AE", fill: "#071012" },
+    { x: 380, w: 162, top: "3. CustomCNN", bot: "Temp T + tau=0.92", stroke: "#6EB8C2", fill: "#071113" },
+    { x: 570, w: 160, top: "4. CAM + U-Net", bot: "4 CAMs & EncoderUNet", stroke: "#A3DCE3", fill: "#081417" },
+    { x: 758, w: 154, top: "5. Verdict & PDF", bot: "Patient avg + 250 DPI", stroke: "#58A4AE", fill: "#071012" },
   ];
 
   for (let i = 0; i < stages.length; i++) {
@@ -67,7 +67,7 @@ function buildDarkPipelineSvg() {
     t1.setAttribute("text-anchor", "middle");
     t1.setAttribute("font-size", "13.5");
     t1.setAttribute("font-weight", "700");
-    t1.setAttribute("fill", "#F8F7FC");
+    t1.setAttribute("fill", "#84CBD4");
     t1.textContent = s.top;
     svg.appendChild(t1);
 
@@ -76,7 +76,7 @@ function buildDarkPipelineSvg() {
     t2.setAttribute("y", "75");
     t2.setAttribute("text-anchor", "middle");
     t2.setAttribute("font-size", "11.5");
-    t2.setAttribute("fill", s.stroke);
+    t2.setAttribute("fill", "#58A4AE");
     t2.textContent = s.bot;
     svg.appendChild(t2);
 
@@ -88,13 +88,13 @@ function buildDarkPipelineSvg() {
       line.setAttribute("y1", "60");
       line.setAttribute("x2", String(x2 - 9));
       line.setAttribute("y2", "60");
-      line.setAttribute("stroke", "#B4B0CC");
+      line.setAttribute("stroke", "#58A4AE");
       line.setAttribute("stroke-width", "1.6");
       svg.appendChild(line);
 
       const arrow = document.createElementNS(SVG_NS, "polygon");
       arrow.setAttribute("points", `${x2 - 9},55 ${x2 - 2},60 ${x2 - 9},65`);
-      arrow.setAttribute("fill", "#F472B6");
+      arrow.setAttribute("fill", "#84CBD4");
       svg.appendChild(arrow);
     }
   }

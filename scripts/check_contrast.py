@@ -1,4 +1,4 @@
-"""WCAG 2.2 AA contrast ratio audit for all NeuroScan AI Obsidian Neon dark tokens."""
+"""WCAG 2.2 AA contrast ratio audit for all NeuroScan AI Black & #58A4AE Teal tokens."""
 
 from __future__ import annotations
 
@@ -23,24 +23,24 @@ def contrast_ratio(fg: str, bg: str) -> float:
 
 
 PAIRS = [
-    ("Primary ink (#F8F7FC) on black (#000000)", "#F8F7FC", "#000000", 4.5),
-    ("Primary ink (#F8F7FC) on canvas (#050507)", "#F8F7FC", "#050507", 4.5),
-    ("Primary ink (#F8F7FC) on panel (#0E0E14)", "#F8F7FC", "#0E0E14", 4.5),
-    ("Primary ink (#F8F7FC) on subtle (#181826)", "#F8F7FC", "#181826", 4.5),
-    ("Secondary ink (#B4B0CC) on black (#000000)", "#B4B0CC", "#000000", 4.5),
-    ("Secondary ink (#B4B0CC) on panel (#0E0E14)", "#B4B0CC", "#0E0E14", 4.5),
-    ("Tertiary ink (#948FB0) on panel (#0E0E14)", "#948FB0", "#0E0E14", 4.5),
-    ("Purple accent (#C084FC) on black (#000000)", "#C084FC", "#000000", 4.5),
-    ("Purple accent (#C084FC) on panel (#0E0E14)", "#C084FC", "#0E0E14", 4.5),
-    ("Pink accent (#F472B6) on black (#000000)", "#F472B6", "#000000", 4.5),
-    ("Orange accent (#FB923C) on black (#000000)", "#FB923C", "#000000", 4.5),
-    ("Yellow accent (#FACC15) on black (#000000)", "#FACC15", "#000000", 4.5),
-    ("White CTA ink on purple (#9333EA)", "#FFFFFF", "#9333EA", 4.5),
-    ("White CTA ink on magenta (#DB2777)", "#FFFFFF", "#DB2777", 4.5),
-    ("Status OK (#4ADE80) on dark tint (#0E261A)", "#4ADE80", "#0E261A", 4.5),
-    ("Status Warn (#FACC15) on dark tint (#29200A)", "#FACC15", "#29200A", 4.5),
-    ("Status Bad (#FB7185) on dark tint (#2D1119)", "#FB7185", "#2D1119", 4.5),
-    ("Focus ring (#F472B6) on topbar (#14141F)", "#F472B6", "#14141F", 3.0),
+    ("Primary teal (#58A4AE) on black (#000000)", "#58A4AE", "#000000", 4.5),
+    ("Primary teal (#58A4AE) on panel (#070B0C)", "#58A4AE", "#070B0C", 4.5),
+    ("Primary teal (#58A4AE) on raised (#0B1214)", "#58A4AE", "#0B1214", 4.5),
+    ("Primary teal (#58A4AE) on subtle (#0D1618)", "#58A4AE", "#0D1618", 4.5),
+    ("Headline teal (#84CBD4) on black (#000000)", "#84CBD4", "#000000", 4.5),
+    ("Headline teal (#84CBD4) on panel (#070B0C)", "#84CBD4", "#070B0C", 4.5),
+    ("Ice teal (#A3DCE3) on black (#000000)", "#A3DCE3", "#000000", 4.5),
+    ("Soft teal (#6EB8C2) on black (#000000)", "#6EB8C2", "#000000", 4.5),
+    ("Secondary teal (#5199A3) on black (#000000)", "#5199A3", "#000000", 4.5),
+    ("Secondary teal (#5199A3) on panel (#070B0C)", "#5199A3", "#070B0C", 4.5),
+    ("Tertiary teal (#488B94) on panel (#070B0C)", "#488B94", "#070B0C", 4.5),
+    ("Black CTA ink (#000000) on teal (#58A4AE)", "#000000", "#58A4AE", 4.5),
+    ("Black CTA ink (#000000) on soft (#6EB8C2)", "#000000", "#6EB8C2", 4.5),
+    ("Black CTA ink (#000000) on bright (#84CBD4)", "#000000", "#84CBD4", 4.5),
+    ("Status OK (#4ADE80) on dark tint (#081F15)", "#4ADE80", "#081F15", 4.5),
+    ("Status Warn (#FACC15) on dark tint (#211A06)", "#FACC15", "#211A06", 4.5),
+    ("Status Bad (#FB7185) on dark tint (#260D14)", "#FB7185", "#260D14", 4.5),
+    ("Focus ring (#84CBD4) on topbar (#0B1214)", "#84CBD4", "#0B1214", 3.0),
     ("GT overlay (#3DDC84) on DICOM void (#000000)", "#3DDC84", "#000000", 3.0),
     ("Pred overlay (#F5B83D) on DICOM void (#000000)", "#F5B83D", "#000000", 3.0),
 ]

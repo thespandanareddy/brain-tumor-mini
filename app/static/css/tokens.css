@@ -1,81 +1,89 @@
 /* ==========================================================================
-   NeuroScan AI — Obsidian Neon Design System Tokens
-   Pure #000000 black hero & DICOM viewport, deep obsidian canvas (#050507),
-   charcoal panels (#0E0E14), crisp white ink (#F8F7FC), vibrant Purple (#C084FC),
-   Pink (#F472B6), Orange (#FB923C), and Yellow (#FACC15) accents.
-   100% offline. WCAG 2.2 AA/AAA contrast verified.
+   NeuroScan AI — Pure Black & Clinical Teal (#58A4AE) Design System Tokens
+   Pure #000000 black background & DICOM viewport, ultra-dark panels (#070B0C),
+   primary lettering in #58A4AE (rgb(88, 164, 174) / hsl(187, 35%, 51%)),
+   brighter teal headlines (#84CBD4), and crisp #000000 ink inside filled
+   teal buttons. 100% offline. WCAG 2.2 AA/AAA contrast verified.
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
-  /* ---- Obsidian Surface Tokens ---- */
+  /* ---- Pure Black & Deep Teal-Black Surface Tokens ---- */
   --color-surface-base: #000000;        /* Pure black landing page & DICOM viewport void */
-  --color-surface-canvas: #050507;      /* Deep obsidian app background */
-  --color-surface-panel: #0E0E14;       /* Elevated analytical panels & cards */
-  --color-surface-raised: #14141F;      /* Top bar & DICOM pane header chrome */
-  --color-surface-raised-hover: #1D1D2E;
-  --color-surface-subtle: #181826;      /* Table headers, inset cards, tracks, inputs */
-  --color-surface-hover: #212134;       /* Interactive hover state */
+  --color-surface-canvas: #000000;      /* Pure black application background across all pages */
+  --color-surface-panel: #070B0C;       /* Elevated analytical panels & cards */
+  --color-surface-raised: #0B1214;      /* Top bar & DICOM pane header chrome */
+  --color-surface-raised-hover: #101C1F;
+  --color-surface-subtle: #0D1618;      /* Table headers, inset cards, tracks, inputs */
+  --color-surface-hover: #132125;       /* Interactive hover state */
 
-  --color-border-subtle: #242438;       /* Crisp 1px panel borders & dividers */
-  --color-border-strong: #3E3E5C;       /* Interactive control borders */
-  --color-border-dark: #2A2A40;         /* Hairline borders inside #000000 viewport */
+  --color-border-subtle: #1A3237;       /* Crisp 1px teal hairline borders & dividers */
+  --color-border-strong: #2E5860;       /* Interactive control borders */
+  --color-border-dark: #1B353B;         /* Hairline borders inside #000000 viewport */
 
-  /* ---- High-Contrast Text Tokens (WCAG AA/AAA on #000000 / #050507 / #0E0E14) ---- */
-  --color-text-primary: #F8F7FC;        /* Crisp off-white primary ink (16.9:1 on panel) */
-  --color-text-secondary: #B4B0CC;      /* Lavender-tinted secondary ink (8.6:1 on panel) */
-  --color-text-tertiary: #948FB0;       /* Subtle captions & hints (5.9:1 on panel) */
-  --color-text-inverse: #FFFFFF;        /* Crisp white on purple-pink CTA gradients */
-  --color-text-on-dark: #F8F7FC;
-  --color-text-muted-dark: #B4B0CC;
+  /* ---- Clinical Teal (#58A4AE) Typography Tokens (WCAG AA/AAA on #000000 / #070B0C) ---- */
+  --color-text-primary: #58A4AE;        /* Exact user-requested teal lettering (7.33:1 on #000000) */
+  --color-text-headline: #84CBD4;       /* Brighter teal-ice for major headings & hero stats (11.71:1) */
+  --color-text-secondary: #5199A3;      /* Soft teal secondary copy (6.11:1 on panel) */
+  --color-text-tertiary: #488B94;       /* Subtle captions & hints (5.09:1 on panel) */
+  --color-text-inverse: #000000;        /* Crisp black ink inside filled #58A4AE teal CTAs (7.33:1) */
+  --color-text-on-dark: #58A4AE;
+  --color-text-muted-dark: #5199A3;
 
-  /* ---- Vibrant Neon Accents (Purple & Pink primary + Orange & Yellow highlights) ---- */
-  --accent-purple: #C084FC;             /* Luminous orchid purple (7.5:1 on panel) */
-  --accent-purple-deep: #9333EA;        /* Deep royal purple CTA stop (5.36:1 w/ #FFFFFF) */
-  --accent-pink: #F472B6;               /* Electric rose pink (6.9:1 on panel) */
-  --accent-pink-deep: #DB2777;          /* Rich magenta CTA stop (4.61:1 w/ #FFFFFF) */
-  --accent-orange: #FB923C;             /* Solar orange highlight (8.4:1 on panel) */
-  --accent-yellow: #FACC15;             /* Luminous amber yellow stat highlight (12.4:1 on panel) */
+  /* ---- Cohesive #58A4AE Teal Accent Scale ---- */
+  --accent-teal: #58A4AE;               /* Core brand teal (7.33:1 on #000000) */
+  --accent-teal-bright: #84CBD4;        /* Bright headline/highlight teal (11.71:1 on #000000) */
+  --accent-teal-soft: #6EB8C2;          /* Mid luminous teal (9.42:1 on #000000) */
+  --accent-teal-ice: #A3DCE3;           /* Luminous pale teal stop (13.97:1 on #000000) */
+  --accent-teal-deep: #3E7F88;          /* Deep teal border/active stop */
 
-  --gradient-brand: linear-gradient(135deg, #C084FC 0%, #F472B6 55%, #FB923C 100%);
-  --gradient-cta: linear-gradient(135deg, #9333EA 0%, #C026D3 52%, #DB2777 100%);
-  --gradient-cta-hover: linear-gradient(135deg, #7E22CE 0%, #A21CAF 52%, #BE185D 100%);
+  /* Semantic aliases mapped cleanly to teal scale so all components stay unified */
+  --accent-purple: #84CBD4;
+  --accent-purple-deep: #58A4AE;
+  --accent-pink: #58A4AE;
+  --accent-pink-deep: #6EB8C2;
+  --accent-orange: #6EB8C2;
+  --accent-yellow: #A3DCE3;
 
-  --color-accent: #C084FC;
-  --color-accent-hover: #E879F9;
-  --color-accent-active: #A855F7;
-  --color-accent-tint: #1E1330;
-  --color-accent-on-dark: #F472B6;
-  --focus-ring: #F472B6;
-  --focus-ring-dark: #FACC15;
+  --gradient-brand: linear-gradient(112deg, #A3DCE3 0%, #84CBD4 38%, #58A4AE 78%, #478E98 100%);
+  --gradient-cta: linear-gradient(135deg, #6EB8C2 0%, #58A4AE 100%);
+  --gradient-cta-hover: linear-gradient(135deg, #84CBD4 0%, #6EB8C2 100%);
+
+  --color-accent: #58A4AE;
+  --color-accent-hover: #84CBD4;
+  --color-accent-active: #478E98;
+  --color-accent-tint: #0C1E22;
+  --color-accent-on-dark: #84CBD4;
+  --focus-ring: #84CBD4;
+  --focus-ring-dark: #A3DCE3;
 
   /* ---- Semantic Status Tokens (WCAG 2.2 AA on dark tints) ---- */
   --color-ok: #4ADE80;
-  --color-ok-tint: #0E261A;
+  --color-ok-tint: #081F15;
   --color-warn: #FACC15;
-  --color-warn-tint: #29200A;
+  --color-warn-tint: #211A06;
   --color-bad: #FB7185;
-  --color-bad-tint: #2D1119;
+  --color-bad-tint: #260D14;
 
   --color-ok-dark: #4ADE80;
-  --color-ok-dark-bg: #0E261A;
+  --color-ok-dark-bg: #081F15;
   --color-bad-dark: #FB7185;
-  --color-bad-dark-bg: #2D1119;
+  --color-bad-dark-bg: #260D14;
 
   /* ---- Radiological Overlay Tokens (on #000000) ---- */
   --gt-overlay: #3DDC84;
   --pred-overlay: #F5B83D;
 
   /* ---- Native SVG Chart Palette ---- */
-  --chart-1: #C084FC;
-  --chart-2: #F472B6;
-  --chart-3: #FB923C;
-  --chart-4: #FACC15;
+  --chart-1: #58A4AE;
+  --chart-2: #84CBD4;
+  --chart-3: #6EB8C2;
+  --chart-4: #A3DCE3;
   --chart-5: #4ADE80;
-  --chart-6: #948FB0;
-  --chart-grid: #242438;
-  --chart-axis: #948FB0;
+  --chart-6: #488B94;
+  --chart-grid: #1A3237;
+  --chart-axis: #5199A3;
 
   /* ---- Offline Aesthetic Typography Stack ---- */
   --font-display: "Bahnschrift", "Segoe UI Variable Display", "Candara", "Segoe UI", -apple-system, sans-serif;

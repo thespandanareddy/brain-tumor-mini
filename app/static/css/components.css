@@ -49,7 +49,7 @@
 }
 
 .brand-link:hover {
-  color: var(--color-text-inverse);
+  color: var(--color-text-headline);
 }
 
 .topbar-nav {
@@ -109,7 +109,7 @@
 }
 
 .topbar .btn-quiet:hover:not(:disabled) {
-  color: var(--color-text-inverse);
+  color: var(--color-text-headline);
   background: var(--color-surface-raised-hover);
   border-color: var(--color-text-muted-dark);
 }
@@ -1004,16 +1004,16 @@ details.tech-disclosure summary {
 }
 
 /* ==========================================================================
-   Obsidian Neon Landing Page (#/home)
-   Full-screen pure black hero: left brand + big aesthetic title + overview +
-   Start Analysis CTA; right crisp random sample brain MRI + fancy stat cards.
+   Pure Black & Clinical Teal (#58A4AE) Landing Page (#/home)
+   Pure #000000 black background, #58A4AE / #84CBD4 teal typography,
+   crisp random sample brain MRI + live teal stat cards.
    ========================================================================== */
 
 .landing-shell {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 78% 36%, rgba(192, 132, 252, 0.16) 0%, rgba(244, 114, 182, 0.08) 28%, rgba(0, 0, 0, 0) 60%),
-    radial-gradient(circle at 14% 82%, rgba(251, 146, 60, 0.10) 0%, rgba(0, 0, 0, 0) 48%),
+    radial-gradient(circle at 78% 36%, rgba(88, 164, 174, 0.12) 0%, rgba(88, 164, 174, 0.04) 30%, rgba(0, 0, 0, 0) 60%),
+    radial-gradient(circle at 14% 82%, rgba(88, 164, 174, 0.08) 0%, rgba(0, 0, 0, 0) 48%),
     #000000;
   color: var(--color-text-primary);
   display: flex;
@@ -1055,7 +1055,7 @@ details.tech-disclosure summary {
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: #F8F7FC;
+  color: var(--color-text-headline);
   text-decoration: none;
 }
 
@@ -1063,12 +1063,12 @@ details.tech-disclosure summary {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(192, 132, 252, 0.22), rgba(244, 114, 182, 0.22));
-  border: 1px solid rgba(244, 114, 182, 0.45);
+  background: rgba(88, 164, 174, 0.14);
+  border: 1px solid rgba(88, 164, 174, 0.5);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-pink);
+  color: var(--accent-teal-bright);
 }
 
 .landing-brand-pill {
@@ -1078,9 +1078,9 @@ details.tech-disclosure summary {
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(192, 132, 252, 0.42);
-  background: rgba(192, 132, 252, 0.12);
-  color: var(--accent-purple);
+  border: 1px solid rgba(88, 164, 174, 0.45);
+  background: rgba(88, 164, 174, 0.12);
+  color: var(--accent-teal);
 }
 
 .landing-copy {
@@ -1095,7 +1095,7 @@ details.tech-disclosure summary {
   font-weight: 700;
   line-height: 1.03;
   letter-spacing: -0.03em;
-  background: linear-gradient(112deg, #F8F7FC 0%, #C084FC 36%, #F472B6 70%, #FB923C 100%);
+  background: linear-gradient(112deg, #A3DCE3 0%, #84CBD4 38%, #58A4AE 78%, #4C949E 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1107,14 +1107,14 @@ details.tech-disclosure summary {
   font-style: italic;
   font-weight: 400;
   font-size: clamp(18px, 1.9vw, 23px);
-  color: var(--accent-pink);
+  color: var(--accent-teal);
   letter-spacing: 0.01em;
 }
 
 .landing-lead {
   font-size: 15px;
   line-height: 1.68;
-  color: #D2CEE6;
+  color: var(--color-text-primary);
   max-width: 56ch;
 }
 
@@ -1131,11 +1131,11 @@ details.tech-disclosure summary {
   gap: 9px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(18, 16, 28, 0.85);
-  border: 1px solid rgba(192, 132, 252, 0.22);
+  background: #070B0C;
+  border: 1px solid rgba(88, 164, 174, 0.28);
   font-size: 12.5px;
   line-height: 1.4;
-  color: #DFDBEE;
+  color: var(--color-text-primary);
 }
 
 .landing-dot {
@@ -1146,10 +1146,10 @@ details.tech-disclosure summary {
   flex-shrink: 0;
 }
 
-.landing-dot.is-purple { background: var(--accent-purple); }
-.landing-dot.is-pink { background: var(--accent-pink); }
-.landing-dot.is-orange { background: var(--accent-orange); }
-.landing-dot.is-yellow { background: var(--accent-yellow); }
+.landing-dot.is-purple { background: var(--accent-teal-bright); }
+.landing-dot.is-pink { background: var(--accent-teal); }
+.landing-dot.is-orange { background: var(--accent-teal-soft); }
+.landing-dot.is-yellow { background: var(--accent-teal-ice); }
 
 .landing-cta-area {
   display: flex;
@@ -1173,16 +1173,16 @@ details.tech-disclosure summary {
   min-height: 50px;
   padding: 0 28px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(244, 114, 182, 0.45);
+  border: 1px solid rgba(132, 203, 212, 0.55);
   background: var(--gradient-cta);
-  color: #FFFFFF;
+  color: #000000;
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.015em;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 0 28px rgba(219, 39, 119, 0.34), 0 8px 22px rgba(147, 51, 234, 0.28);
+  box-shadow: 0 0 26px rgba(88, 164, 174, 0.34), 0 8px 22px rgba(88, 164, 174, 0.20);
   transition: transform var(--motion-fast) var(--ease-standard),
               box-shadow var(--motion-fast) var(--ease-standard),
               background var(--motion-fast) var(--ease-standard);
@@ -1190,9 +1190,9 @@ details.tech-disclosure summary {
 
 .btn-hero:hover {
   background: var(--gradient-cta-hover);
-  color: #FFFFFF;
+  color: #000000;
   transform: translateY(-1px);
-  box-shadow: 0 0 36px rgba(244, 114, 182, 0.48), 0 10px 26px rgba(147, 51, 234, 0.36);
+  box-shadow: 0 0 34px rgba(132, 203, 212, 0.45), 0 10px 26px rgba(88, 164, 174, 0.28);
 }
 
 .btn-hero-secondary {
@@ -1203,9 +1203,9 @@ details.tech-disclosure summary {
   min-height: 50px;
   padding: 0 22px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(192, 132, 252, 0.42);
-  background: rgba(192, 132, 252, 0.08);
-  color: var(--accent-purple);
+  border: 1px solid rgba(88, 164, 174, 0.48);
+  background: rgba(88, 164, 174, 0.08);
+  color: var(--accent-teal);
   font-family: var(--font-display);
   font-size: 14.5px;
   font-weight: 600;
@@ -1217,18 +1217,18 @@ details.tech-disclosure summary {
 }
 
 .btn-hero-secondary:hover {
-  background: rgba(192, 132, 252, 0.18);
-  border-color: var(--accent-pink);
-  color: #FFFFFF;
+  background: rgba(88, 164, 174, 0.18);
+  border-color: var(--accent-teal-bright);
+  color: var(--accent-teal-bright);
 }
 
 .landing-footnote {
   font-size: 12px;
-  color: #948FB0;
+  color: var(--color-text-tertiary);
   max-width: 58ch;
 }
 
-/* Right Column: Crisp Brain MRI Showcase + Fancy Stats */
+/* Right Column: Crisp Brain MRI Showcase + Live Teal Stats */
 .landing-right {
   display: flex;
   flex-direction: column;
@@ -1240,9 +1240,9 @@ details.tech-disclosure summary {
   position: relative;
   border-radius: var(--radius-lg);
   padding: 14px;
-  background: linear-gradient(145deg, rgba(24, 18, 38, 0.92), rgba(10, 10, 16, 0.96));
-  border: 1px solid rgba(192, 132, 252, 0.35);
-  box-shadow: 0 0 42px rgba(147, 51, 234, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(145deg, rgba(11, 20, 22, 0.96), rgba(4, 7, 8, 0.98));
+  border: 1px solid rgba(88, 164, 174, 0.38);
+  box-shadow: 0 0 38px rgba(88, 164, 174, 0.14), inset 0 1px 0 rgba(132, 203, 212, 0.08);
 }
 
 .hero-mri-top {
@@ -1260,7 +1260,7 @@ details.tech-disclosure summary {
   gap: 7px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent-yellow);
+  color: var(--accent-teal-bright);
 }
 
 .hero-mri-badge-sub {
@@ -1275,9 +1275,9 @@ details.tech-disclosure summary {
   min-height: 28px;
   padding: 0 11px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(244, 114, 182, 0.4);
-  background: rgba(244, 114, 182, 0.10);
-  color: var(--accent-pink);
+  border: 1px solid rgba(88, 164, 174, 0.48);
+  background: rgba(88, 164, 174, 0.10);
+  color: var(--accent-teal);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -1286,8 +1286,8 @@ details.tech-disclosure summary {
 }
 
 .hero-shuffle-btn:hover:not(:disabled) {
-  background: rgba(244, 114, 182, 0.22);
-  color: #FFFFFF;
+  background: rgba(88, 164, 174, 0.22);
+  color: var(--accent-teal-bright);
 }
 
 .hero-mri-frame {
@@ -1297,7 +1297,7 @@ details.tech-disclosure summary {
   margin: 0 auto;
   border-radius: var(--radius-md);
   background: #000000;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(88, 164, 174, 0.22);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -1320,7 +1320,7 @@ details.tech-disclosure summary {
 .hero-stat-card {
   border-radius: var(--radius-md);
   padding: 14px 14px 12px;
-  background: #0D0C14;
+  background: #070B0C;
   border: 1px solid var(--color-border-subtle);
   display: flex;
   flex-direction: column;
@@ -1338,9 +1338,9 @@ details.tech-disclosure summary {
   height: 3px;
 }
 
-.hero-stat-card.is-yellow::before { background: linear-gradient(90deg, #FACC15, #FB923C); }
-.hero-stat-card.is-pink::before { background: linear-gradient(90deg, #F472B6, #C084FC); }
-.hero-stat-card.is-orange::before { background: linear-gradient(90deg, #FB923C, #F472B6); }
+.hero-stat-card.is-yellow::before { background: linear-gradient(90deg, #A3DCE3, #58A4AE); }
+.hero-stat-card.is-pink::before { background: linear-gradient(90deg, #84CBD4, #58A4AE); }
+.hero-stat-card.is-orange::before { background: linear-gradient(90deg, #6EB8C2, #3E7F88); }
 
 .hero-stat-label {
   font-size: 11px;
@@ -1358,9 +1358,9 @@ details.tech-disclosure summary {
   font-variant-numeric: tabular-nums;
 }
 
-.hero-stat-card.is-yellow .hero-stat-value { color: var(--accent-yellow); }
-.hero-stat-card.is-pink .hero-stat-value { color: var(--accent-pink); }
-.hero-stat-card.is-orange .hero-stat-value { color: var(--accent-orange); }
+.hero-stat-card.is-yellow .hero-stat-value { color: var(--accent-teal-bright); }
+.hero-stat-card.is-pink .hero-stat-value { color: var(--accent-teal); }
+.hero-stat-card.is-orange .hero-stat-value { color: var(--accent-teal-soft); }
 
 .hero-stat-sub {
   font-size: 11.5px;
@@ -1372,8 +1372,8 @@ details.tech-disclosure summary {
    ========================================================================== */
 
 .analysis-intro {
-  background: linear-gradient(135deg, rgba(24, 16, 40, 0.94), rgba(14, 14, 20, 0.96));
-  border: 1px solid rgba(192, 132, 252, 0.28);
+  background: linear-gradient(135deg, rgba(10, 21, 24, 0.96), rgba(5, 9, 10, 0.98));
+  border: 1px solid rgba(88, 164, 174, 0.34);
   border-radius: var(--radius-md);
   padding: 14px 18px;
   margin-bottom: var(--space-4);
@@ -1388,7 +1388,7 @@ details.tech-disclosure summary {
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 700;
-  background: linear-gradient(95deg, #F8F7FC 0%, #C084FC 55%, #F472B6 100%);
+  background: linear-gradient(95deg, #A3DCE3 0%, #84CBD4 50%, #58A4AE 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1396,7 +1396,7 @@ details.tech-disclosure summary {
 
 .analysis-intro-meta {
   font-size: 12.5px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   margin-top: 3px;
   max-width: 82ch;
 }
@@ -1415,21 +1415,21 @@ details.tech-disclosure summary {
   border-radius: var(--radius-pill);
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-border-strong);
-  color: var(--accent-yellow);
+  color: var(--accent-teal);
   white-space: nowrap;
 }
 
-.source-pill.is-purple { color: var(--accent-purple); border-color: rgba(192, 132, 252, 0.4); }
-.source-pill.is-pink { color: var(--accent-pink); border-color: rgba(244, 114, 182, 0.4); }
-.source-pill.is-orange { color: var(--accent-orange); border-color: rgba(251, 146, 60, 0.4); }
+.source-pill.is-purple { color: var(--accent-teal-bright); border-color: rgba(132, 203, 212, 0.42); }
+.source-pill.is-pink { color: var(--accent-teal); border-color: rgba(88, 164, 174, 0.45); }
+.source-pill.is-orange { color: var(--accent-teal-soft); border-color: rgba(110, 184, 194, 0.42); }
 
 .cam-explain-note {
   font-size: 12px;
   line-height: 1.45;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-border-subtle);
-  border-left: 3px solid var(--accent-pink);
+  border-left: 3px solid var(--accent-teal);
   border-radius: var(--radius-xs);
   padding: 8px 10px;
 }
@@ -1445,7 +1445,7 @@ details.tech-disclosure summary {
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 600;
-  color: var(--accent-purple);
+  color: var(--accent-teal-bright);
   margin-bottom: 10px;
   letter-spacing: 0.02em;
 }
@@ -1480,8 +1480,8 @@ details.tech-disclosure summary {
    ========================================================================== */
 
 .how-hero {
-  background: linear-gradient(135deg, rgba(30, 18, 52, 0.92), rgba(14, 14, 20, 0.98));
-  border: 1px solid rgba(192, 132, 252, 0.32);
+  background: linear-gradient(135deg, rgba(10, 22, 25, 0.96), rgba(5, 9, 10, 0.98));
+  border: 1px solid rgba(88, 164, 174, 0.36);
   border-radius: var(--radius-lg);
   padding: 24px 26px;
   margin-bottom: var(--space-5);
@@ -1494,7 +1494,7 @@ details.tech-disclosure summary {
 
 .how-hero h1 {
   font-size: clamp(26px, 3vw, 34px);
-  background: linear-gradient(100deg, #F8F7FC 0%, #C084FC 50%, #F472B6 100%);
+  background: linear-gradient(100deg, #A3DCE3 0%, #84CBD4 50%, #58A4AE 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1510,7 +1510,7 @@ details.tech-disclosure summary {
 .cam-method-card {
   background: var(--color-surface-panel);
   border: 1px solid var(--color-border-subtle);
-  border-top: 3px solid var(--accent-purple);
+  border-top: 3px solid var(--accent-teal-bright);
   border-radius: var(--radius-md);
   padding: 16px;
   display: flex;
@@ -1518,15 +1518,15 @@ details.tech-disclosure summary {
   gap: 8px;
 }
 
-.cam-method-card.is-pink { border-top-color: var(--accent-pink); }
-.cam-method-card.is-orange { border-top-color: var(--accent-orange); }
-.cam-method-card.is-yellow { border-top-color: var(--accent-yellow); }
+.cam-method-card.is-pink { border-top-color: var(--accent-teal); }
+.cam-method-card.is-orange { border-top-color: var(--accent-teal-soft); }
+.cam-method-card.is-yellow { border-top-color: var(--accent-teal-ice); }
 
 .cam-method-score {
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 700;
-  color: var(--accent-yellow);
+  color: var(--accent-teal-bright);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1553,10 +1553,10 @@ details.tech-disclosure summary {
   font-variant-numeric: tabular-nums;
 }
 
-.how-safeguard-val.is-purple { color: var(--accent-purple); }
-.how-safeguard-val.is-pink { color: var(--accent-pink); }
-.how-safeguard-val.is-orange { color: var(--accent-orange); }
-.how-safeguard-val.is-yellow { color: var(--accent-yellow); }
+.how-safeguard-val.is-purple { color: var(--accent-teal-bright); }
+.how-safeguard-val.is-pink { color: var(--accent-teal); }
+.how-safeguard-val.is-orange { color: var(--accent-teal-soft); }
+.how-safeguard-val.is-yellow { color: var(--accent-teal-ice); }
 
 @media (max-width: 1120px) {
   .landing-grid {
