@@ -202,7 +202,8 @@ def test_live_curated_patient_case_end_to_end(full_client):
             assert im.size == (512, 512), f"Expected 512x512 for {layer_key}, got {im.size}"
 
     samples = full_client.get("/api/samples").get_json()["samples"]
-    s_resp = full_client.post(f"/api/samples/{samples[0]['sample_id']}/analyze")
+    glioma_sample = next((s for s in samples if s["true_label"] == "glioma"), samples[0])
+    s_resp = full_client.post(f"/api/samples/{glioma_sample['sample_id']}/analyze")
     assert s_resp.status_code == 200
     s_data = s_resp.get_json()
     assert s_data["hud"] is not None
@@ -228,16 +229,77 @@ def test_live_curated_patient_case_end_to_end(full_client):
 
 
 def test_every_misclassified_patient_appears_in_failures_api(light_client):
-    """Every misclassified test patient from the confusion matrix appears in /api/failures."""
-    eval_sum = light_client.get("/api/summary").get_json()["evaluation_summary"]
-    cm_pat = eval_sum["patient_wise"]["custom_cnn"]["patient_level"]["confusion_matrix"]
+    """Every misclassified test patient from the active model confusion matrix appears in /api/failures."""
+    api_sum = light_client.get("/api/summary").get_json()
+    eval_sum = api_sum["evaluation_summary"]
+    fail_data = light_client.get("/api/failures").get_json()["failure_cases"]
+    active_clf = (
+        fail_data.get("model_name")
+        or (api_sum.get("best_classifier_meta") or {}).get("selected_model")
+        or "custom_cnn"
+    )
+    cm_pat = eval_sum["patient_wise"][active_clf]["patient_level"]["confusion_matrix"]
     total = sum(sum(r) for r in cm_pat)
     diag = sum(cm_pat[i][i] for i in range(len(cm_pat)))
     expected_errors = total - diag
 
-    fail_data = light_client.get("/api/failures").get_json()["failure_cases"]
     assert len(fail_data["misclassified_patients"]) == expected_errors
     for item in fail_data["misclassified_patients"]:
         fig_resp = light_client.get(item["figure_url"])
         assert fig_resp.status_code == 200
         assert fig_resp.data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_updated_augmented_checkpoints_load_and_infer_in_flask(full_client):
+    """Verify both retrained augmented checkpoints load cleanly and Flask serves the promoted model."""
+    import torch
+    from data_prep import load_config, prepare_classifier_tensor
+    from evaluate import load_trained_classifier
+
+    cfg = load_config()
+    models_dir = ROOT / "results" / "models"
+    best_meta = json.loads((models_dir / "best_classifier_meta.json").read_text(encoding="utf-8"))
+    expected_active = best_meta["selected_model"]
+
+    # 1. Both Custom CNN and MobileNetV2 checkpoints exist, carry augmentation metadata,
+    #    preserve exact architectures, and run clean forward inference.
+    expected_params = {"custom_cnn": 360051, "mobilenet_v2": 2388227}
+    for model_name, ckpt_file, in_ch in (
+        ("custom_cnn", models_dir / "custom_cnn_patient_best.pt", 1),
+        ("mobilenet_v2", models_dir / "mobilenet_v2_patient_best.pt", 3),
+    ):
+        assert ckpt_file.is_file(), f"Missing updated checkpoint {ckpt_file}"
+        model, ckpt = load_trained_classifier(ckpt_file, cfg, torch.device("cpu"))
+        assert ckpt["model_name"] == model_name
+        assert ckpt.get("augmentation_cfg", {}).get("enabled") is True
+        total_params = sum(p.numel() for p in model.parameters())
+        assert total_params == expected_params[model_name], (
+            f"{model_name} architecture param count drifted: {total_params} != {expected_params[model_name]}"
+        )
+        dummy = prepare_classifier_tensor(np.full((128, 128), 0.5, dtype=np.float32), in_channels=in_ch).unsqueeze(0)
+        with torch.no_grad():
+            logits = model(dummy)
+        assert logits.shape == (1, 3)
+        assert torch.isfinite(logits).all()
+
+    # 2. Flask health reports the promoted updated model, OOD gate, U-Net, and calibration temperature.
+    health = full_client.get("/api/health").get_json()
+    assert health["classifier_loaded"] is True
+    assert health["classifier_name"] == expected_active
+    assert health["unet_loaded"] is True
+    assert health["ood_gate_loaded"] is True
+    assert health["temperature_loaded"] is True
+
+    # 3. All 4 CAM methods work end-to-end on the newly loaded Flask classifier.
+    samples = full_client.get("/api/samples").get_json()["samples"]
+    glioma_sample = next((s for s in samples if s["true_label"] == "glioma"), samples[0])
+    sid = glioma_sample["sample_id"]
+    for cam in ("gradcam", "hirescam", "gradcam_pp", "eigencam"):
+        resp = full_client.post(f"/api/samples/{sid}/analyze?method={cam}")
+        assert resp.status_code == 200
+        payload = resp.get_json()
+        assert payload["model_name"] == expected_active
+        assert payload["explanation_method"] == cam
+        assert payload["status"] in ("confident", "unsure")
+        assert payload["label"] in ("meningioma", "glioma", "pituitary")
+        assert payload["heatmap_rgba"].startswith("data:image/png;base64,")

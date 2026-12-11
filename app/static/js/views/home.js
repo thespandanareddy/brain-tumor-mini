@@ -140,9 +140,13 @@ export async function renderHome(container) {
   ]);
   if (disposed) return;
 
+  let activeClf = "custom_cnn";
   if (sumRes.ok && sumRes.data) {
     const d = sumRes.data;
-    const activeClf = (d.active_models && d.active_models.classifier) || "custom_cnn";
+    activeClf =
+      (d.active_models && d.active_models.classifier) ||
+      (d.best_classifier_meta && d.best_classifier_meta.selected_model) ||
+      "custom_cnn";
     const ev = d.evaluation_summary && d.evaluation_summary.patient_wise && d.evaluation_summary.patient_wise[activeClf];
     if (ev && ev.patient_level && ev.slice_level) {
       accVal.textContent = fmtPct(ev.patient_level.accuracy);
@@ -158,7 +162,7 @@ export async function renderHome(container) {
 
   if (edgeRes.ok && edgeRes.data && edgeRes.data.edge_benchmark) {
     const eb = edgeRes.data.edge_benchmark;
-    const m = eb.models && eb.models.custom_cnn;
+    const m = eb.models && (eb.models[activeClf] || eb.models.custom_cnn);
     const onnx4 = m && m.onnxruntime && m.onnxruntime.latencies && m.onnxruntime.latencies["4_threads"];
     const pt4 = m && m.pytorch_fp32 && m.pytorch_fp32.latencies && m.pytorch_fp32.latencies["4_threads"];
     if (onnx4 && onnx4.median_ms !== undefined) {

@@ -69,9 +69,18 @@ def test_write_metrics_json_adds_provenance_keys(tmp_path: Path) -> None:
 
 
 def test_existing_metrics_load_in_api_info() -> None:
+    eval_path = PROJECT_ROOT / "results" / "metrics" / "evaluation_summary.json"
+    expected_eval = json.loads(eval_path.read_text(encoding="utf-8"))
     app = create_app(load_models=False)
     client = app.test_client()
     resp = client.get("/api/info")
     assert resp.status_code == 200
     data = resp.get_json()
-    assert data["evaluation_summary"]["patient_wise"]["custom_cnn"]["slice_level"]["accuracy"] == 0.9062
+    assert (
+        data["evaluation_summary"]["patient_wise"]["custom_cnn"]["slice_level"]["accuracy"]
+        == expected_eval["patient_wise"]["custom_cnn"]["slice_level"]["accuracy"]
+    )
+    assert (
+        data["evaluation_summary"]["patient_wise"]["mobilenet_v2"]["slice_level"]["accuracy"]
+        == expected_eval["patient_wise"]["mobilenet_v2"]["slice_level"]["accuracy"]
+    )

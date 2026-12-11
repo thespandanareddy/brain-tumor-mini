@@ -53,35 +53,54 @@ def build_readme_summary_table() -> str:
     exp = _load(METRICS_DIR / "explainability_comparison.json")
     ood = _load(METRICS_DIR / "ood_gate.json")
     edge = _load(METRICS_DIR / "edge_benchmark.json")
+    best_meta_path = MODELS_DIR / "best_classifier_meta.json"
+    active_clf = (
+        _load(best_meta_path).get("selected_model", "custom_cnn")
+        if best_meta_path.is_file()
+        else "custom_cnn"
+    )
+    other_clf = "custom_cnn" if active_clf == "mobilenet_v2" else "mobilenet_v2"
 
-    cnn_sl = eval_sum["patient_wise"]["custom_cnn"]["slice_level"]
-    cnn_pt = eval_sum["patient_wise"]["custom_cnn"]["patient_level"]
-    cnn_ci = eval_ci["models"]["custom_cnn"]
-    mnv_sl = eval_sum["patient_wise"]["mobilenet_v2"]["slice_level"]
-    mnv_pt = eval_sum["patient_wise"]["mobilenet_v2"]["patient_level"]
-    mnv_ci = eval_ci["models"]["mobilenet_v2"]
+    act_sl = eval_sum["patient_wise"][active_clf]["slice_level"]
+    act_pt = eval_sum["patient_wise"][active_clf]["patient_level"]
+    act_ci = eval_ci["models"][active_clf]
+    oth_sl = eval_sum["patient_wise"][other_clf]["slice_level"]
+    oth_pt = eval_sum["patient_wise"][other_clf]["patient_level"]
+    oth_ci = eval_ci["models"][other_clf]
     cv_sum = cv["models"]["custom_cnn"]["summary"]
     t_sl = conf["test_slice_level_at_selected_threshold"]
     hires = exp["test_metrics"]["custom_cnn"]["hirescam"]
     rand = exp["test_metrics"]["custom_cnn"]["random_baseline"]
-    ort_ms = edge["models"]["custom_cnn"]["onnxruntime"]["latencies"]["4_threads"]["median_ms"]
-    fp32_ms = edge["models"]["custom_cnn"]["pytorch_fp32"]["latencies"]["4_threads"]["median_ms"]
+    act_best_cam = exp["validation_selection"].get("active_classifier_best_method", "gradcam")
+    act_cam = exp["test_metrics"][active_clf][act_best_cam]
+
+    ood_sets = ood["ood_sets"]
+    ood_total_rej = sum(int(v["rejected_count"]) for v in ood_sets.values())
+    ood_total_n = sum(int(v["n_samples"]) for v in ood_sets.values())
+    ood_overall_pct = (100.0 * ood_total_rej / ood_total_n) if ood_total_n else 0.0
+    noise_rej = ood_sets["uniform_noise"]["rejection_rate_percent"]
+    blank_rej = ood_sets["blank_constant"]["rejection_rate_percent"]
+
+    act_ort_ms = edge["models"][active_clf]["onnxruntime"]["latencies"]["4_threads"]["median_ms"]
+    act_fp32_ms = edge["models"][active_clf]["pytorch_fp32"]["latencies"]["4_threads"]["median_ms"]
+    cnn_ort_ms = edge["models"]["custom_cnn"]["onnxruntime"]["latencies"]["4_threads"]["median_ms"]
+    cnn_fp32_ms = edge["models"]["custom_cnn"]["pytorch_fp32"]["latencies"]["4_threads"]["median_ms"]
 
     lines = [
         "| Category | Metric | Value | 95% CI / Spread | n | Level |",
         "| :--- | :--- | :---: | :---: | :---: | :--- |",
-        f"| Classification (`custom_cnn`, active) | Slice accuracy | **{_pct(cnn_sl['accuracy'])}** | {_ci_pct(cnn_ci['slice_level']['accuracy'])} | {cnn_sl['num_samples']} | Slice |",
-        f"| Classification (`custom_cnn`, active) | Slice macro-F1 | **{_pct(cnn_sl['macro_f1'])}** | {_ci_pct(cnn_ci['slice_level']['macro_f1'])} | {cnn_sl['num_samples']} | Slice |",
-        f"| Classification (`custom_cnn`, active) | Patient accuracy | **{_pct(cnn_pt['accuracy'])}** | {_ci_pct(cnn_ci['patient_level']['accuracy'])} | {cnn_pt['num_samples']} | Patient |",
-        f"| Classification (`custom_cnn`, active) | Patient macro-F1 | **{_pct(cnn_pt['macro_f1'])}** | {_ci_pct(cnn_ci['patient_level']['macro_f1'])} | {cnn_pt['num_samples']} | Patient |",
-        f"| Classification (`mobilenet_v2`) | Slice / Patient acc | {_pct(mnv_sl['accuracy'])} / {_pct(mnv_pt['accuracy'])} | {_ci_pct(mnv_ci['patient_level']['accuracy'])} (pt) | 480 / 35 | Slice / Pat |",
+        f"| Classification (`{active_clf}`, active) | Slice accuracy | **{_pct(act_sl['accuracy'])}** | {_ci_pct(act_ci['slice_level']['accuracy'])} | {act_sl['num_samples']} | Slice |",
+        f"| Classification (`{active_clf}`, active) | Slice macro-F1 | **{_pct(act_sl['macro_f1'])}** | {_ci_pct(act_ci['slice_level']['macro_f1'])} | {act_sl['num_samples']} | Slice |",
+        f"| Classification (`{active_clf}`, active) | Patient accuracy | **{_pct(act_pt['accuracy'])}** | {_ci_pct(act_ci['patient_level']['accuracy'])} | {act_pt['num_samples']} | Patient |",
+        f"| Classification (`{active_clf}`, active) | Patient macro-F1 | **{_pct(act_pt['macro_f1'])}** | {_ci_pct(act_ci['patient_level']['macro_f1'])} | {act_pt['num_samples']} | Patient |",
+        f"| Classification (`{other_clf}`) | Slice / Patient acc (pt F1) | {_pct(oth_sl['accuracy'])} / {_pct(oth_pt['accuracy'])} ({_pct(oth_pt['macro_f1'])}) | {_ci_pct(oth_ci['patient_level']['accuracy'])} (pt) | 480 / 35 | Slice / Pat |",
         f"| 5-Fold CV (`custom_cnn`, `cvind.mat`) | Slice / Patient acc | {_pct(cv_sum['slice_accuracy_mean'])} / {_pct(cv_sum['patient_accuracy_mean'])} | +/- {cv_sum['slice_accuracy_std']*100:.2f}% / +/- {cv_sum['patient_accuracy_std']*100:.2f}% | 3,064 / 233 | 5-Fold OOF |",
         f"| Selective Prediction (`tau={conf['selected_threshold']}`) | Confident slice acc | **{_pct(t_sl['confident_accuracy'])}** at {t_sl['coverage_percent']}% cov | Unsure subset {_pct(t_sl['unsure_subset_accuracy'])} | {t_sl['accepted_count']} | Slice |",
         f"| Calibration (`T={cal['temperature_fit']['temperature']:.4f}`) | Test ECE (15 bins) | {_num(cal['test_before']['ece'], 5)} -> **{_num(cal['test_after']['ece'], 5)}** | NLL {_num(cal['test_before']['nll'], 5)} -> {_num(cal['test_after']['nll'], 5)} | {cal['test_after']['n_samples']} | Slice |",
         f"| Segmentation (`{seg['selected_variant']}`) | Test Mean Dice / HD95 | **{_num(seg['selected_test_dice'], 4)}** / **{seg['selected_test_hd95_px']} px** | IoU {_num(seg['selected_test_iou'], 4)} (vs LightUNet {_num(seg['variants']['light_unet']['test']['overall']['mean_dice'], 4)}) | 480 | Slice |",
-        f"| Explainability (`hirescam`) | Faithfulness / Energy in mask | **{_num(hires['faithfulness_score'], 4)}** / {hires['energy_in_mask_pct']}% | Random baseline {_num(rand['faithfulness_score'], 4)} / {rand['energy_in_mask_pct']}% | 120 / 480 | Slice |",
-        f"| OOD Input Gate (Mahalanobis) | Test ID accept / OOD reject | **{ood['test_id']['acceptance_rate_percent']}%** / **100.0%** | 5 non-MRI sets (healthy brains NOT covered) | 480 / 270 | Slice |",
-        f"| Edge CPU (`custom_cnn`, 4T) | ONNX Runtime vs PyTorch FP32 | **{ort_ms:.2f} ms** vs {fp32_ms:.2f} ms | {fp32_ms / ort_ms:.2f}x faster, exact {_pct(edge['models']['custom_cnn']['onnxruntime']['test_slice_accuracy'])} acc | 100 runs | Slice |",
+        f"| Explainability (`{act_best_cam}` / `hirescam`) | Active / CustomCNN Faithfulness | **{_num(act_cam['faithfulness_score'], 4)}** / **{_num(hires['faithfulness_score'], 4)}** | Random baseline {_num(rand['faithfulness_score'], 4)} (energy {act_cam['energy_in_mask_pct']}% / {hires['energy_in_mask_pct']}%) | 120 / 480 | Slice |",
+        f"| OOD Input Gate (Mahalanobis) | Test ID accept / Noise & Blank reject | **{ood['test_id']['acceptance_rate_percent']}%** / **{noise_rej:.1f}% & {blank_rej:.1f}%** | {ood_overall_pct:.1f}% across all 5 synthetic sets (healthy brains NOT covered) | 480 / {ood_total_n} | Slice |",
+        f"| Edge CPU (`{active_clf}`, 4T) | ONNX Runtime vs PyTorch FP32 | **{act_ort_ms:.2f} ms** vs {act_fp32_ms:.2f} ms | {act_fp32_ms / act_ort_ms:.2f}x faster, exact {_pct(edge['models'][active_clf]['onnxruntime']['test_slice_accuracy'])} acc (`custom_cnn`: {cnn_ort_ms:.2f} ms vs {cnn_fp32_ms:.2f} ms) | 100 runs | Slice |",
     ]
     return "\n".join(lines)
 
@@ -105,6 +124,12 @@ def generate_results_md() -> str:
     fail = _load(METRICS_DIR / "failure_cases.json")
     edge = _load(METRICS_DIR / "edge_benchmark.json")
     mc = _load(ROOT / "results" / "model_card.json")
+    best_meta_path = MODELS_DIR / "best_classifier_meta.json"
+    active_clf = (
+        _load(best_meta_path).get("selected_model", "custom_cnn")
+        if best_meta_path.is_file()
+        else "custom_cnn"
+    )
 
     md: list[str] = []
     md.append("# NeuroScan AI — Complete Experimental Results")
@@ -151,12 +176,12 @@ def generate_results_md() -> str:
             f"{pw['slice_level']['num_samples']} / {pw['patient_level']['num_samples']} |"
         )
     md.append("")
-    md.append("### Per-Class Breakdown (`custom_cnn`, active model)")
+    md.append(f"### Per-Class Breakdown (`{active_clf}`, active model)")
     md.append("")
     md.append("| Class | Slice Precision | Slice Recall | Slice F1 | Slice Support | Patient F1 | Patient Support |")
     md.append("| :--- | :---: | :---: | :---: | :---: | :---: | :---: |")
-    sl_pc = eval_sum["patient_wise"]["custom_cnn"]["slice_level"]["per_class"]
-    pt_pc = eval_sum["patient_wise"]["custom_cnn"]["patient_level"]["per_class"]
+    sl_pc = eval_sum["patient_wise"][active_clf]["slice_level"]["per_class"]
+    pt_pc = eval_sum["patient_wise"][active_clf]["patient_level"]["per_class"]
     for c in ("meningioma", "glioma", "pituitary"):
         md.append(
             f"| {c.capitalize()} | {_pct(sl_pc[c]['precision'])} | {_pct(sl_pc[c]['recall'])} | {_pct(sl_pc[c]['f1'])} | "
@@ -264,19 +289,23 @@ def generate_results_md() -> str:
     md.append("")
     vsel = exp["validation_selection"]
     md.append(
-        f"Selected on validation faithfulness: **`{vsel['selected_model']}` + `{vsel['selected_method']}`** "
-        f"(val faithfulness margin `+{vsel['selected_val_faithfulness_score']:.4f}`)."
+        f"Selected on validation faithfulness overall: **`{vsel['selected_model']}` + `{vsel['selected_method']}`** "
+        f"(val faithfulness margin `+{vsel['selected_val_faithfulness_score']:.4f}`). "
+        f"Active classifier (`{vsel.get('active_classifier', active_clf)}`) best method: "
+        f"**`{vsel.get('active_classifier_best_method', 'gradcam')}`** "
+        f"(val faithfulness `+{vsel.get('active_classifier_val_faithfulness_score', 0.0):.4f}`)."
     )
     md.append("")
-    md.append("| Method (`custom_cnn`, test) | Mean IoU | Pointing Game | Energy in GT Mask | Deletion AUC (low) | Insertion AUC (high) | Faithfulness Margin |")
-    md.append("| :--- | :---: | :---: | :---: | :---: | :---: | :---: |")
-    for m in ("hirescam", "gradcam_pp", "eigencam", "gradcam", "random_baseline"):
-        r = exp["test_metrics"]["custom_cnn"][m]
-        md.append(
-            f"| `{m}` | {_num(r['mean_iou'], 4)} | {_pct(r['pointing_game_hit_rate'])} | {r['energy_in_mask_pct']}% | "
-            f"{_num(r['deletion_auc'], 4)} | {_num(r['insertion_auc'], 4)} | **{_num(r['faithfulness_score'], 4)}** |"
-        )
-    md.append("")
+    for m_exp in (active_clf, "custom_cnn") if active_clf != "custom_cnn" else ("custom_cnn",):
+        md.append(f"| Method (`{m_exp}`, test) | Mean IoU | Pointing Game | Energy in GT Mask | Deletion AUC (low) | Insertion AUC (high) | Faithfulness Margin |")
+        md.append("| :--- | :---: | :---: | :---: | :---: | :---: | :---: |")
+        for m in ("hirescam", "gradcam_pp", "eigencam", "gradcam", "random_baseline"):
+            r = exp["test_metrics"][m_exp][m]
+            md.append(
+                f"| `{m}` | {_num(r['mean_iou'], 4)} | {_pct(r['pointing_game_hit_rate'])} | {r['energy_in_mask_pct']}% | "
+                f"{_num(r['deletion_auc'], 4)} | {_num(r['insertion_auc'], 4)} | **{_num(r['faithfulness_score'], 4)}** |"
+            )
+        md.append("")
     md.append("### CAM–U-Net Spatial Agreement v2 (Honest Negative Finding)")
     md.append("")
     ag_v = agree["validation_energy_summary"]
@@ -325,21 +354,30 @@ def generate_results_md() -> str:
     # 7. Robustness & OOD Gate
     md.append("## 7. Perturbation Robustness & OOD Input Gate")
     md.append("")
-    md.append("| Perturbation (`custom_cnn`, n=480) | Worst Severity | Worst Slice Acc | Worst Patient Acc | Mean Softmax Confidence |")
-    md.append("| :--- | :---: | :---: | :---: | :---: |")
-    for pert, plist in rob["models"]["custom_cnn"]["perturbations"].items():
-        worst = min(plist, key=lambda x: x["slice_accuracy"])
-        md.append(
-            f"| {pert.replace('_', ' ')} | {worst['severity']} | {_pct(worst['slice_accuracy'])} | "
-            f"{_pct(worst['patient_accuracy'])} | {_pct(worst['mean_confidence'])} |"
-        )
-    md.append("")
+    for m_rob in (active_clf, "custom_cnn") if active_clf != "custom_cnn" else ("custom_cnn",):
+        md.append(f"| Perturbation (`{m_rob}`, n=480) | Worst Severity | Worst Slice Acc | Worst Patient Acc | Mean Softmax Confidence |")
+        md.append("| :--- | :---: | :---: | :---: | :---: |")
+        for pert, plist in rob["models"][m_rob]["perturbations"].items():
+            worst = min(plist, key=lambda x: x["slice_accuracy"])
+            md.append(
+                f"| {pert.replace('_', ' ')} | {worst['severity']} | {_pct(worst['slice_accuracy'])} | "
+                f"{_pct(worst['patient_accuracy'])} | {_pct(worst['mean_confidence'])} |"
+            )
+        md.append("")
     md.append("### OOD Input Gate (Mahalanobis vs Logit Energy Baseline)")
     md.append("")
+    ood_sets = ood["ood_sets"]
+    ood_tot_rej = sum(int(v["rejected_count"]) for v in ood_sets.values())
+    ood_tot_n = sum(int(v["n_samples"]) for v in ood_sets.values())
+    ood_e_rej = sum(int(v["rejected_by_energy_alt"]) for v in ood_sets.values())
+    ood_m_pct = (100.0 * ood_tot_rej / ood_tot_n) if ood_tot_n else 0.0
+    ood_e_pct = (100.0 * ood_e_rej / ood_tot_n) if ood_tot_n else 0.0
     md.append(
-        f"> **Where Alternative Signal Failed & Critical Scope Gap:** The logit energy score rejected **0.0%** of all 5 synthetic OOD sets, "
-        f"whereas the class-conditional Mahalanobis + quality gate (threshold `{ood['mahalanobis_threshold']}`) rejected **100.0%** while accepting "
-        f"**{ood['test_id']['acceptance_rate_percent']}%** of unseen test MRIs. **Healthy brain MRIs are NOT reliably rejected** because the dataset contains zero healthy scans."
+        f"> **OOD Behaviour & Critical Scope Gap (`{ood.get('model_name', active_clf)}`):** The quality + class-conditional Mahalanobis gate "
+        f"(threshold `{ood['mahalanobis_threshold']}`) accepted **{ood['test_id']['acceptance_rate_percent']}%** of unseen test MRIs, "
+        f"rejected **100.0%** of `uniform_noise` and `blank_constant` inputs, and rejected **{ood_m_pct:.1f}%** overall across all 5 synthetic OOD sets "
+        f"(vs **{ood_e_pct:.1f}%** for logit energy, which missed `uniform_noise` and `blank_constant` completely at 0.0%). "
+        f"**Healthy brain MRIs are NOT reliably rejected** because the dataset contains zero healthy scans."
     )
     md.append("")
     md.append("| Evaluation Set | n | Mahalanobis Gate | Logit Energy Baseline | Mean Mahalanobis |")
@@ -352,7 +390,8 @@ def generate_results_md() -> str:
     md.append("")
 
     # 8. Error Analysis
-    md.append("## 8. Failure Analysis (`custom_cnn`)")
+    fail_model = fail.get("model_name", active_clf)
+    md.append(f"## 8. Failure Analysis (`{fail_model}`)")
     md.append("")
     fs = fail["summary"]
     md.append(
@@ -369,13 +408,26 @@ def generate_results_md() -> str:
     md.append("")
 
     # 9. Edge Benchmarks
+    cnn_fp = edge["models"]["custom_cnn"]["pytorch_fp32"]
+    cnn_i8 = edge["models"]["custom_cnn"]["pytorch_int8_dynamic"]
+    cnn_ort = edge["models"]["custom_cnn"]["onnxruntime"]
+    mnv_fp = edge["models"]["mobilenet_v2"]["pytorch_fp32"]
+    mnv_ort = edge["models"]["mobilenet_v2"]["onnxruntime"]
+    cnn_fp4 = cnn_fp["latencies"]["4_threads"]["median_ms"]
+    cnn_i84 = cnn_i8["latencies"]["4_threads"]["median_ms"]
+    cnn_ort4 = cnn_ort["latencies"]["4_threads"]["median_ms"]
+    mnv_fp4 = mnv_fp["latencies"]["4_threads"]["median_ms"]
+    mnv_ort4 = mnv_ort["latencies"]["4_threads"]["median_ms"]
+    shrink_pct = round(100.0 * (1.0 - cnn_i8["file_size_mb"] / cnn_fp["file_size_mb"]))
+
     md.append("## 9. Edge & CPU Deployment Benchmarks (100 Runs)")
     md.append("")
     md.append(
-        "> **Where Dynamic int8 Did Not Speed Up Inference:** PyTorch dynamic quantization only quantizes `nn.Linear` layers "
-        "(leaving all `Conv2d` layers in FP32). It shrank `custom_cnn` artifact size by **54%** (`1.385 MB` -> `0.636 MB`) with identical accuracy, "
-        "but slightly increased 4-thread median latency (`4.87 ms` -> `7.16 ms`). By contrast, **ONNX Runtime** sped up `custom_cnn` by **4.55x** "
-        "(`1.07 ms`) and `mobilenet_v2` by **8.76x** (`2.90 ms`) with exact test accuracy parity."
+        f"> **Where Dynamic int8 Did Not Speed Up Inference:** PyTorch dynamic quantization only quantizes `nn.Linear` layers "
+        f"(leaving all `Conv2d` layers in FP32). It shrank `custom_cnn` artifact size by **{shrink_pct}%** "
+        f"(`{cnn_fp['file_size_mb']:.3f} MB` -> `{cnn_i8['file_size_mb']:.3f} MB`) with identical accuracy, "
+        f"but slightly increased 4-thread median latency (`{cnn_fp4:.2f} ms` -> `{cnn_i84:.2f} ms`). By contrast, **ONNX Runtime** sped up `custom_cnn` by "
+        f"**{cnn_fp4 / cnn_ort4:.2f}x** (`{cnn_ort4:.2f} ms`) and `mobilenet_v2` by **{mnv_fp4 / mnv_ort4:.2f}x** (`{mnv_ort4:.2f} ms`) with exact test accuracy parity."
     )
     md.append("")
     md.append("| Model | Runtime | Size (MB) | 1T Median (p95) ms | 4T Median (p95) ms | Test Slice Acc |")

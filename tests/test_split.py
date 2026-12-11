@@ -28,6 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app import ModelRegistry, create_app
 from data_prep import (
+    BrainTumorClassificationDataset,
     augment_pair,
     create_patient_wise_splits,
     load_config,
@@ -173,6 +174,48 @@ def test_preprocessing_and_synchronized_augmentation() -> None:
     assert aug_img[40:60, 98:118].mean() > 0.99
     assert aug_mask[40:60, 98:118].mean() > 0.99
     assert set(np.unique(aug_mask).tolist()).issubset({0, 1})
+
+
+def test_train_only_augmentation_for_custom_cnn_and_mobilenet() -> None:
+    """Verify rich augmentation applies ONLY to training images (both 1-ch and 3-ch) and NEVER val/test."""
+    cfg = load_config()
+    aug_cfg = cfg["augmentation"]
+    assert aug_cfg.get("enabled") is True
+
+    rng = np.random.default_rng(7)
+    imgs_u8 = rng.integers(30, 220, size=(6, 128, 128), dtype=np.uint8)
+    labels = np.array([0, 1, 2, 0, 1, 2], dtype=np.int64)
+    pids = np.array(["P1", "P2", "P3", "P4", "P5", "P6"], dtype=str)
+
+    for in_ch in (1, 3):  # 1 = Custom CNN, 3 = MobileNetV2
+        train_ds = BrainTumorClassificationDataset(
+            imgs_u8, labels, pids, indices=[0, 1, 2], in_channels=in_ch, is_train=True, aug_cfg=aug_cfg, seed=42
+        )
+        val_ds = BrainTumorClassificationDataset(
+            imgs_u8, labels, pids, indices=[3, 4], in_channels=in_ch, is_train=False, aug_cfg=aug_cfg, seed=42
+        )
+        test_ds = BrainTumorClassificationDataset(
+            imgs_u8, labels, pids, indices=[5], in_channels=in_ch, is_train=False, aug_cfg={"enabled": False}, seed=42
+        )
+
+        # Training images must be stochastically augmented and differ from raw unaugmented tensor
+        raw_t0 = prepare_classifier_tensor(imgs_u8[0].astype(np.float32) / 255.0, in_channels=in_ch)
+        tr_a, _, _, _ = train_ds[0]
+        tr_b, _, _, _ = train_ds[0]
+        assert tuple(tr_a.shape) == (in_ch, 128, 128)
+        assert not torch.allclose(tr_a, raw_t0)
+        assert not torch.allclose(tr_a, tr_b)
+
+        # Validation and test images must NEVER be augmented (exact byte identity even if aug_cfg passed)
+        raw_v0 = prepare_classifier_tensor(imgs_u8[3].astype(np.float32) / 255.0, in_channels=in_ch)
+        val_a, _, _, _ = val_ds[0]
+        val_b, _, _, _ = val_ds[0]
+        assert torch.equal(val_a, raw_v0)
+        assert torch.equal(val_a, val_b)
+
+        raw_te = prepare_classifier_tensor(imgs_u8[5].astype(np.float32) / 255.0, in_channels=in_ch)
+        te_a, _, _, _ = test_ds[0]
+        assert torch.equal(te_a, raw_te)
 
 
 # ---------------------------------------------------------------------------

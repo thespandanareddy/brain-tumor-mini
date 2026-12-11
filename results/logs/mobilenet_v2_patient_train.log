@@ -1,16 +1,16 @@
-[2026-11-22T12:37:44.817085] 
+[2026-12-11T10:02:28.100702] 
 ========================================================================
 Training mobilenet_v2 | Split: patient | Quick: False
 Params: total=2,388,227, trainable=1,845,699 | Train slices=2133, Val slices=451 | Batch=16 | Epochs=10
+Train Augmentation: enabled=True | flip=0.5 | rot=±15.0deg | shift=±0.06 | scale=±0.08 | bright=±0.15 | contrast=±0.15 | gamma=±0.15 | noise=0.4@0.025 | blur=0.2@0.6 | Val/Test: OFF
 Class weights: [1.475, 0.69, 1.145]
 ========================================================================
-Epoch 01/10 ( 55.0s) | train_loss=0.4922 train_acc=0.8050 | val_loss=0.3550 val_acc=0.8426 val_f1=0.8239 *BEST*
-Epoch 02/10 ( 56.1s) | train_loss=0.3233 train_acc=0.8809 | val_loss=0.3470 val_acc=0.8559 val_f1=0.8291 *BEST*
-Epoch 03/10 ( 56.2s) | train_loss=0.2594 train_acc=0.9001 | val_loss=0.4770 val_acc=0.8093 val_f1=0.7866
-Epoch 04/10 ( 57.9s) | train_loss=0.2099 train_acc=0.9217 | val_loss=0.4230 val_acc=0.8160 val_f1=0.7681
-Epoch 05/10 ( 57.1s) | train_loss=0.1840 train_acc=0.9301 | val_loss=0.3307 val_acc=0.8559 val_f1=0.8386 *BEST*
-Epoch 06/10 ( 57.6s) | train_loss=0.1594 train_acc=0.9362 | val_loss=0.4352 val_acc=0.8381 val_f1=0.8225
-Epoch 07/10 ( 53.8s) | train_loss=0.1284 train_acc=0.9475 | val_loss=0.3957 val_acc=0.8404 val_f1=0.8026
-Epoch 08/10 ( 56.1s) | train_loss=0.1359 train_acc=0.9503 | val_loss=0.3414 val_acc=0.8736 val_f1=0.8549 *BEST*
-Epoch 09/10 ( 57.1s) | train_loss=0.1172 train_acc=0.9559 | val_loss=0.5308 val_acc=0.8514 val_f1=0.8248
-Epoch 10/10 ( 60.8s) | train_loss=0.1132 train_acc=0.9573 | val_loss=0.3930 val_acc=0.8603 val_f1=0.8419
+Epoch 01/10 ( 79.3s) | train_loss=0.5513 train_acc=0.7773 | val_loss=0.3203 val_acc=0.8803 val_f1=0.8647 *BEST*
+Epoch 02/10 ( 70.5s) | train_loss=0.4182 train_acc=0.8293 | val_loss=0.3319 val_acc=0.8470 val_f1=0.8202
+Epoch 03/10 ( 71.6s) | train_loss=0.3976 train_acc=0.8434 | val_loss=0.3145 val_acc=0.8647 val_f1=0.8508
+Epoch 04/10 ( 70.0s) | train_loss=0.3430 train_acc=0.8687 | val_loss=0.2793 val_acc=0.9002 val_f1=0.8810 *BEST*
+Epoch 05/10 ( 70.0s) | train_loss=0.2855 train_acc=0.8922 | val_loss=0.2461 val_acc=0.8758 val_f1=0.8672
+Epoch 06/10 ( 72.7s) | train_loss=0.2644 train_acc=0.9034 | val_loss=0.3244 val_acc=0.8625 val_f1=0.8415
+Epoch 07/10 ( 79.8s) | train_loss=0.2606 train_acc=0.8987 | val_loss=0.3407 val_acc=0.8381 val_f1=0.8136
+Epoch 08/10 ( 63.4s) | train_loss=0.2392 train_acc=0.9100 | val_loss=0.2696 val_acc=0.8780 val_f1=0.8564
+Early stopping triggered at epoch 8 (no val F1 gain for 4 epochs).

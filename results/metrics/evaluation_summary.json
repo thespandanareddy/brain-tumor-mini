@@ -8,71 +8,71 @@
     "custom_cnn": {
       "slice_level": {
         "num_samples": 480,
-        "accuracy": 0.9062,
-        "macro_precision": 0.902,
-        "macro_recall": 0.9106,
-        "macro_f1": 0.9011,
-        "weighted_precision": 0.9214,
-        "weighted_recall": 0.9062,
-        "weighted_f1": 0.9094,
+        "accuracy": 0.8812,
+        "macro_precision": 0.8841,
+        "macro_recall": 0.8597,
+        "macro_f1": 0.868,
+        "weighted_precision": 0.8826,
+        "weighted_recall": 0.8812,
+        "weighted_f1": 0.8783,
         "per_class": {
           "meningioma": {
-            "precision": 0.7516,
-            "recall": 0.9504,
-            "f1": 0.8394,
+            "precision": 0.8687,
+            "recall": 0.7107,
+            "f1": 0.7818,
             "support": 121
           },
           "glioma": {
-            "precision": 0.9891,
-            "recall": 0.896,
-            "f1": 0.9403,
+            "precision": 0.8559,
+            "recall": 0.9703,
+            "f1": 0.9095,
             "support": 202
           },
           "pituitary": {
-            "precision": 0.9653,
-            "recall": 0.8854,
-            "f1": 0.9236,
+            "precision": 0.9276,
+            "recall": 0.8981,
+            "f1": 0.9126,
             "support": 157
           }
         },
         "confusion_matrix": [
           [
-            115,
-            1,
-            5
+            86,
+            26,
+            9
           ],
           [
-            21,
-            181,
-            0
+            4,
+            196,
+            2
           ],
           [
-            17,
-            1,
-            139
+            9,
+            7,
+            141
           ]
         ]
       },
       "patient_level": {
         "num_samples": 35,
-        "accuracy": 0.9429,
-        "macro_precision": 0.9466,
-        "macro_recall": 0.9466,
-        "macro_f1": 0.9466,
-        "weighted_precision": 0.9429,
-        "weighted_recall": 0.9429,
-        "weighted_f1": 0.9429,
+        "accuracy": 0.8857,
+        "macro_precision": 0.8864,
+        "macro_recall": 0.8953,
+        "macro_f1": 0.8864,
+        "weighted_precision": 0.89,
+        "weighted_recall": 0.8857,
+        "weighted_f1": 0.8835,
         "per_class": {
           "meningioma": {
-            "precision": 0.9231,
-            "recall": 0.9231,
-            "f1": 0.9231,
+            "precision": 0.9091,
+            "recall": 0.7692,
+            "f1": 0.8333,
             "support": 13
           },
           "glioma": {
-            "precision": 1.0,
+            "precision": 0.8333,
             "recall": 1.0,
-            "f1": 1.0,
+            "f1": 0.9091,
             "support": 10
           },
           "pituitary": {
@@ -84,8 +84,8 @@
         },
         "confusion_matrix": [
           [
-            12,
-            0,
+            10,
+            2,
             1
           ],
           [
@@ -105,48 +105,48 @@
     "mobilenet_v2": {
       "slice_level": {
         "num_samples": 480,
-        "accuracy": 0.9021,
-        "macro_precision": 0.8908,
-        "macro_recall": 0.8909,
-        "macro_f1": 0.8903,
-        "weighted_precision": 0.904,
-        "weighted_recall": 0.9021,
-        "weighted_f1": 0.9026,
+        "accuracy": 0.9313,
+        "macro_precision": 0.9301,
+        "macro_recall": 0.9178,
+        "macro_f1": 0.9229,
+        "weighted_precision": 0.931,
+        "weighted_recall": 0.9313,
+        "weighted_f1": 0.9302,
         "per_class": {
           "meningioma": {
-            "precision": 0.7891,
+            "precision": 0.9182,
             "recall": 0.8347,
-            "f1": 0.8112,
+            "f1": 0.8745,
             "support": 121
           },
           "glioma": {
-            "precision": 0.9512,
-            "recall": 0.9653,
-            "f1": 0.9582,
+            "precision": 0.9306,
+            "recall": 0.995,
+            "f1": 0.9617,
             "support": 202
           },
           "pituitary": {
-            "precision": 0.932,
-            "recall": 0.8726,
-            "f1": 0.9013,
+            "precision": 0.9416,
+            "recall": 0.9236,
+            "f1": 0.9325,
             "support": 157
           }
         },
         "confusion_matrix": [
           [
             101,
-            10,
-            10
+            12,
+            8
           ],
           [
-            7,
-            195,
-            0
-          ],
-          [
-            20,
             0,
-            137
+            201,
+            1
+          ],
+          [
+            9,
+            3,
+            145
           ]
         ]
       },
@@ -319,13 +319,13 @@
     }
   },
   "sanity_checks": [
-    "PASS: custom_cnn patient-wise accuracy is realistic (slice=0.9062, patient=0.9429).",
-    "PASS: mobilenet_v2 patient-wise accuracy is realistic (slice=0.9021, patient=0.9429)."
+    "PASS: custom_cnn patient-wise accuracy is realistic (slice=0.8812, patient=0.8857).",
+    "PASS: mobilenet_v2 patient-wise accuracy is realistic (slice=0.9313, patient=0.9429)."
   ],
   "leakage_explanation": "In the random slice-wise split, adjacent 2D MRI slices from the same patient appear in both training and test sets. Because nearby slices of the same brain and tumor are visually near-identical, models memorize patient-specific anatomy and achieve artificially inflated slice-level metrics. Patient-wise splitting evaluates true generalization to completely unseen patients.",
-  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "config_hash": "22ea415178d85bf30005e58eec44405abe32e5971703266d7fbfb06ef326c598",
   "seed": 42,
-  "timestamp_utc": "2026-11-26T10:41:43Z",
-  "git_commit": "d47f3ca",
+  "timestamp_utc": "2026-12-11T04:55:50Z",
+  "git_commit": "dd07c4b",
   "script": "evaluate.py"
 }

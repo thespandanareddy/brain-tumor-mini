@@ -9,26 +9,26 @@
   },
   "models": {
     "custom_cnn": {
-      "patient_wise_slice_accuracy": 0.9062,
+      "patient_wise_slice_accuracy": 0.8812,
       "random_slice_accuracy_leaked": 0.8696,
-      "accuracy_inflation_due_to_leakage": -0.0366,
-      "patient_wise_slice_macro_f1": 0.9011,
+      "accuracy_inflation_due_to_leakage": -0.0116,
+      "patient_wise_slice_macro_f1": 0.868,
       "random_slice_macro_f1_leaked": 0.867,
-      "macro_f1_inflation_due_to_leakage": -0.0341
+      "macro_f1_inflation_due_to_leakage": -0.001
     },
     "mobilenet_v2": {
-      "patient_wise_slice_accuracy": 0.9021,
+      "patient_wise_slice_accuracy": 0.9313,
       "random_slice_accuracy_leaked": 0.9348,
-      "accuracy_inflation_due_to_leakage": 0.0327,
-      "patient_wise_slice_macro_f1": 0.8903,
+      "accuracy_inflation_due_to_leakage": 0.0035,
+      "patient_wise_slice_macro_f1": 0.9229,
       "random_slice_macro_f1_leaked": 0.9301,
-      "macro_f1_inflation_due_to_leakage": 0.0398
+      "macro_f1_inflation_due_to_leakage": 0.0072
     }
   },
   "explanation": "In the random slice-wise split, adjacent 2D MRI slices from the same patient appear in both training and test sets. Because nearby slices of the same brain and tumor are visually near-identical, models memorize patient-specific anatomy and achieve artificially inflated slice-level metrics. Patient-wise splitting evaluates true generalization to completely unseen patients.",
-  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "config_hash": "22ea415178d85bf30005e58eec44405abe32e5971703266d7fbfb06ef326c598",
   "seed": 42,
-  "timestamp_utc": "2026-11-26T10:41:43Z",
-  "git_commit": "d47f3ca",
+  "timestamp_utc": "2026-12-11T04:55:50Z",
+  "git_commit": "dd07c4b",
   "script": "evaluate.py"
 }

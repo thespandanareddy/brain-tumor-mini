@@ -9,9 +9,9 @@
         "n_samples": 480,
         "n_patients": 35,
         "accuracy": {
-          "point": 0.9062,
-          "lower": 0.8242,
-          "upper": 0.9755,
+          "point": 0.8812,
+          "lower": 0.8023,
+          "upper": 0.9421,
           "n_boot": 2000,
           "alpha": 0.05,
           "n_groups": 35,
@@ -19,9 +19,9 @@
           "resampling_level": "patient_then_slice"
         },
         "macro_f1": {
-          "point": 0.9011,
-          "lower": 0.801,
-          "upper": 0.9761,
+          "point": 0.868,
+          "lower": 0.7781,
+          "upper": 0.9301,
           "n_boot": 2000,
           "alpha": 0.05,
           "n_groups": 35,
@@ -33,9 +33,9 @@
         "n_samples": 35,
         "n_patients": 35,
         "accuracy": {
-          "point": 0.9429,
-          "lower": 0.8571,
-          "upper": 1.0,
+          "point": 0.8857,
+          "lower": 0.7714,
+          "upper": 0.9714,
           "n_boot": 2000,
           "alpha": 0.05,
           "n_groups": 35,
@@ -43,9 +43,9 @@
           "resampling_level": "patient"
         },
         "macro_f1": {
-          "point": 0.9466,
-          "lower": 0.8603,
-          "upper": 1.0,
+          "point": 0.8864,
+          "lower": 0.7671,
+          "upper": 0.9732,
           "n_boot": 2000,
           "alpha": 0.05,
           "n_groups": 35,
@@ -59,9 +59,9 @@
         "n_samples": 480,
         "n_patients": 35,
         "accuracy": {
-          "point": 0.9021,
-          "lower": 0.8333,
-          "upper": 0.9551,
+          "point": 0.9313,
+          "lower": 0.8647,
+          "upper": 0.9788,
           "n_boot": 2000,
           "alpha": 0.05,
           "n_groups": 35,
@@ -69,9 +69,9 @@
           "resampling_level": "patient_then_slice"
         },
         "macro_f1": {
-          "point": 0.8903,
-          "lower": 0.8015,
-          "upper": 0.9446,
+          "point": 0.9229,
+          "lower": 0.844,
+          "upper": 0.972,
           "n_boot": 2000,
           "alpha": 0.05,
           "n_groups": 35,
@@ -105,9 +105,9 @@
       }
     }
   },
-  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "config_hash": "22ea415178d85bf30005e58eec44405abe32e5971703266d7fbfb06ef326c598",
   "seed": 42,
-  "timestamp_utc": "2026-11-26T10:41:43Z",
-  "git_commit": "d47f3ca",
+  "timestamp_utc": "2026-12-11T04:55:50Z",
+  "git_commit": "dd07c4b",
   "script": "evaluate.py"
 }

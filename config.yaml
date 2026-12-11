@@ -32,9 +32,17 @@ splitting:
 
 augmentation:
   enabled: true
-  max_rotation_deg: 10.0
   horizontal_flip_prob: 0.5
-  brightness_range: 0.10
+  max_rotation_deg: 15.0
+  max_translate_frac: 0.06
+  scale_range: 0.08
+  brightness_range: 0.15
+  contrast_range: 0.15
+  gamma_range: 0.15
+  gaussian_noise_prob: 0.40
+  gaussian_noise_std: 0.025
+  gaussian_blur_prob: 0.20
+  gaussian_blur_sigma: 0.6
 
 cpu:
   device: "cpu"
@@ -48,7 +56,7 @@ training:
     epochs: 15
     learning_rate: 0.001
     weight_decay: 0.0001
-    early_stopping_patience: 4
+    early_stopping_patience: 5
     in_channels: 1
     dropout: 0.4
   # MobileNetV2 transfer learning settings
@@ -56,7 +64,7 @@ training:
     epochs: 10
     learning_rate: 0.0005
     weight_decay: 0.0001
-    early_stopping_patience: 3
+    early_stopping_patience: 4
     in_channels: 3
     freeze_until_block: 14
     dropout: 0.3

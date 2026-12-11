@@ -243,11 +243,18 @@ def train_single_run(
         best_val_acc = float(ckpt.get("best_val_acc", -1.0))
         best_epoch = int(ckpt.get("best_epoch", 0))
 
+    aug_cfg = dict(cfg.get("augmentation", {}))
     header = (
         f"\n{'=' * 72}\n"
         f"Training {model_name} | Split: {split_mode} | Quick: {quick}\n"
         f"Params: total={params['total']:,}, trainable={params['trainable']:,} | "
         f"Train slices={len(train_ds)}, Val slices={len(val_ds)} | Batch={batch_size} | Epochs={max_epochs}\n"
+        f"Train Augmentation: enabled={aug_cfg.get('enabled', False)} | flip={aug_cfg.get('horizontal_flip_prob', 0)} | "
+        f"rot=±{aug_cfg.get('max_rotation_deg', 0)}deg | shift=±{aug_cfg.get('max_translate_frac', 0)} | "
+        f"scale=±{aug_cfg.get('scale_range', 0)} | bright=±{aug_cfg.get('brightness_range', 0)} | "
+        f"contrast=±{aug_cfg.get('contrast_range', 0)} | gamma=±{aug_cfg.get('gamma_range', 0)} | "
+        f"noise={aug_cfg.get('gaussian_noise_prob', 0)}@{aug_cfg.get('gaussian_noise_std', 0)} | "
+        f"blur={aug_cfg.get('gaussian_blur_prob', 0)}@{aug_cfg.get('gaussian_blur_sigma', 0)} | Val/Test: OFF\n"
         f"Class weights: {[round(float(w), 3) for w in class_weights.cpu().tolist()]}\n"
         f"{'=' * 72}"
     )
@@ -311,6 +318,7 @@ def train_single_run(
                     "model_meta": model_meta,
                     "class_names": cfg["dataset"]["class_names"],
                     "image_size": int(cfg["dataset"]["image_size"]),
+                    "augmentation_cfg": aug_cfg,
                     "best_val_macro_f1": best_val_f1,
                     "best_val_acc": best_val_acc,
                 },
@@ -358,6 +366,7 @@ def train_single_run(
         "quick_mode": quick,
         "parameters": params,
         "model_meta": model_meta,
+        "augmentation_cfg": aug_cfg,
         "epochs_completed": len(history["train_loss"]),
         "best_epoch": best_epoch,
         "best_val_macro_f1": round(best_val_f1, 5),

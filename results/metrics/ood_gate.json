@@ -1,24 +1,24 @@
 {
-  "model_name": "custom_cnn",
+  "model_name": "mobilenet_v2",
   "gate_method": "quality_checks + class_conditional_mahalanobis",
   "alternative_score": "logit_energy",
   "fit_split": "train_only",
   "threshold_selection_split": "validation_only",
   "max_val_rejection_rate": 0.05,
   "covariance_shrinkage": 0.1,
-  "mahalanobis_threshold": 77.235,
-  "energy_threshold": -1.3,
+  "mahalanobis_threshold": 52.361,
+  "energy_threshold": -1.304,
   "validation_id": {
     "n_slices": 451,
     "acceptance_rate_percent": 94.9,
-    "mean_mahalanobis": 35.48
+    "mean_mahalanobis": 24.24
   },
   "test_id": {
     "n_slices": 480,
-    "acceptance_rate_percent": 98.33,
-    "energy_acceptance_rate_percent": 97.5,
-    "mean_mahalanobis": 30.09,
-    "median_mahalanobis": 26.1
+    "acceptance_rate_percent": 93.54,
+    "energy_acceptance_rate_percent": 94.38,
+    "mean_mahalanobis": 25.73,
+    "median_mahalanobis": 21.03
   },
   "ood_sets": {
     "uniform_noise": {
@@ -29,7 +29,7 @@
       "rejected_by_mahalanobis": 60,
       "rejected_by_energy_alt": 0,
       "energy_rejection_rate_percent": 0.0,
-      "mean_mahalanobis": 1167.99,
+      "mean_mahalanobis": 87.29,
       "reason_breakdown": {
         "out_of_distribution": 60
       }
@@ -49,41 +49,41 @@
     },
     "linear_gradients": {
       "n_samples": 60,
-      "rejected_count": 60,
-      "rejection_rate_percent": 100.0,
+      "rejected_count": 2,
+      "rejection_rate_percent": 3.33,
       "rejected_by_quality_check": 0,
-      "rejected_by_mahalanobis": 60,
-      "rejected_by_energy_alt": 0,
-      "energy_rejection_rate_percent": 0.0,
-      "mean_mahalanobis": 709.99,
+      "rejected_by_mahalanobis": 2,
+      "rejected_by_energy_alt": 50,
+      "energy_rejection_rate_percent": 83.33,
+      "mean_mahalanobis": 26.72,
       "reason_breakdown": {
-        "out_of_distribution": 60
+        "out_of_distribution": 2
       }
     },
     "tiled_patterns": {
       "n_samples": 60,
-      "rejected_count": 60,
-      "rejection_rate_percent": 100.0,
+      "rejected_count": 38,
+      "rejection_rate_percent": 63.33,
       "rejected_by_quality_check": 0,
-      "rejected_by_mahalanobis": 60,
-      "rejected_by_energy_alt": 0,
-      "energy_rejection_rate_percent": 0.0,
-      "mean_mahalanobis": 11545.89,
+      "rejected_by_mahalanobis": 38,
+      "rejected_by_energy_alt": 25,
+      "energy_rejection_rate_percent": 41.67,
+      "mean_mahalanobis": 69.95,
       "reason_breakdown": {
-        "out_of_distribution": 60
+        "out_of_distribution": 38
       }
     },
     "screenshot_like_drawings": {
       "n_samples": 60,
-      "rejected_count": 60,
-      "rejection_rate_percent": 100.0,
+      "rejected_count": 3,
+      "rejection_rate_percent": 5.0,
       "rejected_by_quality_check": 0,
-      "rejected_by_mahalanobis": 60,
-      "rejected_by_energy_alt": 0,
-      "energy_rejection_rate_percent": 0.0,
-      "mean_mahalanobis": 4648.72,
+      "rejected_by_mahalanobis": 3,
+      "rejected_by_energy_alt": 54,
+      "energy_rejection_rate_percent": 90.0,
+      "mean_mahalanobis": 22.85,
       "reason_breakdown": {
-        "out_of_distribution": 60
+        "out_of_distribution": 3
       }
     }
   },
@@ -91,153 +91,153 @@
   "histogram_bins": [
     {
       "bin_lower": 0.0,
-      "bin_upper": 637.27,
-      "id_count": 480,
-      "ood_count": 26
+      "bin_upper": 4.48,
+      "id_count": 0,
+      "ood_count": 0
     },
     {
-      "bin_lower": 637.27,
-      "bin_upper": 1274.55,
-      "id_count": 0,
-      "ood_count": 92
+      "bin_lower": 4.48,
+      "bin_upper": 8.95,
+      "id_count": 5,
+      "ood_count": 0
     },
     {
-      "bin_lower": 1274.55,
-      "bin_upper": 1911.82,
-      "id_count": 0,
+      "bin_lower": 8.95,
+      "bin_upper": 13.43,
+      "id_count": 54,
+      "ood_count": 0
+    },
+    {
+      "bin_lower": 13.43,
+      "bin_upper": 17.91,
+      "id_count": 112,
+      "ood_count": 18
+    },
+    {
+      "bin_lower": 17.91,
+      "bin_upper": 22.38,
+      "id_count": 90,
+      "ood_count": 38
+    },
+    {
+      "bin_lower": 22.38,
+      "bin_upper": 26.86,
+      "id_count": 58,
+      "ood_count": 38
+    },
+    {
+      "bin_lower": 26.86,
+      "bin_upper": 31.34,
+      "id_count": 45,
+      "ood_count": 29
+    },
+    {
+      "bin_lower": 31.34,
+      "bin_upper": 35.81,
+      "id_count": 27,
+      "ood_count": 6
+    },
+    {
+      "bin_lower": 35.81,
+      "bin_upper": 40.29,
+      "id_count": 27,
       "ood_count": 2
     },
     {
-      "bin_lower": 1911.82,
-      "bin_upper": 2549.09,
-      "id_count": 0,
-      "ood_count": 1
-    },
-    {
-      "bin_lower": 2549.09,
-      "bin_upper": 3186.37,
-      "id_count": 0,
+      "bin_lower": 40.29,
+      "bin_upper": 44.77,
+      "id_count": 16,
       "ood_count": 2
     },
     {
-      "bin_lower": 3186.37,
-      "bin_upper": 3823.64,
-      "id_count": 0,
-      "ood_count": 8
+      "bin_lower": 44.77,
+      "bin_upper": 49.24,
+      "id_count": 10,
+      "ood_count": 0
     },
     {
-      "bin_lower": 3823.64,
-      "bin_upper": 4460.91,
+      "bin_lower": 49.24,
+      "bin_upper": 53.72,
+      "id_count": 6,
+      "ood_count": 9
+    },
+    {
+      "bin_lower": 53.72,
+      "bin_upper": 58.2,
+      "id_count": 6,
+      "ood_count": 7
+    },
+    {
+      "bin_lower": 58.2,
+      "bin_upper": 62.68,
+      "id_count": 6,
+      "ood_count": 5
+    },
+    {
+      "bin_lower": 62.68,
+      "bin_upper": 67.15,
+      "id_count": 7,
+      "ood_count": 2
+    },
+    {
+      "bin_lower": 67.15,
+      "bin_upper": 71.63,
+      "id_count": 4,
+      "ood_count": 0
+    },
+    {
+      "bin_lower": 71.63,
+      "bin_upper": 76.11,
+      "id_count": 2,
+      "ood_count": 3
+    },
+    {
+      "bin_lower": 76.11,
+      "bin_upper": 80.58,
+      "id_count": 1,
+      "ood_count": 9
+    },
+    {
+      "bin_lower": 80.58,
+      "bin_upper": 85.06,
       "id_count": 0,
       "ood_count": 12
     },
     {
-      "bin_lower": 4460.91,
-      "bin_upper": 5098.18,
-      "id_count": 0,
-      "ood_count": 18
-    },
-    {
-      "bin_lower": 5098.18,
-      "bin_upper": 5735.46,
-      "id_count": 0,
+      "bin_lower": 85.06,
+      "bin_upper": 89.54,
+      "id_count": 1,
       "ood_count": 14
     },
     {
-      "bin_lower": 5735.46,
-      "bin_upper": 6372.73,
-      "id_count": 0,
-      "ood_count": 4
+      "bin_lower": 89.54,
+      "bin_upper": 94.01,
+      "id_count": 2,
+      "ood_count": 12
     },
     {
-      "bin_lower": 6372.73,
-      "bin_upper": 7010.0,
-      "id_count": 0,
-      "ood_count": 3
+      "bin_lower": 94.01,
+      "bin_upper": 98.49,
+      "id_count": 1,
+      "ood_count": 11
     },
     {
-      "bin_lower": 7010.0,
-      "bin_upper": 7647.28,
+      "bin_lower": 98.49,
+      "bin_upper": 102.97,
       "id_count": 0,
-      "ood_count": 13
+      "ood_count": 6
     },
     {
-      "bin_lower": 7647.28,
-      "bin_upper": 8284.55,
+      "bin_lower": 102.97,
+      "bin_upper": 107.44,
       "id_count": 0,
-      "ood_count": 4
-    },
-    {
-      "bin_lower": 8284.55,
-      "bin_upper": 8921.82,
-      "id_count": 0,
-      "ood_count": 2
-    },
-    {
-      "bin_lower": 8921.82,
-      "bin_upper": 9559.1,
-      "id_count": 0,
-      "ood_count": 2
-    },
-    {
-      "bin_lower": 9559.1,
-      "bin_upper": 10196.37,
-      "id_count": 0,
-      "ood_count": 9
-    },
-    {
-      "bin_lower": 10196.37,
-      "bin_upper": 10833.64,
-      "id_count": 0,
-      "ood_count": 5
-    },
-    {
-      "bin_lower": 10833.64,
-      "bin_upper": 11470.92,
-      "id_count": 0,
-      "ood_count": 0
-    },
-    {
-      "bin_lower": 11470.92,
-      "bin_upper": 12108.19,
-      "id_count": 0,
-      "ood_count": 0
-    },
-    {
-      "bin_lower": 12108.19,
-      "bin_upper": 12745.46,
-      "id_count": 0,
-      "ood_count": 0
-    },
-    {
-      "bin_lower": 12745.46,
-      "bin_upper": 13382.73,
-      "id_count": 0,
-      "ood_count": 0
-    },
-    {
-      "bin_lower": 13382.73,
-      "bin_upper": 14020.01,
-      "id_count": 0,
-      "ood_count": 1
-    },
-    {
-      "bin_lower": 14020.01,
-      "bin_upper": 14657.28,
-      "id_count": 0,
-      "ood_count": 4
-    },
-    {
-      "bin_lower": 14657.28,
-      "bin_upper": 15294.55,
-      "id_count": 0,
-      "ood_count": 18
+      "ood_count": 17
     }
   ],
   "healthy_brain_limitation": "CRITICAL LIMITATION: Because the Figshare Jun Cheng training dataset contains ONLY three tumor classes (meningioma, glioma, pituitary tumor) and ZERO healthy/tumor-free brain MRIs, healthy brain MRIs share nearly identical cranial anatomy with tumor-bearing slices and are NOT reliably rejected by this OOD gate. This system must NEVER be used to screen healthy scans.",
-  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "config_hash": "22ea415178d85bf30005e58eec44405abe32e5971703266d7fbfb06ef326c598",
   "seed": 42,
-  "timestamp_utc": "2026-11-26T12:46:26Z",
-  "git_commit": "fcbf7f1",
+  "timestamp_utc": "2026-12-11T05:03:31Z",
+  "git_commit": "dd07c4b",
   "script": "ood_gate.py"
 }

@@ -1,7 +1,7 @@
 {
   "n_test_slices": 480,
   "n_test_patients": 35,
-  "fixed_confidence_threshold": 0.92,
+  "fixed_confidence_threshold": 0.76,
   "perturbation_specs": {
     "gaussian_noise": [
       0.02,
@@ -47,560 +47,560 @@
   "models": {
     "custom_cnn": {
       "clean": {
-        "slice_accuracy": 0.9062,
-        "patient_accuracy": 0.9429,
-        "mean_confidence": 0.9349,
-        "selective_accuracy": 0.9629,
-        "coverage_percent": 72.92,
-        "n_accepted": 350
+        "slice_accuracy": 0.8812,
+        "patient_accuracy": 0.8857,
+        "mean_confidence": 0.8988,
+        "selective_accuracy": 0.9442,
+        "coverage_percent": 82.08,
+        "n_accepted": 394
       },
       "perturbations": {
         "gaussian_noise": [
           {
             "severity": 0.02,
-            "slice_accuracy": 0.7812,
-            "patient_accuracy": 0.7714,
-            "mean_confidence": 0.8936,
-            "selective_accuracy": 0.9369,
-            "coverage_percent": 66.04,
-            "n_accepted": 317
+            "slice_accuracy": 0.7729,
+            "patient_accuracy": 0.7143,
+            "mean_confidence": 0.903,
+            "selective_accuracy": 0.8462,
+            "coverage_percent": 81.25,
+            "n_accepted": 390
           },
           {
             "severity": 0.05,
-            "slice_accuracy": 0.6562,
-            "patient_accuracy": 0.5714,
-            "mean_confidence": 0.8441,
-            "selective_accuracy": 0.8048,
-            "coverage_percent": 43.75,
-            "n_accepted": 210
+            "slice_accuracy": 0.6875,
+            "patient_accuracy": 0.6,
+            "mean_confidence": 0.9526,
+            "selective_accuracy": 0.6869,
+            "coverage_percent": 92.5,
+            "n_accepted": 444
           },
           {
             "severity": 0.1,
-            "slice_accuracy": 0.4896,
-            "patient_accuracy": 0.6286,
-            "mean_confidence": 0.8013,
-            "selective_accuracy": 0.7947,
-            "coverage_percent": 31.46,
-            "n_accepted": 151
+            "slice_accuracy": 0.5229,
+            "patient_accuracy": 0.4857,
+            "mean_confidence": 0.909,
+            "selective_accuracy": 0.5732,
+            "coverage_percent": 83.96,
+            "n_accepted": 403
           },
           {
             "severity": 0.15,
-            "slice_accuracy": 0.4313,
-            "patient_accuracy": 0.6,
-            "mean_confidence": 0.8903,
-            "selective_accuracy": 0.3554,
-            "coverage_percent": 59.79,
-            "n_accepted": 287
+            "slice_accuracy": 0.3479,
+            "patient_accuracy": 0.3429,
+            "mean_confidence": 0.9679,
+            "selective_accuracy": 0.3587,
+            "coverage_percent": 95.83,
+            "n_accepted": 460
           },
           {
             "severity": 0.2,
-            "slice_accuracy": 0.2604,
-            "patient_accuracy": 0.3714,
-            "mean_confidence": 0.9651,
-            "selective_accuracy": 0.2881,
-            "coverage_percent": 87.5,
-            "n_accepted": 420
+            "slice_accuracy": 0.3271,
+            "patient_accuracy": 0.3429,
+            "mean_confidence": 0.9996,
+            "selective_accuracy": 0.3271,
+            "coverage_percent": 100.0,
+            "n_accepted": 480
           }
         ],
         "gaussian_blur": [
           {
             "severity": 0.5,
-            "slice_accuracy": 0.7708,
-            "patient_accuracy": 0.8571,
-            "mean_confidence": 0.9192,
-            "selective_accuracy": 0.8555,
-            "coverage_percent": 72.08,
-            "n_accepted": 346
+            "slice_accuracy": 0.8688,
+            "patient_accuracy": 0.9429,
+            "mean_confidence": 0.8857,
+            "selective_accuracy": 0.9326,
+            "coverage_percent": 80.42,
+            "n_accepted": 386
           },
           {
             "severity": 1.0,
-            "slice_accuracy": 0.5938,
-            "patient_accuracy": 0.6571,
-            "mean_confidence": 0.8974,
-            "selective_accuracy": 0.7267,
-            "coverage_percent": 67.08,
-            "n_accepted": 322
+            "slice_accuracy": 0.6312,
+            "patient_accuracy": 0.6857,
+            "mean_confidence": 0.8021,
+            "selective_accuracy": 0.7382,
+            "coverage_percent": 66.04,
+            "n_accepted": 317
           },
           {
             "severity": 1.5,
-            "slice_accuracy": 0.5188,
-            "patient_accuracy": 0.6571,
-            "mean_confidence": 0.9153,
-            "selective_accuracy": 0.6338,
-            "coverage_percent": 73.96,
-            "n_accepted": 355
+            "slice_accuracy": 0.4833,
+            "patient_accuracy": 0.5714,
+            "mean_confidence": 0.7804,
+            "selective_accuracy": 0.6069,
+            "coverage_percent": 60.42,
+            "n_accepted": 290
           },
           {
             "severity": 2.0,
-            "slice_accuracy": 0.4958,
-            "patient_accuracy": 0.6571,
-            "mean_confidence": 0.9291,
-            "selective_accuracy": 0.6033,
-            "coverage_percent": 75.62,
-            "n_accepted": 363
+            "slice_accuracy": 0.4188,
+            "patient_accuracy": 0.4857,
+            "mean_confidence": 0.7586,
+            "selective_accuracy": 0.4795,
+            "coverage_percent": 50.83,
+            "n_accepted": 244
           },
           {
             "severity": 3.0,
-            "slice_accuracy": 0.5,
-            "patient_accuracy": 0.6571,
-            "mean_confidence": 0.9262,
-            "selective_accuracy": 0.5923,
-            "coverage_percent": 75.62,
-            "n_accepted": 363
+            "slice_accuracy": 0.275,
+            "patient_accuracy": 0.3714,
+            "mean_confidence": 0.7456,
+            "selective_accuracy": 0.4,
+            "coverage_percent": 48.96,
+            "n_accepted": 235
           }
         ],
         "brightness_shift": [
           {
             "severity": -0.3,
-            "slice_accuracy": 0.4437,
-            "patient_accuracy": 0.2857,
-            "mean_confidence": 0.914,
-            "selective_accuracy": 0.5429,
-            "coverage_percent": 72.92,
-            "n_accepted": 350
+            "slice_accuracy": 0.5062,
+            "patient_accuracy": 0.3429,
+            "mean_confidence": 0.8398,
+            "selective_accuracy": 0.5615,
+            "coverage_percent": 74.58,
+            "n_accepted": 358
           },
           {
             "severity": -0.15,
-            "slice_accuracy": 0.7146,
-            "patient_accuracy": 0.8286,
-            "mean_confidence": 0.7522,
-            "selective_accuracy": 0.9167,
-            "coverage_percent": 17.5,
-            "n_accepted": 84
+            "slice_accuracy": 0.8083,
+            "patient_accuracy": 0.9429,
+            "mean_confidence": 0.7819,
+            "selective_accuracy": 0.9464,
+            "coverage_percent": 58.33,
+            "n_accepted": 280
           },
           {
             "severity": 0.15,
-            "slice_accuracy": 0.8458,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9043,
-            "selective_accuracy": 0.9434,
-            "coverage_percent": 66.25,
-            "n_accepted": 318
+            "slice_accuracy": 0.8354,
+            "patient_accuracy": 0.8857,
+            "mean_confidence": 0.8648,
+            "selective_accuracy": 0.9126,
+            "coverage_percent": 76.25,
+            "n_accepted": 366
           },
           {
             "severity": 0.3,
-            "slice_accuracy": 0.5104,
-            "patient_accuracy": 0.6286,
-            "mean_confidence": 0.9307,
-            "selective_accuracy": 0.5734,
-            "coverage_percent": 75.21,
-            "n_accepted": 361
+            "slice_accuracy": 0.7875,
+            "patient_accuracy": 0.7714,
+            "mean_confidence": 0.7999,
+            "selective_accuracy": 0.9091,
+            "coverage_percent": 61.88,
+            "n_accepted": 297
           }
         ],
         "contrast_scale": [
           {
             "severity": 0.5,
-            "slice_accuracy": 0.6,
-            "patient_accuracy": 0.5429,
-            "mean_confidence": 0.8576,
-            "selective_accuracy": 0.7569,
-            "coverage_percent": 53.12,
-            "n_accepted": 255
+            "slice_accuracy": 0.7458,
+            "patient_accuracy": 0.8,
+            "mean_confidence": 0.8044,
+            "selective_accuracy": 0.8567,
+            "coverage_percent": 63.96,
+            "n_accepted": 307
           },
           {
             "severity": 0.75,
-            "slice_accuracy": 0.8667,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9009,
-            "selective_accuracy": 0.965,
-            "coverage_percent": 65.42,
-            "n_accepted": 314
+            "slice_accuracy": 0.8542,
+            "patient_accuracy": 0.8857,
+            "mean_confidence": 0.8646,
+            "selective_accuracy": 0.9254,
+            "coverage_percent": 75.42,
+            "n_accepted": 362
           },
           {
             "severity": 1.25,
-            "slice_accuracy": 0.8604,
-            "patient_accuracy": 0.9143,
-            "mean_confidence": 0.9313,
-            "selective_accuracy": 0.9225,
-            "coverage_percent": 77.92,
-            "n_accepted": 374
+            "slice_accuracy": 0.8896,
+            "patient_accuracy": 0.9429,
+            "mean_confidence": 0.9087,
+            "selective_accuracy": 0.9525,
+            "coverage_percent": 83.33,
+            "n_accepted": 400
           },
           {
             "severity": 1.5,
-            "slice_accuracy": 0.7958,
-            "patient_accuracy": 0.8857,
-            "mean_confidence": 0.9274,
-            "selective_accuracy": 0.8795,
-            "coverage_percent": 76.04,
-            "n_accepted": 365
+            "slice_accuracy": 0.9,
+            "patient_accuracy": 0.9429,
+            "mean_confidence": 0.9111,
+            "selective_accuracy": 0.951,
+            "coverage_percent": 85.0,
+            "n_accepted": 408
           }
         ],
         "rotation": [
           {
             "severity": 5.0,
-            "slice_accuracy": 0.8958,
+            "slice_accuracy": 0.8688,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.93,
-            "selective_accuracy": 0.9624,
-            "coverage_percent": 72.08,
-            "n_accepted": 346
+            "mean_confidence": 0.8817,
+            "selective_accuracy": 0.9395,
+            "coverage_percent": 79.17,
+            "n_accepted": 380
           },
           {
             "severity": 10.0,
-            "slice_accuracy": 0.8938,
+            "slice_accuracy": 0.8604,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9255,
-            "selective_accuracy": 0.965,
-            "coverage_percent": 71.46,
-            "n_accepted": 343
+            "mean_confidence": 0.8791,
+            "selective_accuracy": 0.9291,
+            "coverage_percent": 79.38,
+            "n_accepted": 381
           },
           {
             "severity": 15.0,
-            "slice_accuracy": 0.9021,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9256,
-            "selective_accuracy": 0.9673,
-            "coverage_percent": 70.0,
-            "n_accepted": 336
+            "slice_accuracy": 0.8542,
+            "patient_accuracy": 0.8857,
+            "mean_confidence": 0.8773,
+            "selective_accuracy": 0.9208,
+            "coverage_percent": 78.96,
+            "n_accepted": 379
           },
           {
             "severity": 20.0,
-            "slice_accuracy": 0.9083,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9229,
-            "selective_accuracy": 0.9636,
-            "coverage_percent": 68.75,
-            "n_accepted": 330
+            "slice_accuracy": 0.8438,
+            "patient_accuracy": 0.8857,
+            "mean_confidence": 0.8605,
+            "selective_accuracy": 0.9203,
+            "coverage_percent": 75.83,
+            "n_accepted": 364
           },
           {
             "severity": 30.0,
-            "slice_accuracy": 0.8896,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.906,
-            "selective_accuracy": 0.9688,
-            "coverage_percent": 66.88,
-            "n_accepted": 321
+            "slice_accuracy": 0.7729,
+            "patient_accuracy": 0.7714,
+            "mean_confidence": 0.8354,
+            "selective_accuracy": 0.9018,
+            "coverage_percent": 70.0,
+            "n_accepted": 336
           }
         ],
         "jpeg_compression": [
           {
             "severity": 90.0,
-            "slice_accuracy": 0.9104,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9305,
-            "selective_accuracy": 0.9706,
-            "coverage_percent": 70.83,
-            "n_accepted": 340
+            "slice_accuracy": 0.8792,
+            "patient_accuracy": 0.8571,
+            "mean_confidence": 0.8987,
+            "selective_accuracy": 0.9345,
+            "coverage_percent": 82.71,
+            "n_accepted": 397
           },
           {
             "severity": 70.0,
-            "slice_accuracy": 0.9062,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9243,
-            "selective_accuracy": 0.969,
-            "coverage_percent": 67.29,
-            "n_accepted": 323
+            "slice_accuracy": 0.8708,
+            "patient_accuracy": 0.8571,
+            "mean_confidence": 0.8932,
+            "selective_accuracy": 0.9383,
+            "coverage_percent": 81.04,
+            "n_accepted": 389
           },
           {
             "severity": 50.0,
-            "slice_accuracy": 0.8938,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9201,
-            "selective_accuracy": 0.9656,
-            "coverage_percent": 66.67,
-            "n_accepted": 320
+            "slice_accuracy": 0.8688,
+            "patient_accuracy": 0.8857,
+            "mean_confidence": 0.8916,
+            "selective_accuracy": 0.9262,
+            "coverage_percent": 81.88,
+            "n_accepted": 393
           },
           {
             "severity": 30.0,
-            "slice_accuracy": 0.8917,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9119,
-            "selective_accuracy": 0.9649,
-            "coverage_percent": 65.21,
-            "n_accepted": 313
+            "slice_accuracy": 0.8583,
+            "patient_accuracy": 0.8286,
+            "mean_confidence": 0.8844,
+            "selective_accuracy": 0.9319,
+            "coverage_percent": 79.58,
+            "n_accepted": 382
           },
           {
             "severity": 10.0,
-            "slice_accuracy": 0.8542,
-            "patient_accuracy": 0.9143,
-            "mean_confidence": 0.8914,
-            "selective_accuracy": 0.9596,
-            "coverage_percent": 56.67,
-            "n_accepted": 272
+            "slice_accuracy": 0.8187,
+            "patient_accuracy": 0.8857,
+            "mean_confidence": 0.8644,
+            "selective_accuracy": 0.9239,
+            "coverage_percent": 73.96,
+            "n_accepted": 355
           }
         ]
       }
     },
     "mobilenet_v2": {
       "clean": {
-        "slice_accuracy": 0.9021,
+        "slice_accuracy": 0.9313,
         "patient_accuracy": 0.9429,
-        "mean_confidence": 0.9466,
-        "selective_accuracy": 0.9775,
-        "coverage_percent": 83.33,
-        "n_accepted": 400
+        "mean_confidence": 0.9001,
+        "selective_accuracy": 0.9824,
+        "coverage_percent": 82.92,
+        "n_accepted": 398
       },
       "perturbations": {
         "gaussian_noise": [
           {
             "severity": 0.02,
-            "slice_accuracy": 0.8021,
+            "slice_accuracy": 0.8958,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.8637,
-            "selective_accuracy": 0.9686,
-            "coverage_percent": 53.12,
-            "n_accepted": 255
+            "mean_confidence": 0.842,
+            "selective_accuracy": 0.9524,
+            "coverage_percent": 70.0,
+            "n_accepted": 336
           },
           {
             "severity": 0.05,
-            "slice_accuracy": 0.4292,
-            "patient_accuracy": 0.2857,
-            "mean_confidence": 0.8218,
-            "selective_accuracy": 0.6281,
-            "coverage_percent": 41.46,
-            "n_accepted": 199
+            "slice_accuracy": 0.6333,
+            "patient_accuracy": 0.6,
+            "mean_confidence": 0.7365,
+            "selective_accuracy": 0.8355,
+            "coverage_percent": 48.12,
+            "n_accepted": 231
           },
           {
             "severity": 0.1,
-            "slice_accuracy": 0.3708,
-            "patient_accuracy": 0.2857,
-            "mean_confidence": 0.6375,
-            "selective_accuracy": 0.2632,
-            "coverage_percent": 3.96,
-            "n_accepted": 19
+            "slice_accuracy": 0.3625,
+            "patient_accuracy": 0.3429,
+            "mean_confidence": 0.7946,
+            "selective_accuracy": 0.5129,
+            "coverage_percent": 64.58,
+            "n_accepted": 310
           },
           {
             "severity": 0.15,
-            "slice_accuracy": 0.2958,
-            "patient_accuracy": 0.3143,
-            "mean_confidence": 0.5577,
-            "selective_accuracy": 0.0,
-            "coverage_percent": 0.21,
-            "n_accepted": 1
+            "slice_accuracy": 0.3333,
+            "patient_accuracy": 0.3429,
+            "mean_confidence": 0.8412,
+            "selective_accuracy": 0.4132,
+            "coverage_percent": 79.17,
+            "n_accepted": 380
           },
           {
             "severity": 0.2,
-            "slice_accuracy": 0.2458,
-            "patient_accuracy": 0.3143,
-            "mean_confidence": 0.5544,
-            "selective_accuracy": null,
-            "coverage_percent": 0.0,
-            "n_accepted": 0
+            "slice_accuracy": 0.3271,
+            "patient_accuracy": 0.3429,
+            "mean_confidence": 0.8506,
+            "selective_accuracy": 0.3627,
+            "coverage_percent": 85.0,
+            "n_accepted": 408
           }
         ],
         "gaussian_blur": [
           {
             "severity": 0.5,
-            "slice_accuracy": 0.9125,
+            "slice_accuracy": 0.9083,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9505,
-            "selective_accuracy": 0.9553,
-            "coverage_percent": 83.96,
-            "n_accepted": 403
+            "mean_confidence": 0.887,
+            "selective_accuracy": 0.9718,
+            "coverage_percent": 81.25,
+            "n_accepted": 390
           },
           {
             "severity": 1.0,
-            "slice_accuracy": 0.8229,
-            "patient_accuracy": 0.8571,
-            "mean_confidence": 0.9094,
-            "selective_accuracy": 0.9091,
-            "coverage_percent": 66.46,
-            "n_accepted": 319
+            "slice_accuracy": 0.775,
+            "patient_accuracy": 0.8857,
+            "mean_confidence": 0.8201,
+            "selective_accuracy": 0.8841,
+            "coverage_percent": 68.33,
+            "n_accepted": 328
           },
           {
             "severity": 1.5,
-            "slice_accuracy": 0.6104,
-            "patient_accuracy": 0.6286,
-            "mean_confidence": 0.8399,
-            "selective_accuracy": 0.7324,
-            "coverage_percent": 44.38,
-            "n_accepted": 213
+            "slice_accuracy": 0.6729,
+            "patient_accuracy": 0.7143,
+            "mean_confidence": 0.7518,
+            "selective_accuracy": 0.7759,
+            "coverage_percent": 48.33,
+            "n_accepted": 232
           },
           {
             "severity": 2.0,
-            "slice_accuracy": 0.4875,
-            "patient_accuracy": 0.3429,
-            "mean_confidence": 0.773,
-            "selective_accuracy": 0.6531,
-            "coverage_percent": 30.63,
-            "n_accepted": 147
+            "slice_accuracy": 0.5125,
+            "patient_accuracy": 0.5429,
+            "mean_confidence": 0.7196,
+            "selective_accuracy": 0.6667,
+            "coverage_percent": 41.88,
+            "n_accepted": 201
           },
           {
             "severity": 3.0,
-            "slice_accuracy": 0.4021,
-            "patient_accuracy": 0.2857,
-            "mean_confidence": 0.665,
-            "selective_accuracy": 0.6452,
-            "coverage_percent": 6.46,
-            "n_accepted": 31
+            "slice_accuracy": 0.3479,
+            "patient_accuracy": 0.3714,
+            "mean_confidence": 0.7013,
+            "selective_accuracy": 0.4896,
+            "coverage_percent": 40.0,
+            "n_accepted": 192
           }
         ],
         "brightness_shift": [
           {
             "severity": -0.3,
-            "slice_accuracy": 0.4729,
-            "patient_accuracy": 0.3143,
-            "mean_confidence": 0.9483,
-            "selective_accuracy": 0.5267,
-            "coverage_percent": 81.88,
-            "n_accepted": 393
+            "slice_accuracy": 0.5833,
+            "patient_accuracy": 0.4286,
+            "mean_confidence": 0.8052,
+            "selective_accuracy": 0.7208,
+            "coverage_percent": 64.17,
+            "n_accepted": 308
           },
           {
             "severity": -0.15,
-            "slice_accuracy": 0.7229,
-            "patient_accuracy": 0.8,
-            "mean_confidence": 0.9082,
-            "selective_accuracy": 0.8509,
-            "coverage_percent": 67.08,
-            "n_accepted": 322
+            "slice_accuracy": 0.925,
+            "patient_accuracy": 0.9714,
+            "mean_confidence": 0.8539,
+            "selective_accuracy": 0.986,
+            "coverage_percent": 74.38,
+            "n_accepted": 357
           },
           {
             "severity": 0.15,
-            "slice_accuracy": 0.8292,
-            "patient_accuracy": 0.9143,
-            "mean_confidence": 0.8997,
-            "selective_accuracy": 0.9391,
-            "coverage_percent": 65.0,
-            "n_accepted": 312
+            "slice_accuracy": 0.9104,
+            "patient_accuracy": 0.9714,
+            "mean_confidence": 0.8727,
+            "selective_accuracy": 0.9816,
+            "coverage_percent": 79.38,
+            "n_accepted": 381
           },
           {
             "severity": 0.3,
-            "slice_accuracy": 0.8083,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.8488,
-            "selective_accuracy": 0.9378,
-            "coverage_percent": 46.88,
-            "n_accepted": 225
+            "slice_accuracy": 0.8562,
+            "patient_accuracy": 0.9714,
+            "mean_confidence": 0.8415,
+            "selective_accuracy": 0.9355,
+            "coverage_percent": 71.04,
+            "n_accepted": 341
           }
         ],
         "contrast_scale": [
           {
             "severity": 0.5,
-            "slice_accuracy": 0.9042,
+            "slice_accuracy": 0.9125,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9264,
-            "selective_accuracy": 0.967,
-            "coverage_percent": 75.83,
-            "n_accepted": 364
+            "mean_confidence": 0.8917,
+            "selective_accuracy": 0.9743,
+            "coverage_percent": 81.04,
+            "n_accepted": 389
           },
           {
             "severity": 0.75,
-            "slice_accuracy": 0.9,
+            "slice_accuracy": 0.9271,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9472,
-            "selective_accuracy": 0.9669,
-            "coverage_percent": 81.88,
-            "n_accepted": 393
+            "mean_confidence": 0.9089,
+            "selective_accuracy": 0.9779,
+            "coverage_percent": 84.79,
+            "n_accepted": 407
           },
           {
             "severity": 1.25,
-            "slice_accuracy": 0.8375,
-            "patient_accuracy": 0.8,
-            "mean_confidence": 0.9347,
-            "selective_accuracy": 0.9158,
-            "coverage_percent": 79.17,
-            "n_accepted": 380
+            "slice_accuracy": 0.9271,
+            "patient_accuracy": 0.9714,
+            "mean_confidence": 0.8922,
+            "selective_accuracy": 0.982,
+            "coverage_percent": 81.04,
+            "n_accepted": 389
           },
           {
             "severity": 1.5,
-            "slice_accuracy": 0.8083,
-            "patient_accuracy": 0.7143,
-            "mean_confidence": 0.9306,
-            "selective_accuracy": 0.8997,
-            "coverage_percent": 76.88,
-            "n_accepted": 369
+            "slice_accuracy": 0.9104,
+            "patient_accuracy": 0.9714,
+            "mean_confidence": 0.8792,
+            "selective_accuracy": 0.9683,
+            "coverage_percent": 78.75,
+            "n_accepted": 378
           }
         ],
         "rotation": [
           {
             "severity": 5.0,
-            "slice_accuracy": 0.9313,
+            "slice_accuracy": 0.9271,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9502,
-            "selective_accuracy": 0.9773,
-            "coverage_percent": 82.5,
-            "n_accepted": 396
-          },
-          {
-            "severity": 10.0,
-            "slice_accuracy": 0.9396,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9461,
+            "mean_confidence": 0.8893,
             "selective_accuracy": 0.9821,
             "coverage_percent": 81.25,
             "n_accepted": 390
           },
           {
+            "severity": 10.0,
+            "slice_accuracy": 0.9375,
+            "patient_accuracy": 0.9429,
+            "mean_confidence": 0.8889,
+            "selective_accuracy": 0.9822,
+            "coverage_percent": 81.88,
+            "n_accepted": 393
+          },
+          {
             "severity": 15.0,
             "slice_accuracy": 0.9437,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9454,
-            "selective_accuracy": 0.9719,
-            "coverage_percent": 81.46,
-            "n_accepted": 391
+            "mean_confidence": 0.8966,
+            "selective_accuracy": 0.9778,
+            "coverage_percent": 84.38,
+            "n_accepted": 405
           },
           {
             "severity": 20.0,
-            "slice_accuracy": 0.925,
+            "slice_accuracy": 0.9333,
             "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9342,
-            "selective_accuracy": 0.9813,
-            "coverage_percent": 77.92,
-            "n_accepted": 374
+            "mean_confidence": 0.8922,
+            "selective_accuracy": 0.9799,
+            "coverage_percent": 82.92,
+            "n_accepted": 398
           },
           {
             "severity": 30.0,
-            "slice_accuracy": 0.8833,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9206,
-            "selective_accuracy": 0.9669,
-            "coverage_percent": 75.62,
-            "n_accepted": 363
+            "slice_accuracy": 0.9354,
+            "patient_accuracy": 0.9714,
+            "mean_confidence": 0.8825,
+            "selective_accuracy": 0.9896,
+            "coverage_percent": 80.21,
+            "n_accepted": 385
           }
         ],
         "jpeg_compression": [
           {
             "severity": 90.0,
-            "slice_accuracy": 0.8875,
-            "patient_accuracy": 0.9429,
-            "mean_confidence": 0.9221,
-            "selective_accuracy": 0.9777,
-            "coverage_percent": 74.79,
-            "n_accepted": 359
+            "slice_accuracy": 0.9146,
+            "patient_accuracy": 0.9714,
+            "mean_confidence": 0.8836,
+            "selective_accuracy": 0.9869,
+            "coverage_percent": 79.38,
+            "n_accepted": 381
           },
           {
             "severity": 70.0,
-            "slice_accuracy": 0.8479,
-            "patient_accuracy": 0.8857,
-            "mean_confidence": 0.9044,
-            "selective_accuracy": 0.9438,
-            "coverage_percent": 70.42,
-            "n_accepted": 338
+            "slice_accuracy": 0.8979,
+            "patient_accuracy": 0.9714,
+            "mean_confidence": 0.8675,
+            "selective_accuracy": 0.9782,
+            "coverage_percent": 76.46,
+            "n_accepted": 367
           },
           {
             "severity": 50.0,
-            "slice_accuracy": 0.7625,
-            "patient_accuracy": 0.7143,
-            "mean_confidence": 0.8841,
-            "selective_accuracy": 0.8918,
-            "coverage_percent": 63.54,
-            "n_accepted": 305
+            "slice_accuracy": 0.8958,
+            "patient_accuracy": 0.9429,
+            "mean_confidence": 0.8652,
+            "selective_accuracy": 0.9616,
+            "coverage_percent": 76.04,
+            "n_accepted": 365
           },
           {
             "severity": 30.0,
-            "slice_accuracy": 0.7188,
-            "patient_accuracy": 0.6857,
-            "mean_confidence": 0.8639,
-            "selective_accuracy": 0.8478,
-            "coverage_percent": 57.5,
-            "n_accepted": 276
+            "slice_accuracy": 0.8729,
+            "patient_accuracy": 0.9429,
+            "mean_confidence": 0.8508,
+            "selective_accuracy": 0.9543,
+            "coverage_percent": 72.92,
+            "n_accepted": 350
           },
           {
             "severity": 10.0,
-            "slice_accuracy": 0.5542,
-            "patient_accuracy": 0.4,
-            "mean_confidence": 0.8435,
-            "selective_accuracy": 0.6753,
-            "coverage_percent": 56.46,
-            "n_accepted": 271
+            "slice_accuracy": 0.7708,
+            "patient_accuracy": 0.8857,
+            "mean_confidence": 0.7374,
+            "selective_accuracy": 0.9188,
+            "coverage_percent": 48.75,
+            "n_accepted": 234
           }
         ]
       }
     }
   },
-  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "config_hash": "22ea415178d85bf30005e58eec44405abe32e5971703266d7fbfb06ef326c598",
   "seed": 42,
-  "timestamp_utc": "2026-11-26T12:45:37Z",
-  "git_commit": "fcbf7f1",
+  "timestamp_utc": "2026-12-11T06:14:40Z",
+  "git_commit": "dd07c4b",
   "script": "robustness.py"
 }

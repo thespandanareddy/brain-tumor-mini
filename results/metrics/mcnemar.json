@@ -5,12 +5,12 @@
     "n_samples": 480,
     "table": [
       [
-        408,
-        27
+        407,
+        16
       ],
       [
-        25,
-        20
+        40,
+        17
       ]
     ],
     "table_labels": {
@@ -23,24 +23,24 @@
         "model_b_wrong"
       ]
     },
-    "both_correct": 408,
-    "a_only_correct": 27,
-    "b_only_correct": 25,
-    "both_wrong": 20,
-    "discordant": 52,
-    "statistic": 0.0192,
-    "p_value": 0.889884,
+    "both_correct": 407,
+    "a_only_correct": 16,
+    "b_only_correct": 40,
+    "both_wrong": 17,
+    "discordant": 56,
+    "statistic": 9.4464,
+    "p_value": 0.001842,
     "method": "exact_binomial"
   },
   "patient_level": {
     "n_samples": 35,
     "table": [
       [
-        33,
+        31,
         0
       ],
       [
-        0,
+        2,
         2
       ]
     ],
@@ -54,18 +54,18 @@
         "model_b_wrong"
       ]
     },
-    "both_correct": 33,
+    "both_correct": 31,
     "a_only_correct": 0,
-    "b_only_correct": 0,
+    "b_only_correct": 2,
     "both_wrong": 2,
-    "discordant": 0,
-    "statistic": 0.0,
-    "p_value": 1.0,
+    "discordant": 2,
+    "statistic": 0.5,
+    "p_value": 0.5,
     "method": "exact_binomial"
   },
-  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "config_hash": "22ea415178d85bf30005e58eec44405abe32e5971703266d7fbfb06ef326c598",
   "seed": 42,
-  "timestamp_utc": "2026-11-26T10:41:43Z",
-  "git_commit": "d47f3ca",
+  "timestamp_utc": "2026-12-11T04:55:50Z",
+  "git_commit": "dd07c4b",
   "script": "evaluate.py"
 }

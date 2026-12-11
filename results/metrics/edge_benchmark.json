@@ -12,34 +12,34 @@
       "pytorch_fp32": {
         "latencies": {
           "1_threads": {
-            "median_ms": 8.29,
-            "p95_ms": 10.779,
-            "mean_ms": 8.425
+            "median_ms": 10.502,
+            "p95_ms": 14.107,
+            "mean_ms": 10.263
           },
           "4_threads": {
-            "median_ms": 4.872,
-            "p95_ms": 6.662,
-            "mean_ms": 5.21
+            "median_ms": 5.892,
+            "p95_ms": 9.452,
+            "mean_ms": 6.45
           }
         },
-        "test_slice_accuracy": 0.9062,
+        "test_slice_accuracy": 0.8812,
         "available": true,
         "file_size_mb": 1.385
       },
       "pytorch_int8_dynamic": {
         "latencies": {
           "1_threads": {
-            "median_ms": 7.424,
-            "p95_ms": 10.558,
-            "mean_ms": 7.834
+            "median_ms": 13.783,
+            "p95_ms": 19.406,
+            "mean_ms": 13.77
           },
           "4_threads": {
-            "median_ms": 7.156,
-            "p95_ms": 10.59,
-            "mean_ms": 7.378
+            "median_ms": 6.34,
+            "p95_ms": 9.067,
+            "mean_ms": 6.831
           }
         },
-        "test_slice_accuracy": 0.9062,
+        "test_slice_accuracy": 0.8812,
         "available": true,
         "file_size_mb": 0.636,
         "quantization_details": {
@@ -59,17 +59,17 @@
         "available": true,
         "file_size_mb": 1.376,
         "max_abs_diff_vs_fp32": 1e-06,
-        "test_slice_accuracy": 0.9062,
+        "test_slice_accuracy": 0.8812,
         "latencies": {
           "1_threads": {
-            "median_ms": 2.257,
-            "p95_ms": 3.25,
-            "mean_ms": 2.35
+            "median_ms": 1.824,
+            "p95_ms": 4.024,
+            "mean_ms": 2.215
           },
           "4_threads": {
-            "median_ms": 1.07,
-            "p95_ms": 6.357,
-            "mean_ms": 2.512
+            "median_ms": 1.017,
+            "p95_ms": 5.535,
+            "mean_ms": 1.625
           }
         },
         "onnx_exported": true,
@@ -80,34 +80,34 @@
       "pytorch_fp32": {
         "latencies": {
           "1_threads": {
-            "median_ms": 15.453,
-            "p95_ms": 22.7,
-            "mean_ms": 16.999
+            "median_ms": 20.143,
+            "p95_ms": 28.539,
+            "mean_ms": 21.286
           },
           "4_threads": {
-            "median_ms": 25.403,
-            "p95_ms": 37.576,
-            "mean_ms": 26.106
+            "median_ms": 26.169,
+            "p95_ms": 33.228,
+            "mean_ms": 26.79
           }
         },
-        "test_slice_accuracy": 0.9021,
+        "test_slice_accuracy": 0.9313,
         "available": true,
         "file_size_mb": 9.35
       },
       "pytorch_int8_dynamic": {
         "latencies": {
           "1_threads": {
-            "median_ms": 16.903,
-            "p95_ms": 23.158,
-            "mean_ms": 17.093
+            "median_ms": 21.878,
+            "p95_ms": 35.425,
+            "mean_ms": 23.767
           },
           "4_threads": {
-            "median_ms": 25.538,
-            "p95_ms": 33.621,
-            "mean_ms": 25.706
+            "median_ms": 29.687,
+            "p95_ms": 42.816,
+            "mean_ms": 30.359
           }
         },
-        "test_slice_accuracy": 0.9021,
+        "test_slice_accuracy": 0.9313,
         "available": true,
         "file_size_mb": 8.882,
         "quantization_details": {
@@ -126,18 +126,18 @@
       "onnxruntime": {
         "available": true,
         "file_size_mb": 9.089,
-        "max_abs_diff_vs_fp32": 5.3e-05,
-        "test_slice_accuracy": 0.9021,
+        "max_abs_diff_vs_fp32": 2.6e-05,
+        "test_slice_accuracy": 0.9313,
         "latencies": {
           "1_threads": {
-            "median_ms": 4.097,
-            "p95_ms": 5.273,
-            "mean_ms": 4.283
+            "median_ms": 5.011,
+            "p95_ms": 8.532,
+            "mean_ms": 5.564
           },
           "4_threads": {
-            "median_ms": 2.905,
-            "p95_ms": 8.583,
-            "mean_ms": 3.931
+            "median_ms": 2.551,
+            "p95_ms": 7.235,
+            "mean_ms": 3.411
           }
         },
         "onnx_exported": true,
@@ -145,9 +145,9 @@
       }
     }
   },
-  "config_hash": "a6d03384621b23a6d72a901a443e401a673ad9df381db0ec2c0a38e20dcbb991",
+  "config_hash": "22ea415178d85bf30005e58eec44405abe32e5971703266d7fbfb06ef326c598",
   "seed": 42,
-  "timestamp_utc": "2026-11-26T12:52:33Z",
-  "git_commit": "f2ce8b5",
+  "timestamp_utc": "2026-12-11T06:15:53Z",
+  "git_commit": "dd07c4b",
   "script": "benchmark_edge.py"
 }

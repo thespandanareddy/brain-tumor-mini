@@ -21,18 +21,18 @@ NeuroScan AI is a 100% offline, CPU-only trustworthy medical-imaging machine lea
 <!-- BEGIN_GENERATED_RESULTS_TABLE -->
 | Category | Metric | Value | 95% CI / Spread | n | Level |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| Classification (`custom_cnn`, active) | Slice accuracy | **90.62%** | 82.42%–97.55% | 480 | Slice |
-| Classification (`custom_cnn`, active) | Slice macro-F1 | **90.11%** | 80.10%–97.61% | 480 | Slice |
-| Classification (`custom_cnn`, active) | Patient accuracy | **94.29%** | 85.71%–100.00% | 35 | Patient |
-| Classification (`custom_cnn`, active) | Patient macro-F1 | **94.66%** | 86.03%–100.00% | 35 | Patient |
-| Classification (`mobilenet_v2`) | Slice / Patient acc | 90.21% / 94.29% | 85.71%–100.00% (pt) | 480 / 35 | Slice / Pat |
+| Classification (`mobilenet_v2`, active) | Slice accuracy | **93.13%** | 86.47%–97.88% | 480 | Slice |
+| Classification (`mobilenet_v2`, active) | Slice macro-F1 | **92.29%** | 84.40%–97.20% | 480 | Slice |
+| Classification (`mobilenet_v2`, active) | Patient accuracy | **94.29%** | 85.71%–100.00% | 35 | Patient |
+| Classification (`mobilenet_v2`, active) | Patient macro-F1 | **94.66%** | 86.03%–100.00% | 35 | Patient |
+| Classification (`custom_cnn`) | Slice / Patient acc (pt F1) | 88.12% / 88.57% (88.64%) | 77.14%–97.14% (pt) | 480 / 35 | Slice / Pat |
 | 5-Fold CV (`custom_cnn`, `cvind.mat`) | Slice / Patient acc | 82.02% / 85.08% | +/- 2.73% / +/- 7.98% | 3,064 / 233 | 5-Fold OOF |
-| Selective Prediction (`tau=0.92`) | Confident slice acc | **96.29%** at 72.92% cov | Unsure subset 75.38% | 350 | Slice |
-| Calibration (`T=1.4271`) | Test ECE (15 bins) | 0.04227 -> **0.02597** | NLL 0.36654 -> 0.32401 | 480 | Slice |
+| Selective Prediction (`tau=0.76`) | Confident slice acc | **98.24%** at 82.92% cov | Unsure subset 68.29% | 398 | Slice |
+| Calibration (`T=0.8535`) | Test ECE (15 bins) | 0.04361 -> **0.03505** | NLL 0.21317 -> 0.20870 | 480 | Slice |
 | Segmentation (`encoder_unet`) | Test Mean Dice / HD95 | **0.6566** / **7.86 px** | IoU 0.5585 (vs LightUNet 0.5828) | 480 | Slice |
-| Explainability (`hirescam`) | Faithfulness / Energy in mask | **0.5959** / 4.44% | Random baseline 0.0863 / 1.66% | 120 / 480 | Slice |
-| OOD Input Gate (Mahalanobis) | Test ID accept / OOD reject | **98.33%** / **100.0%** | 5 non-MRI sets (healthy brains NOT covered) | 480 / 270 | Slice |
-| Edge CPU (`custom_cnn`, 4T) | ONNX Runtime vs PyTorch FP32 | **1.07 ms** vs 4.87 ms | 4.55x faster, exact 90.62% acc | 100 runs | Slice |
+| Explainability (`gradcam` / `hirescam`) | Active / CustomCNN Faithfulness | **0.1825** / **0.5605** | Random baseline 0.0773 (energy 5.18% / 4.59%) | 120 / 480 | Slice |
+| OOD Input Gate (Mahalanobis) | Test ID accept / Noise & Blank reject | **93.54%** / **100.0% & 100.0%** | 49.3% across all 5 synthetic sets (healthy brains NOT covered) | 480 / 270 | Slice |
+| Edge CPU (`mobilenet_v2`, 4T) | ONNX Runtime vs PyTorch FP32 | **2.55 ms** vs 26.17 ms | 10.26x faster, exact 93.13% acc (`custom_cnn`: 1.02 ms vs 5.89 ms) | 100 runs | Slice |
 <!-- END_GENERATED_RESULTS_TABLE -->
 
 See [docs/RESULTS.md](docs/RESULTS.md) for every complete experimental table (including per-fold CV, reliability bins, 6-perturbation robustness, Agreement v2 negative findings, failure cases, and full edge benchmarks).
@@ -99,8 +99,8 @@ Open Chrome or Edge at **`http://127.0.0.1:5000`**.
 | 4 | `.\venv\Scripts\python.exe train_classifier.py --model mobilenet_v2 --split all` | Train `MobileNetV2` (patient-wise + random-slice leakage demo) | ~18 min |
 | 5 | `.\venv\Scripts\python.exe evaluate.py` | Holdout slice/patient evaluation, 2,000-rep bootstrap CIs, McNemar, leakage comparison | ~20 s |
 | 6 | `.\venv\Scripts\python.exe cross_validate.py` | Official 5-fold patient-wise CV on `cvind.mat` (`CustomCNN`) | ~22 min |
-| 7 | `.\venv\Scripts\python.exe confidence.py` | Validation-only selective abstention threshold sweep (`tau = 0.92`) | ~10 s |
-| 8 | `.\venv\Scripts\python.exe calibrate.py` | Validation temperature scaling (`T = 1.4271`), 20-pass MC-Dropout, AURC curves | ~1.5 min |
+| 7 | `.\venv\Scripts\python.exe confidence.py` | Validation-only selective abstention threshold sweep (`tau = 0.76`) | ~10 s |
+| 8 | `.\venv\Scripts\python.exe calibrate.py` | Validation temperature scaling (`T = 0.8535`), 20-pass MC-Dropout, AURC curves | ~1.5 min |
 | 9 | `.\venv\Scripts\python.exe train_unet.py --variant encoder_unet` | Train `EncoderUNet`, compare against `LightUNet` with HD95 & tertiles | ~23 min |
 | 10 | `.\venv\Scripts\python.exe explain.py` | Compare 4 CAM methods vs `random_baseline` (localization + deletion/insertion) | ~3 min |
 | 11 | `.\venv\Scripts\python.exe agreement.py` | CAM energy inside U-Net mask + 95% patient-clustered CIs (`agreement_v2.json`) | ~25 s |
@@ -163,8 +163,8 @@ brain-tumor-mini/
 2. **Small unseen holdout test cohort (`n = 35` patients):** Produces wide 95% CIs (`85.71%–100.00%`); the 5-fold CV estimate (`85.08% ± 7.98%`) is more conservative.
 3. **2D `128×128` resolution:** Discards 3D volumetric context and fine sub-millimetre borders; physical `mm²` measurements are approximate (`1.96 mm/px` from Figshare README spacing) and cannot know external scanner pixel spacing.
 4. **Diffuse glioma segmentation gap:** Promoted `EncoderUNet` reaches `0.8404` Dice on meningioma and `0.7857` on pituitary, but `0.4461` on diffuse gliomas.
-5. **Coarse CAM saliency & non-robust agreement:** CAMs show coarse classifier attribution (`0.0588` IoU for `hirescam`) rather than clinical tumor boundaries, and CAM–U-Net energy agreement does not reliably separate errors (`0.43x` error-rate ratio, 95% CI `0.0631–1.7631`).
-6. **Corruption vulnerability:** Severe Gaussian noise (`σ = 0.20`) drops accuracy to `26.04%` while raw softmax remains overconfident (`96.51%`).
+5. **Coarse CAM saliency & non-robust agreement:** CAMs show coarse classifier attribution (`0.0853` IoU for `mobilenet_v2` `gradcam`; `0.0658` IoU for `custom_cnn` `hirescam`) rather than clinical tumor boundaries, and CAM–U-Net energy agreement does not reliably separate errors (`0.33x` error-rate ratio, 95% CI `0.0000–1.2017`).
+6. **Corruption vulnerability:** Severe Gaussian noise (`σ = 0.20`) drops slice accuracy to `32.71%` on both `mobilenet_v2` and `custom_cnn` while raw softmax remains overconfident (`85.06%` / `99.96%`).
 
 ---
 

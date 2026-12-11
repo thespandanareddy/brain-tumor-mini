@@ -20,7 +20,7 @@ import {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-function buildDarkPipelineSvg() {
+function buildDarkPipelineSvg(activeClf = "mobilenet_v2", tau = 0.76) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 920 116");
   svg.setAttribute("class", "svg-chart");
@@ -32,10 +32,13 @@ function buildDarkPipelineSvg() {
   title.textContent = "Five-stage offline MRI analysis pipeline";
   svg.appendChild(title);
 
+  const clfLabel = activeClf === "mobilenet_v2" ? "3. MobileNetV2" : "3. CustomCNN";
+  const tauStr = tau !== null && tau !== undefined ? `Temp T · τ=${tau}` : "Temp T · Abstain";
+
   const stages = [
     { x: 8, w: 158, top: "1. MRI Input", bot: "512px / 128px", stroke: "#84CBD4", fill: "#071113" },
     { x: 194, w: 158, top: "2. OOD Gate", bot: "Mahalanobis", stroke: "#58A4AE", fill: "#071012" },
-    { x: 380, w: 162, top: "3. CustomCNN", bot: "Temp T · τ=0.92", stroke: "#6EB8C2", fill: "#071113" },
+    { x: 380, w: 162, top: clfLabel, bot: tauStr, stroke: "#6EB8C2", fill: "#071113" },
     { x: 570, w: 160, top: "4. CAM + U-Net", bot: "4 CAMs & Mask", stroke: "#A3DCE3", fill: "#081417" },
     { x: 758, w: 154, top: "5. HUD & PDF", bot: "Verdict + 250 DPI", stroke: "#58A4AE", fill: "#071012" },
   ];
@@ -147,7 +150,10 @@ export async function renderHowItWorks(container) {
   }
 
   const d = sumRes.data;
-  const activeClf = (d.active_models && d.active_models.classifier) || "custom_cnn";
+  const activeClf =
+    (d.active_models && d.active_models.classifier) ||
+    (d.best_classifier_meta && d.best_classifier_meta.selected_model) ||
+    "custom_cnn";
   const ev = d.evaluation_summary && d.evaluation_summary.patient_wise && d.evaluation_summary.patient_wise[activeClf];
   const ds = d.dataset_statistics;
   const leak = d.leakage_comparison;
@@ -168,24 +174,28 @@ export async function renderHowItWorks(container) {
         buildKpiTile(
           "Patient Accuracy",
           ev ? fmtPct(ev.patient_level.accuracy) : "94.29%",
-          cvSum && cvSum.summary ? `5-Fold CV: ${fmtPct(cvSum.summary.patient_accuracy_mean)}` : "Unseen test patients",
+          cvSum && cvSum.summary
+            ? `5-Fold CV: ${fmtPct(cvSum.summary.patient_accuracy_mean)}`
+            : ev
+              ? `Slice acc: ${fmtPct(ev.slice_level.accuracy)} (n=35 pt)`
+              : "Unseen test patients",
           "is-yellow"
         ),
         buildKpiTile(
           "U-Net Dice",
-          seg ? fmtNum(seg.selected_test_dice, 4) : "0.6929",
+          seg ? fmtNum(seg.selected_test_dice, 4) : "0.6566",
           seg ? `HD95: ${seg.selected_test_hd95_px} px` : "EncoderUNet",
           "is-purple"
         ),
         buildKpiTile(
-          "OOD Rejection",
-          "100%",
-          ood && ood.test_id ? `${ood.test_id.acceptance_rate_percent}% MRI pass` : "Non-MRI blocked",
+          "OOD MRI Gate",
+          ood && ood.test_id ? `${ood.test_id.acceptance_rate_percent}%` : "93.54%",
+          "ID pass · 100% noise/blank blocked",
           "is-pink"
         ),
         buildKpiTile(
           "CPU Latency",
-          onnx4 ? `${fmtNum(onnx4.median_ms, 2)} ms` : "1.07 ms",
+          onnx4 ? `${fmtNum(onnx4.median_ms, 2)} ms` : "2.55 ms",
           "ONNX · 4 CPU threads",
           "is-orange"
         ),
@@ -198,7 +208,7 @@ export async function renderHowItWorks(container) {
     el("section", { className: "section-block" }, [
       createFigure({
         title: "Processing Pipeline",
-        content: buildDarkPipelineSvg(),
+        content: buildDarkPipelineSvg(activeClf, conf ? conf.selected_threshold : null),
         caption: "",
       }),
     ])

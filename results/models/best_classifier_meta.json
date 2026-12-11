@@ -1,13 +1,20 @@
 {
-  "selected_model": "custom_cnn",
+  "selected_model": "mobilenet_v2",
   "selection_criterion": "Highest validation macro F1 on patient-wise split",
-  "val_macro_f1": 0.8701,
-  "val_acc": 0.8847,
+  "val_macro_f1": 0.881,
+  "val_acc": 0.90022,
   "model_meta": {
-    "model_name": "custom_cnn",
-    "in_channels": 1,
+    "model_name": "mobilenet_v2",
+    "in_channels": 3,
     "num_classes": 3,
-    "pretrained_loaded": false
+    "pretrained_loaded": true,
+    "pretrained_error": null,
+    "freeze_until_block": 14
   },
-  "checkpoint_path": "F:\\brain_tumor_mini_project\\brain-tumor-mini\\results\\models\\best_classifier.pt"
+  "checkpoint_path": "F:\\brain_tumor_mini_project\\brain-tumor-mini\\results\\models\\best_classifier.pt",
+  "config_hash": "22ea415178d85bf30005e58eec44405abe32e5971703266d7fbfb06ef326c598",
+  "seed": 42,
+  "timestamp_utc": "2026-12-11T04:42:07Z",
+  "git_commit": "dd07c4b",
+  "script": "train_classifier.py"
 }

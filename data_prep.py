@@ -12,6 +12,7 @@ Key guarantees:
 from __future__ import annotations
 
 import json
+import math
 import random
 import sys
 from collections import Counter
@@ -19,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from scipy.ndimage import gaussian_filter
 import torch
 import yaml
 from PIL import Image
@@ -118,12 +120,23 @@ def augment_pair(
     max_rotation_deg: float = 10.0,
     horizontal_flip_prob: float = 0.5,
     brightness_range: float = 0.10,
+    max_translate_frac: float = 0.0,
+    scale_range: float = 0.0,
+    contrast_range: float = 0.0,
+    gamma_range: float = 0.0,
+    gaussian_noise_prob: float = 0.0,
+    gaussian_noise_std: float = 0.0,
+    gaussian_blur_prob: float = 0.0,
+    gaussian_blur_sigma: float = 0.0,
     rng: np.random.Generator | None = None,
 ) -> tuple[np.ndarray, np.ndarray | None]:
-    """Apply light, synchronized augmentation to (image, optional mask) for training only.
+    """Apply realistic, synchronized MRI data augmentation for training ONLY.
 
-    Geometric transforms (horizontal flip and small rotation) are applied identically to
-    the MRI image and its segmentation mask. Brightness scaling is applied only to the MRI.
+    Geometric transforms (horizontal flip, rotation, translation, scale) are applied
+    identically to the MRI image and any segmentation mask via a single-pass affine warp.
+    Photometric/scanner transforms (brightness, contrast, gamma, mild blur, Gaussian sensor
+    noise) are applied ONLY to the MRI slice, never to masks. Validation and test sets must
+    never call this function.
     """
     if rng is None:
         rng = np.random.default_rng()
@@ -137,22 +150,62 @@ def augment_pair(
         if out_mask is not None:
             out_mask = np.ascontiguousarray(np.fliplr(out_mask))
 
-    # 2. Small rotation (synchronized)
-    if max_rotation_deg > 0:
-        angle = float(rng.uniform(-max_rotation_deg, max_rotation_deg))
+    # 2. Synchronized single-pass affine transform: rotation + translation + zoom/scale
+    if max_rotation_deg > 0 or max_translate_frac > 0 or scale_range > 0:
+        h, w = out_img.shape
+        cx, cy = w / 2.0, h / 2.0
+        angle_deg = float(rng.uniform(-max_rotation_deg, max_rotation_deg)) if max_rotation_deg > 0 else 0.0
+        scale = float(rng.uniform(1.0 - scale_range, 1.0 + scale_range)) if scale_range > 0 else 1.0
+        tx = float(rng.uniform(-max_translate_frac, max_translate_frac)) * w if max_translate_frac > 0 else 0.0
+        ty = float(rng.uniform(-max_translate_frac, max_translate_frac)) * h if max_translate_frac > 0 else 0.0
+
+        theta = math.radians(angle_deg)
+        inv_s = 1.0 / max(scale, 1e-4)
+        cos_t = math.cos(theta)
+        sin_t = math.sin(theta)
+        a = inv_s * cos_t
+        b = inv_s * sin_t
+        c = cx - a * (cx + tx) - b * (cy + ty)
+        d = -inv_s * sin_t
+        e = inv_s * cos_t
+        f = cy - d * (cx + tx) - e * (cy + ty)
+        coeffs = (a, b, c, d, e, f)
+
         pil_img = Image.fromarray(out_img, mode="F")
-        pil_img = pil_img.rotate(angle, resample=Image.BILINEAR, fillcolor=0.0)
+        pil_img = pil_img.transform((w, h), Image.AFFINE, data=coeffs, resample=Image.BILINEAR, fillcolor=0.0)
         out_img = np.clip(np.asarray(pil_img, dtype=np.float32), 0.0, 1.0)
 
         if out_mask is not None:
             pil_mask = Image.fromarray(out_mask * 255, mode="L")
-            pil_mask = pil_mask.rotate(angle, resample=Image.NEAREST, fillcolor=0)
+            pil_mask = pil_mask.transform((w, h), Image.AFFINE, data=coeffs, resample=Image.NEAREST, fillcolor=0)
             out_mask = (np.asarray(pil_mask) > 127).astype(np.uint8)
 
-    # 3. Mild brightness scaling (image only)
+    # 3. Mild brightness scaling (MRI only)
     if brightness_range > 0:
         factor = float(rng.uniform(1.0 - brightness_range, 1.0 + brightness_range))
         out_img = np.clip(out_img * factor, 0.0, 1.0).astype(np.float32)
+
+    # 4. Mild contrast adjustment around slice mean (MRI only)
+    if contrast_range > 0:
+        c_factor = float(rng.uniform(1.0 - contrast_range, 1.0 + contrast_range))
+        mean_val = float(out_img.mean())
+        out_img = np.clip((out_img - mean_val) * c_factor + mean_val, 0.0, 1.0).astype(np.float32)
+
+    # 5. Mild gamma intensity curve adjustment (MRI only)
+    if gamma_range > 0:
+        gamma = float(rng.uniform(1.0 - gamma_range, 1.0 + gamma_range))
+        out_img = np.clip(np.power(np.clip(out_img, 0.0, 1.0), gamma), 0.0, 1.0).astype(np.float32)
+
+    # 6. Mild Gaussian PSF blur (MRI only)
+    if gaussian_blur_prob > 0 and gaussian_blur_sigma > 0 and rng.random() < gaussian_blur_prob:
+        sigma = float(rng.uniform(0.25, max(0.26, gaussian_blur_sigma)))
+        out_img = np.clip(gaussian_filter(out_img, sigma=sigma), 0.0, 1.0).astype(np.float32)
+
+    # 7. Mild Gaussian sensor noise (MRI only)
+    if gaussian_noise_prob > 0 and gaussian_noise_std > 0 and rng.random() < gaussian_noise_prob:
+        noise_std = float(rng.uniform(0.005, max(0.006, gaussian_noise_std)))
+        noise = rng.normal(0.0, noise_std, size=out_img.shape).astype(np.float32)
+        out_img = np.clip(out_img + noise, 0.0, 1.0).astype(np.float32)
 
     return out_img, out_mask
 
@@ -574,6 +627,14 @@ class BrainTumorClassificationDataset(Dataset):
                 max_rotation_deg=float(self.aug_cfg.get("max_rotation_deg", 10.0)),
                 horizontal_flip_prob=float(self.aug_cfg.get("horizontal_flip_prob", 0.5)),
                 brightness_range=float(self.aug_cfg.get("brightness_range", 0.10)),
+                max_translate_frac=float(self.aug_cfg.get("max_translate_frac", 0.0)),
+                scale_range=float(self.aug_cfg.get("scale_range", 0.0)),
+                contrast_range=float(self.aug_cfg.get("contrast_range", 0.0)),
+                gamma_range=float(self.aug_cfg.get("gamma_range", 0.0)),
+                gaussian_noise_prob=float(self.aug_cfg.get("gaussian_noise_prob", 0.0)),
+                gaussian_noise_std=float(self.aug_cfg.get("gaussian_noise_std", 0.0)),
+                gaussian_blur_prob=float(self.aug_cfg.get("gaussian_blur_prob", 0.0)),
+                gaussian_blur_sigma=float(self.aug_cfg.get("gaussian_blur_sigma", 0.0)),
                 rng=self.rng,
             )
         tensor = prepare_classifier_tensor(img_01, in_channels=self.in_channels)
@@ -616,6 +677,14 @@ class BrainTumorSegmentationDataset(Dataset):
                 max_rotation_deg=float(self.aug_cfg.get("max_rotation_deg", 10.0)),
                 horizontal_flip_prob=float(self.aug_cfg.get("horizontal_flip_prob", 0.5)),
                 brightness_range=float(self.aug_cfg.get("brightness_range", 0.10)),
+                max_translate_frac=float(self.aug_cfg.get("max_translate_frac", 0.0)),
+                scale_range=float(self.aug_cfg.get("scale_range", 0.0)),
+                contrast_range=float(self.aug_cfg.get("contrast_range", 0.0)),
+                gamma_range=float(self.aug_cfg.get("gamma_range", 0.0)),
+                gaussian_noise_prob=float(self.aug_cfg.get("gaussian_noise_prob", 0.0)),
+                gaussian_noise_std=float(self.aug_cfg.get("gaussian_noise_std", 0.0)),
+                gaussian_blur_prob=float(self.aug_cfg.get("gaussian_blur_prob", 0.0)),
+                gaussian_blur_sigma=float(self.aug_cfg.get("gaussian_blur_sigma", 0.0)),
                 rng=self.rng,
             )
         img_tensor = torch.from_numpy(img_01[None, :, :].astype(np.float32))

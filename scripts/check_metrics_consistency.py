@@ -40,8 +40,17 @@ def main() -> int:
     ood = _load("ood_gate.json")
     fail = _load("failure_cases.json")
     edge = _load("edge_benchmark.json")
+    best_meta_path = ROOT / "results" / "models" / "best_classifier_meta.json"
+    active_clf = (
+        json.loads(best_meta_path.read_text(encoding="utf-8")).get("selected_model", "custom_cnn")
+        if best_meta_path.is_file()
+        else "custom_cnn"
+    )
 
     # Canonical strings derived strictly from results/metrics/*.json
+    act_sl_acc = f"{eval_sum['patient_wise'][active_clf]['slice_level']['accuracy'] * 100:.2f}%"
+    act_pt_acc = f"{eval_sum['patient_wise'][active_clf]['patient_level']['accuracy'] * 100:.2f}%"
+    act_pt_f1 = f"{eval_sum['patient_wise'][active_clf]['patient_level']['macro_f1'] * 100:.2f}%"
     cnn_sl_acc = f"{eval_sum['patient_wise']['custom_cnn']['slice_level']['accuracy'] * 100:.2f}%"
     cnn_pt_acc = f"{eval_sum['patient_wise']['custom_cnn']['patient_level']['accuracy'] * 100:.2f}%"
     cnn_pt_f1 = f"{eval_sum['patient_wise']['custom_cnn']['patient_level']['macro_f1'] * 100:.2f}%"
@@ -57,11 +66,15 @@ def main() -> int:
     hires_faith = f"{exp['test_metrics']['custom_cnn']['hirescam']['faithfulness_score']:.4f}"
     agree_ratio = f"{agree['test_energy_summary']['error_rate_ratio']:.2f}x"
     ood_id_acc = f"{ood['test_id']['acceptance_rate_percent']}%"
-    ort_ms = f"{edge['models']['custom_cnn']['onnxruntime']['latencies']['4_threads']['median_ms']:.2f} ms"
-    noise_worst = f"{min(rob['models']['custom_cnn']['perturbations']['gaussian_noise'], key=lambda x: x['slice_accuracy'])['slice_accuracy'] * 100:.2f}%"
+    act_ort_ms = f"{edge['models'][active_clf]['onnxruntime']['latencies']['4_threads']['median_ms']:.2f} ms"
+    cnn_ort_ms = f"{edge['models']['custom_cnn']['onnxruntime']['latencies']['4_threads']['median_ms']:.2f} ms"
+    noise_worst = f"{min(rob['models'][active_clf]['perturbations']['gaussian_noise'], key=lambda x: x['slice_accuracy'])['slice_accuracy'] * 100:.2f}%"
 
     doc_expectations = {
         "README.md": [
+            (f"Active ({active_clf}) slice acc", act_sl_acc),
+            (f"Active ({active_clf}) patient acc", act_pt_acc),
+            (f"Active ({active_clf}) patient F1", act_pt_f1),
             ("CustomCNN slice acc", cnn_sl_acc),
             ("CustomCNN patient acc", cnn_pt_acc),
             ("CustomCNN patient F1", cnn_pt_f1),
@@ -74,11 +87,14 @@ def main() -> int:
             ("EncoderUNet test HD95", seg_hd95),
             ("HiResCAM faithfulness", hires_faith),
             ("OOD test ID accept", ood_id_acc),
-            ("ONNX Runtime 4T latency", ort_ms),
+            (f"Active ({active_clf}) ONNX 4T latency", act_ort_ms),
+            ("CustomCNN ONNX 4T latency", cnn_ort_ms),
             ("Noise worst slice acc", noise_worst),
         ],
         "docs/RESULTS.md": [
             ("Dataset valid images", str(ds["total_valid_images"])),
+            (f"Active ({active_clf}) slice acc", act_sl_acc),
+            (f"Active ({active_clf}) patient acc", act_pt_acc),
             ("CustomCNN slice acc", cnn_sl_acc),
             ("CustomCNN patient acc", cnn_pt_acc),
             ("McNemar slice p", mcn_sl_p),
@@ -90,10 +106,13 @@ def main() -> int:
             ("EncoderUNet test Dice", seg_dice),
             ("OOD test ID accept", ood_id_acc),
             ("Misclassified patients", f"{fail['summary']['misclassified_patient_count']} / {fail['summary']['total_test_patients']}"),
-            ("ONNX Runtime 4T median", f"{edge['models']['custom_cnn']['onnxruntime']['latencies']['4_threads']['median_ms']:.2f}"),
+            (f"Active ({active_clf}) ONNX 4T median", f"{edge['models'][active_clf]['onnxruntime']['latencies']['4_threads']['median_ms']:.2f}"),
+            ("CustomCNN ONNX 4T median", f"{edge['models']['custom_cnn']['onnxruntime']['latencies']['4_threads']['median_ms']:.2f}"),
         ],
         "docs/VIVA.md": [
             ("Leakage overlap %", leak_pct),
+            (f"Active ({active_clf}) slice acc", act_sl_acc),
+            (f"Active ({active_clf}) patient acc", act_pt_acc),
             ("CustomCNN slice acc", cnn_sl_acc),
             ("CustomCNN patient acc", cnn_pt_acc),
             ("5-fold CV patient acc", cv_pt_acc),
@@ -106,10 +125,13 @@ def main() -> int:
             ("EncoderUNet test Dice", seg_dice),
             ("EncoderUNet test HD95", seg_hd95),
             ("OOD test ID accept", ood_id_acc),
-            ("ONNX Runtime 4T latency", ort_ms),
+            (f"Active ({active_clf}) ONNX 4T latency", act_ort_ms),
+            ("CustomCNN ONNX 4T latency", cnn_ort_ms),
             ("Noise worst slice acc", noise_worst),
         ],
         "docs/DEMO_SCRIPT.md": [
+            (f"Active ({active_clf}) slice acc", act_sl_acc),
+            (f"Active ({active_clf}) patient acc", act_pt_acc),
             ("CustomCNN slice acc", cnn_sl_acc),
             ("CustomCNN patient acc", cnn_pt_acc),
             ("Leakage overlap %", leak_pct),
@@ -118,7 +140,8 @@ def main() -> int:
             ("Agreement v2 ratio", agree_ratio),
             ("EncoderUNet test Dice", seg_dice),
             ("OOD test ID accept", ood_id_acc),
-            ("ONNX Runtime 4T latency", ort_ms),
+            (f"Active ({active_clf}) ONNX 4T latency", act_ort_ms),
+            ("CustomCNN ONNX 4T latency", cnn_ort_ms),
         ],
     }
 
@@ -155,16 +178,19 @@ def main() -> int:
     api_edge = client.get("/api/edge-benchmark").get_json()["edge_benchmark"]
 
     api_pairs = [
-        ("API /summary slice acc", api_sum["evaluation_summary"]["patient_wise"]["custom_cnn"]["slice_level"]["accuracy"], eval_sum["patient_wise"]["custom_cnn"]["slice_level"]["accuracy"]),
-        ("API /summary patient acc", api_sum["evaluation_summary"]["patient_wise"]["custom_cnn"]["patient_level"]["accuracy"], eval_sum["patient_wise"]["custom_cnn"]["patient_level"]["accuracy"]),
-        ("API /summary patient CI lower", api_sum["evaluation_ci"]["models"]["custom_cnn"]["patient_level"]["accuracy"]["lower"], eval_ci["models"]["custom_cnn"]["patient_level"]["accuracy"]["lower"]),
+        (f"API /summary {active_clf} slice acc", api_sum["evaluation_summary"]["patient_wise"][active_clf]["slice_level"]["accuracy"], eval_sum["patient_wise"][active_clf]["slice_level"]["accuracy"]),
+        (f"API /summary {active_clf} patient acc", api_sum["evaluation_summary"]["patient_wise"][active_clf]["patient_level"]["accuracy"], eval_sum["patient_wise"][active_clf]["patient_level"]["accuracy"]),
+        ("API /summary custom_cnn slice acc", api_sum["evaluation_summary"]["patient_wise"]["custom_cnn"]["slice_level"]["accuracy"], eval_sum["patient_wise"]["custom_cnn"]["slice_level"]["accuracy"]),
+        ("API /summary custom_cnn patient acc", api_sum["evaluation_summary"]["patient_wise"]["custom_cnn"]["patient_level"]["accuracy"], eval_sum["patient_wise"]["custom_cnn"]["patient_level"]["accuracy"]),
+        (f"API /summary {active_clf} patient CI lower", api_sum["evaluation_ci"]["models"][active_clf]["patient_level"]["accuracy"]["lower"], eval_ci["models"][active_clf]["patient_level"]["accuracy"]["lower"]),
         ("API /cv patient acc mean", api_cv["models"]["custom_cnn"]["summary"]["patient_accuracy_mean"], cv["models"]["custom_cnn"]["summary"]["patient_accuracy_mean"]),
         ("API /calibration test ECE after", api_cal["test_after"]["ece"], cal["test_after"]["ece"]),
         ("API /explainability hirescam faith", api_exp["explainability_comparison"]["test_metrics"]["custom_cnn"]["hirescam"]["faithfulness_score"], exp["test_metrics"]["custom_cnn"]["hirescam"]["faithfulness_score"]),
         ("API /explainability agreement ratio", api_exp["agreement_v2"]["test_energy_summary"]["error_rate_ratio"], agree["test_energy_summary"]["error_rate_ratio"]),
         ("API /robustness OOD ID accept", api_rob["ood_gate"]["test_id"]["acceptance_rate_percent"], ood["test_id"]["acceptance_rate_percent"]),
         ("API /failures misclassified patients", api_fail["summary"]["misclassified_patient_count"], fail["summary"]["misclassified_patient_count"]),
-        ("API /edge-benchmark ONNX 4T ms", api_edge["models"]["custom_cnn"]["onnxruntime"]["latencies"]["4_threads"]["median_ms"], edge["models"]["custom_cnn"]["onnxruntime"]["latencies"]["4_threads"]["median_ms"]),
+        (f"API /edge-benchmark {active_clf} ONNX 4T ms", api_edge["models"][active_clf]["onnxruntime"]["latencies"]["4_threads"]["median_ms"], edge["models"][active_clf]["onnxruntime"]["latencies"]["4_threads"]["median_ms"]),
+        ("API /edge-benchmark custom_cnn ONNX 4T ms", api_edge["models"]["custom_cnn"]["onnxruntime"]["latencies"]["4_threads"]["median_ms"], edge["models"]["custom_cnn"]["onnxruntime"]["latencies"]["4_threads"]["median_ms"]),
     ]
 
     api_fail_cnt = 0
